@@ -40,11 +40,8 @@ class TwoFactorRequired extends SignInResult {
 /// Client for the Sarvix API (contract/openapi.json) and the Better Auth
 /// endpoints under /api/auth. The session token is sent as a bearer token.
 class SarvixApi {
-  SarvixApi({
-    required this.baseUrl,
-    required this.tokens,
-    http.Client? client,
-  }) : _client = client ?? http.Client();
+  SarvixApi({required this.baseUrl, required this.tokens, http.Client? client})
+    : _client = client ?? http.Client();
 
   final String baseUrl;
   final TokenStore tokens;
