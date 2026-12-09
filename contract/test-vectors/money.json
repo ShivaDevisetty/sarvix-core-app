@@ -1,0 +1,32 @@
+{
+  "$description": "Shared money test cases. The web (Vitest) and Flutter (flutter test) suites both run these, so both platforms must give identical results (docs/adr/0004).",
+  "exponent": [
+    { "currency": "INR", "exponent": 2 },
+    { "currency": "USD", "exponent": 2 },
+    { "currency": "AED", "exponent": 2 },
+    { "currency": "VND", "exponent": 0 },
+    { "currency": "KWD", "exponent": 3 }
+  ],
+  "roundTrip": [
+    { "input": "1234.5", "currency": "INR", "minor": "123450", "output": "1234.50" },
+    { "input": "-0.07", "currency": "USD", "minor": "-7", "output": "-0.07" },
+    { "input": "25000", "currency": "VND", "minor": "25000", "output": "25000" },
+    { "input": "1.234", "currency": "KWD", "minor": "1234", "output": "1.234" },
+    { "input": "0", "currency": "USD", "minor": "0", "output": "0.00" },
+    { "input": "123456789012345678.99", "currency": "INR", "minor": "12345678901234567899", "output": "123456789012345678.99" }
+  ],
+  "rejected": [
+    { "input": "1.005", "currency": "USD" },
+    { "input": "1.5", "currency": "VND" },
+    { "input": "1e3", "currency": "USD" },
+    { "input": "abc", "currency": "USD" },
+    { "input": "10", "currency": "inr" }
+  ],
+  "allocate": [
+    { "total": "100", "weights": [1, 1, 1], "parts": ["34", "33", "33"] },
+    { "total": "1000", "weights": [3, 1], "parts": ["750", "250"] },
+    { "total": "-100", "weights": [1, 1, 1], "parts": ["-34", "-33", "-33"] },
+    { "total": "1", "weights": [1, 1], "parts": ["1", "0"] },
+    { "total": "10", "weights": [0, 1], "parts": ["0", "10"] }
+  ]
+}
