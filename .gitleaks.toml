@@ -1,0 +1,13 @@
+# Secret scanning rules (CI "Secret scan" step). Starts from gitleaks'
+# default rules and skips files that only hold package checksums.
+title = "Sarvix Core gitleaks config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Lock files: package versions and sha256 checksums only"
+paths = [
+  '''(^|/)pubspec\.lock$''',
+  '''(^|/)pnpm-lock\.yaml$''',
+]

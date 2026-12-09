@@ -16,3 +16,4 @@ sign-off) or **Superseded**.
 | [0008](0008-encryption-boundaries.md) | Encryption boundaries for Vault and My IDs | Proposed |
 | [0009](0009-technology-choices.md) | Technologies the workbook left open | Proposed |
 | [0010](0010-ci-module-registry.md) | Module registry and validation-only CI | Accepted |
+| [0011](0011-authentication.md) | Authentication with Better Auth | Accepted |

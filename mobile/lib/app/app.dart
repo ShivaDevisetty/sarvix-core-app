@@ -1,58 +1,74 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
-import '../api/api_client.dart';
+import '../modules/auth/auth_controller.dart';
+import '../modules/auth/auth_screens.dart';
+import '../modules/settings/preferences.dart';
 import '../theme/app_theme.dart';
 import '../theme/tokens.g.dart';
+import 'shell.dart';
 
-class SarvixApp extends StatelessWidget {
+class SarvixApp extends ConsumerWidget {
   const SarvixApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = ref.watch(
+      authControllerProvider.select((s) => s.value?.settings.theme),
+    );
     return MaterialApp(
       title: 'Sarvix Core',
       debugShowCheckedModeBanner: false,
       theme: SarvixTheme.light(),
       darkTheme: SarvixTheme.dark(),
-      themeMode: ThemeMode.system,
-      home: const FoundationScreen(),
+      themeMode: switch (theme) {
+        'light' => ThemeMode.light,
+        'dark' => ThemeMode.dark,
+        _ => ThemeMode.system,
+      },
+      home: const AuthGate(),
     );
   }
 }
 
-/// Placeholder home until the Phase 1 shell replaces it.
-class FoundationScreen extends ConsumerWidget {
-  const FoundationScreen({super.key});
+/// Startup routing: signed out → welcome, new account → onboarding,
+/// otherwise the app shell.
+class AuthGate extends ConsumerWidget {
+  const AuthGate({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final health = ref.watch(healthProvider);
-    final theme = Theme.of(context);
+    final auth = ref.watch(authControllerProvider);
+    return switch (auth) {
+      AsyncData(value: null) => const WelcomeScreen(),
+      AsyncData(:final value?) when !value.settings.onboardingCompleted =>
+        OnboardingScreen(name: value.user.name, settings: value.settings),
+      AsyncData() => const AppShell(),
+      AsyncError(:final error) => _StartupError(message: friendlyError(error)),
+      _ => const Scaffold(body: Center(child: CircularProgressIndicator())),
+    };
+  }
+}
+
+class _StartupError extends ConsumerWidget {
+  const _StartupError({required this.message});
+  final String message;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
-      body: SafeArea(
+      body: Center(
         child: Padding(
           padding: const EdgeInsets.all(SarvixSpacing.xl),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Text('Sarvix Core', style: theme.textTheme.headlineMedium),
-              const SizedBox(height: SarvixSpacing.md),
-              Text(
-                'Foundations are in place. Sign-in, onboarding and the app '
-                'shell arrive in Phase 1.',
-                style: theme.textTheme.bodyLarge?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
+              Text(message, textAlign: TextAlign.center),
+              const SizedBox(height: SarvixSpacing.lg),
+              FilledButton(
+                onPressed: () => ref.invalidate(authControllerProvider),
+                child: const Text('Try again'),
               ),
-              const SizedBox(height: SarvixSpacing.xl),
-              Text(switch (health) {
-                AsyncData(:final value) =>
-                  'API ${value.status}, database ${value.database}',
-                AsyncError() => 'API unreachable',
-                _ => 'Checking API...',
-              }, key: const Key('health-status')),
             ],
           ),
         ),

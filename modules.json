@@ -21,7 +21,12 @@
       "mobile/test/app_test.dart",
       "modules.json",
       "scripts/**",
-      "web/src/test/**"
+      "web/src/test/**",
+      "mobile/android/**",
+      "mobile/ios/**",
+      "mobile/.metadata",
+      "mobile/.gitignore",
+      ".gitleaks.toml"
     ]
   },
   "docsOnly": {
@@ -54,7 +59,10 @@
         "mobile/lib/theme/**",
         "mobile/lib/money/**",
         "mobile/test/money_test.dart",
-        "contract/test-vectors/**"
+        "contract/test-vectors/**",
+        "web/src/app/(app)/layout.tsx",
+        "web/src/app/(app)/menu/**",
+        "mobile/lib/widgets/**"
       ],
       "dependsOn": [],
       "platforms": [
@@ -70,7 +78,9 @@
         "web/src/contract/**",
         "web/scripts/generate-openapi.ts",
         "web/src/app/api/v1/health/**",
-        "mobile/lib/api/**"
+        "mobile/lib/api/**",
+        "web/src/app/api/v1/regions/**",
+        "web/src/server/api.ts"
       ],
       "dependsOn": [],
       "platforms": [
@@ -108,7 +118,8 @@
         "web/src/modules/auth/**",
         "web/src/app/**/auth/**",
         "mobile/lib/modules/auth/**",
-        "mobile/test/modules/auth/**"
+        "mobile/test/modules/auth/**",
+        "web/src/proxy.ts"
       ],
       "dependsOn": [
         "database",
@@ -127,7 +138,9 @@
         "web/src/modules/settings/**",
         "web/src/app/**/settings/**",
         "mobile/lib/modules/settings/**",
-        "mobile/test/modules/settings/**"
+        "mobile/test/modules/settings/**",
+        "web/src/app/api/v1/me/**",
+        "web/src/app/**/onboarding/**"
       ],
       "dependsOn": [
         "auth"

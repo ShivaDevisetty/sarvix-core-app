@@ -126,8 +126,6 @@ jobs:
         run: pnpm --filter web lint
       - name: Typecheck
         run: pnpm --filter web typecheck
-      - name: Unit tests
-        run: pnpm --filter web test
       - name: API contract is up to date
         run: pnpm --filter web contract:check
       - name: Prisma schema is valid
@@ -137,6 +135,12 @@ jobs:
       - name: Migrations match the schema (no drift)
         working-directory: web
         run: pnpm exec prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code
+      # After migrations: the auth and settings tests use the CI database.
+      - name: Unit and integration tests
+        env:
+          BETTER_AUTH_SECRET: ci-only-secret-not-used-anywhere-else-0123
+          HIBP: "off"
+        run: pnpm --filter web test
       - name: Next.js build
         run: pnpm --filter web build
       - name: Cloudflare Workers build and size report

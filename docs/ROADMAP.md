@@ -51,7 +51,7 @@ Target countries: India (primary), United States (secondary), Philippines, UAE, 
 | Mobile secure storage, app lock | `flutter_secure_storage`, `local_auth` | Spec |
 | Backend API | Next.js route handlers, Zod validation | Spec |
 | API contract for Flutter | OpenAPI generated from Zod schemas, with a generated Dart client | Proposed |
-| Authentication | NextAuth, bcryptjs, passkeys (WebAuthn), TOTP (`otplib`) | Spec; TOTP library proposed |
+| Authentication | Better Auth (email and password, sessions, TOTP, bearer tokens for Flutter), passkeys (WebAuthn) later | Replaces the spec's NextAuth and bcryptjs; see [ADR 0011](adr/0011-authentication.md) |
 | Database | Neon PostgreSQL, Prisma with Neon's serverless driver | Spec |
 | Hosting adapter | OpenNext for Cloudflare Workers | Decision |
 | File storage | Google Drive REST API; OneDrive through Microsoft Graph | Drive spec; Graph proposed |
@@ -90,7 +90,7 @@ The spec rules out permanent DEV or QA deployments and automatic production depl
 | Source control | GitHub, protected `main`, `feat/<module>` branches, required status checks | Spec |
 | CI/CD | GitHub Actions: validation-only CI, TEST, PROD, scheduled operational workflows | Spec |
 | iOS builds | GitHub macOS runners | Billed at 10x Linux minutes on private repos |
-| Web and API hosting | Cloudflare Workers | Free plan allows commercial use. Its 10 ms CPU limit cannot run bcrypt, so Workers Paid (about $5 a month) is needed once sign-in exists |
+| Web and API hosting | Cloudflare Workers | Free plan allows commercial use. Its 10 ms CPU limit cannot run password hashing (scrypt), so Workers Paid (about $5 a month) is needed once sign-in exists |
 | Static assets, SSL, DNS | Cloudflare | Free |
 | Database | Neon PostgreSQL; a Neon branch as the restore point before each production migration | Spec |
 | Backups | Daily `pg_dump`, GPG-encrypted, uploaded to R2 by a scheduled workflow; regular restore tests | Spec; R2 chosen as the destination |
@@ -163,6 +163,11 @@ Each phase delivers web, Flutter, API and tests for its modules. Sizes are relat
 - At the end of this phase: TOTP, recovery codes, account passkeys, and the Look Around demo with sample data.
 
 **Suggested cut:** phone sign-up, SMS codes, startup animations and launcher icon choices wait until later.
+
+**Status (first delivery):**
+- Done on web and Flutter: sign-up with email confirmation, sign-in, two-step sign-in (TOTP and backup codes), forgot password, rate limits, breached-password check, invite-only registration, startup routing, welcome, onboarding, the five-tab shell and Menu launcher, region and appearance settings.
+- Web only so far: password change, two-step setup, device list and sign-out elsewhere, data export, account deletion.
+- Still to do: app lock on mobile, account passkeys, the Look Around demo, "app behavior" settings, in-app email links (deep links) on mobile.
 
 ### Phase 2: Productivity core and reminders (L)
 

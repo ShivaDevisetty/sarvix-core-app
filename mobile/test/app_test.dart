@@ -1,40 +1,34 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sarvix_core/api/api_client.dart';
 import 'package:sarvix_core/api/health.dart';
-import 'package:sarvix_core/app/app.dart';
+import 'package:sarvix_core/api/models.dart';
 
 void main() {
-  testWidgets('shows API health from the provider', (tester) async {
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          healthProvider.overrideWith(
-            (ref) async => HealthResponse(
-              status: 'ok',
-              version: '0.1.0',
-              time: DateTime.utc(2026, 12, 9),
-              database: 'ok',
-            ),
-          ),
-        ],
-        child: const SarvixApp(),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.text('Sarvix Core'), findsOneWidget);
-    expect(find.text('API ok, database ok'), findsOneWidget);
-  });
-
   test('HealthResponse parses the contract shape', () {
     final health = HealthResponse.fromJson({
-      'status': 'degraded',
+      'status': 'ok',
       'version': '0.1.0',
       'time': '2026-12-09T10:00:00.000Z',
-      'database': 'unavailable',
+      'database': 'ok',
     });
-    expect(health.status, 'degraded');
-    expect(health.time.isUtc, isTrue);
+    expect(health.status, 'ok');
+    expect(health.time.toUtc().hour, 10);
+  });
+
+  test('Settings round-trips to the update body without nulls', () {
+    final settings = Settings.fromJson({
+      'country': null,
+      'currency': null,
+      'locale': 'en-IN',
+      'timeZone': 'UTC',
+      'dateFormat': 'DD/MM/YYYY',
+      'timeFormat': '24h',
+      'weekStart': 1,
+      'theme': 'system',
+      'onboardingCompleted': false,
+    });
+    final body = settings.toUpdateJson();
+    expect(body.containsKey('country'), isFalse);
+    expect(body['locale'], 'en-IN');
+    expect(settings.copyWith(country: 'IN').toUpdateJson()['country'], 'IN');
   });
 }

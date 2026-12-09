@@ -11,5 +11,8 @@ export default defineConfig({
   test: {
     include: ["src/**/*.test.ts", "scripts/**/*.test.ts"],
     environment: "node",
+    setupFiles: ["src/test/setup.ts"],
+    // Database tests share one Postgres; run files one at a time.
+    fileParallelism: false,
   },
 });
