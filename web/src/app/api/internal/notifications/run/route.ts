@@ -1,6 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { purgeFiles } from "@/modules/files/server/files";
 import { purgeExpired, runDueReminders } from "@/modules/notifications/server/reminders";
+import { purgeVaultTrash } from "@/modules/vault/server/vault";
 import { apiError, json } from "@/server/api";
 import { requireDb } from "@/server/db";
 
@@ -25,5 +26,6 @@ export async function POST(request: Request) {
   const hourly = new Date().getUTCMinutes() === 0;
   const purged = hourly ? await purgeExpired(db) : null;
   const files = hourly ? await purgeFiles(db) : null;
-  return json({ reminders, purged, files });
+  const vault = hourly ? await purgeVaultTrash(db) : null;
+  return json({ reminders, purged, files, vault });
 }

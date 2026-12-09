@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
+import '../vault/fake_vault.dart';
+
 /// In-memory stand-in for the Sarvix API, matching the server's responses
 /// closely enough to drive the app's flows in widget tests.
 class FakeServer {
@@ -16,6 +18,7 @@ class FakeServer {
   static const totp = '123456';
   static const challengeCookie = 'better-auth.two_factor=challenge-xyz';
 
+  final vault = FakeVault();
   final validTokens = <String>{};
   final requests = <http.Request>[];
   int _issued = 0;
@@ -160,7 +163,10 @@ class FakeServer {
     if (request.url.path.startsWith('/api/v1/') && signedIn) {
       final raw = _content(request);
       if (raw != null) return raw;
-      final handled = _productivity(request, body) ?? _files(request, body);
+      final handled =
+          _productivity(request, body) ??
+          _files(request, body) ??
+          vault.handle(request, body);
       if (handled != null) {
         final (status, data) = handled;
         return status == 204 ? http.Response('', 204) : json(data, status);

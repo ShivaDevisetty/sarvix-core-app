@@ -185,20 +185,24 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
               if (o.recurring) const Text('Repeats'),
               const SizedBox(height: SarvixSpacing.lg),
               Text(
-                'Edit events on the web for now.',
+                o.managedBy == null
+                    ? 'Edit events on the web for now.'
+                    : 'Kept up to date by ${o.managedBy == 'ids' ? 'My IDs' : 'the Vault'}. Change it there.',
+                key: const Key('event-managed'),
                 style: TextStyle(
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
               const SizedBox(height: SarvixSpacing.md),
-              OutlinedButton.icon(
-                key: const Key('event-delete'),
-                onPressed: () => Navigator.of(context).pop(true),
-                icon: const Icon(Icons.delete_outline),
-                label: Text(
-                  o.recurring ? 'Delete every occurrence' : 'Delete event',
+              if (o.managedBy == null)
+                OutlinedButton.icon(
+                  key: const Key('event-delete'),
+                  onPressed: () => Navigator.of(context).pop(true),
+                  icon: const Icon(Icons.delete_outline),
+                  label: Text(
+                    o.recurring ? 'Delete every occurrence' : 'Delete event',
+                  ),
                 ),
-              ),
             ],
           ),
         ),

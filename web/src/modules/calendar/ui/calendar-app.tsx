@@ -192,7 +192,8 @@ export function CalendarApp({ prefs, initialDate, initialEventId }: { prefs: Dis
         <CalendarList calendars={calendars} onChanged={load} onError={setError} />
       </div>
 
-      {editing && (
+      {editing?.event?.managedBy && <ManagedEventDialog event={editing.event} prefs={prefs} onClose={() => setEditing(null)} />}
+      {editing && !editing.event?.managedBy && (
         <EventDialog
           key={editing.event?.id ?? `${editing.date}${editing.time}`}
           initial={editing}
@@ -206,6 +207,30 @@ export function CalendarApp({ prefs, initialDate, initialEventId }: { prefs: Dis
         />
       )}
     </div>
+  );
+}
+
+/** Vault and My IDs events are kept up to date by their module; the Calendar only shows them. */
+function ManagedEventDialog({ event, prefs, onClose }: { event: Event; prefs: DisplayPrefs; onClose: () => void }) {
+  const ids = event.managedBy === "ids";
+  const owner = ids ? "My IDs" : "the Vault";
+  return (
+    <Dialog open title={event.title} onClose={onClose}>
+      <div className="space-y-4">
+        <p>{formatDate(event.startDate, prefs)}</p>
+        <p className="text-sm text-muted">
+          This event is kept up to date by {owner}. Change the date or reminders there; it opens after you unlock it.
+        </p>
+        <div className="flex justify-end gap-2">
+          <Button variant="secondary" onClick={onClose}>
+            Close
+          </Button>
+          <a className="inline-flex min-h-11 items-center rounded-lg bg-primary px-4 text-sm font-medium text-on-primary hover:opacity-90" href={ids ? "/ids" : "/vault"}>
+            Open {ids ? "My IDs" : "Vault"}
+          </a>
+        </div>
+      </div>
+    </Dialog>
   );
 }
 

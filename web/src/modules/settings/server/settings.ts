@@ -80,6 +80,11 @@ export async function updateSettings(
   return toSettings(row);
 }
 
+/**
+ * Profile, settings and sign-in history. Vault and My IDs data are left out on
+ * purpose: they are encrypted on the device and are exported only through the
+ * Vault backup, which needs both Vault passwords (docs/adr/0014).
+ */
 export async function exportAccount(db: PrismaClient, user: SessionUser): Promise<AccountExport> {
   const me = await getMe(db, user);
   const sessions = await db.session.findMany({

@@ -1,6 +1,6 @@
 "use client";
 
-import { MAX_FILE_SIZE, type AttachTo, type StartUploadResponse, type StoredFile } from "@/contract/files";
+import { MAX_FILE_SIZE, PROTECTED_MODULES, type AttachTo, type StartUploadResponse, type StoredFile } from "@/contract/files";
 import { api, ApiCallError } from "@/lib/api-client";
 import { ruleFor } from "../types";
 
@@ -42,7 +42,9 @@ export async function uploadFile(
   file: File,
   options: { folderId?: string | null; attachTo?: AttachTo; allowDuplicate?: boolean; onProgress?: (fraction: number) => void; signal?: AbortSignal } = {},
 ): Promise<UploadResult> {
-  const problem = checkFile(file);
+  // Encrypted Vault and My IDs uploads are opaque .sxv files; only their size is checked.
+  const encrypted = options.attachTo && PROTECTED_MODULES.includes(options.attachTo.module);
+  const problem = encrypted ? (file.size > MAX_FILE_SIZE ? `Files can be up to ${MAX_FILE_SIZE / 1024 / 1024} MB.` : undefined) : checkFile(file);
   if (problem) throw new ApiCallError(415, "unsupported_type", problem);
   options.onProgress?.(0);
   const started = await api<StartUploadResponse>("/api/v1/files/uploads", {

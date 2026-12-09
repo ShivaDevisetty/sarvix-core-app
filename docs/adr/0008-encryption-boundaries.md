@@ -1,8 +1,9 @@
 # 0008 Encryption boundaries for Vault and My IDs
 
-**Status:** Proposed. Needs an external security review before Vault ships.
+**Status:** Accepted, pending an external security review before release.
+The design is detailed in [ADR 0014](0014-vault-and-my-ids.md).
 
-## Proposed decision
+## Decision
 
 - **Vault data is encrypted on the device** with AES-256-GCM before it reaches
   the API. The server stores ciphertext and the metadata needed for sync only.

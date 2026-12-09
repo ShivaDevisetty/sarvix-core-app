@@ -9,7 +9,7 @@ import { api, messageOf } from "@/lib/api-client";
 import { viewerFor } from "../types";
 import { contentUrl, formatSize } from "./upload";
 
-const MODULE_LABEL = { note: "Note", task: "Task", event: "Event" } as const;
+const MODULE_LABEL = { note: "Note", task: "Task", event: "Event", vault: "Vault", id: "My IDs" } as const;
 const PROVIDER_LABEL = { google: "Google Drive", onedrive: "OneDrive", dev: "Development storage" } as const;
 
 /** Full-screen, read-only preview of a file with its details. */
@@ -51,7 +51,7 @@ export function FileViewer({ file, onClose }: { file: StoredFile; onClose: () =>
       </header>
       <div className="flex min-h-0 flex-1">
         <div className="min-w-0 flex-1 overflow-auto">
-          {kind === "pdf" && <PdfView id={file.id} />}
+          {kind === "pdf" && <PdfView url={contentUrl(file.id)} />}
           {kind === "image" && <ImageView file={file} />}
           {kind === "text" && <TextView file={file} />}
           {kind === "video" && (
@@ -236,7 +236,8 @@ export function parseCsvLine(line: string): string[] {
 type PdfDoc = import("pdfjs-dist").PDFDocumentProxy;
 
 /** PDF pages drawn with pdf.js: no scripts in the document ever run. */
-function PdfView({ id }: { id: string }) {
+/** Renders a PDF with pdf.js from any URL (My Files content, or a decrypted blob: URL). */
+export function PdfView({ url }: { url: string }) {
   const [doc, setDoc] = useState<PdfDoc>();
   const [error, setError] = useState<string>();
   const [page, setPage] = useState(1);
@@ -250,7 +251,7 @@ function PdfView({ id }: { id: string }) {
     (async () => {
       const pdfjs = await import("pdfjs-dist");
       pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString();
-      const loading = pdfjs.getDocument({ url: contentUrl(id), withCredentials: true, enableXfa: false });
+      const loading = pdfjs.getDocument({ url, withCredentials: true, enableXfa: false });
       task = loading;
       const loaded = await loading.promise;
       if (live) setDoc(loaded);
@@ -259,7 +260,7 @@ function PdfView({ id }: { id: string }) {
       live = false;
       void task?.destroy();
     };
-  }, [id]);
+  }, [url]);
 
   useEffect(() => {
     if (!doc || !canvas.current || !box.current) return;

@@ -415,7 +415,9 @@
         "web/src/modules/vault/**",
         "web/src/app/**/vault/**",
         "mobile/lib/modules/vault/**",
-        "mobile/test/modules/vault/**"
+        "mobile/test/modules/vault/**",
+        "web/scripts/vault-vectors.ts",
+        "contract/wordlist.txt"
       ],
       "dependsOn": [
         "auth",
@@ -434,7 +436,9 @@
         "web/src/modules/ids/**",
         "web/src/app/**/ids/**",
         "mobile/lib/modules/ids/**",
-        "mobile/test/modules/ids/**"
+        "mobile/test/modules/ids/**",
+        "web/scripts/ocr-assets.mjs",
+        "contract/id-templates.json"
       ],
       "dependsOn": [
         "auth",

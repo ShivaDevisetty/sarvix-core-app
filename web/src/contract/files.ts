@@ -18,7 +18,12 @@ export const FileCategory = z.enum(FILE_CATEGORIES);
 export type FileCategory = z.infer<typeof FileCategory>;
 
 /** Modules whose records can carry attachments. Later phases add theirs here. */
-export const LINK_MODULES = ["note", "task", "event"] as const;
+export const LINK_MODULES = ["note", "task", "event", "vault", "id"] as const;
+/**
+ * Uploads attached to these are encrypted on the device first. They are
+ * stored as protected files: never listed, searched or previewed in My Files.
+ */
+export const PROTECTED_MODULES: readonly LinkModule[] = ["vault", "id"];
 export const LinkModule = z.enum(LINK_MODULES);
 export type LinkModule = z.infer<typeof LinkModule>;
 

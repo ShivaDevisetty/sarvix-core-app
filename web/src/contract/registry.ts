@@ -35,6 +35,45 @@ import { AppNotification, NotificationList, PushConfig, PushSubscriptionInput, S
 import { RegionsResponse } from "./regions";
 import { SearchResponse } from "./search";
 import { BulkTaskRequest, Task, TaskInput, TaskList, TaskView } from "./todo";
+import {
+  BulkCreateVaultItems,
+  ChangeMasterRequest,
+  ChangeViewRequest,
+  CreateIdDocument,
+  CreateVaultItem,
+  DeviceUnlockRequest,
+  DeviceUnlockResponse,
+  IdDocument,
+  IdDocumentList,
+  MasterAuth,
+  RecordEventRequest,
+  RecoverRequest,
+  RecoveryWraps,
+  RegisterVaultDevice,
+  RenewIdDocument,
+  ReplaceRecoveryRequest,
+  ResetVaultRequest,
+  RevealAllRequest,
+  RevealAllSecrets,
+  RevealResponse,
+  SecurityAlertRequest,
+  UnlockResponse,
+  UpdateIdDocument,
+  UpdateVaultItem,
+  VaultCollection,
+  VaultCollectionInput,
+  VaultCollectionList,
+  VaultDevice,
+  VaultDeviceList,
+  VaultEventList,
+  VaultItem,
+  VaultItemList,
+  VaultSettings,
+  VaultSetupRequest,
+  VaultStatus,
+  ViewAuth,
+  ViewKeyResponse,
+} from "./vault";
 import { z } from "./zod";
 
 /**
@@ -258,3 +297,55 @@ op({ method: "delete", path: "/api/v1/files/folders/{id}", operationId: "deleteF
 op({ method: "get", path: "/api/v1/files/attachments", operationId: "listAttachments", summary: "Files attached to a record", tag: "files", request: { query: AttachTo }, responses: { 200: ok("Files", AttachmentList) } });
 op({ method: "post", path: "/api/v1/files/attachments", operationId: "attachFile", summary: "Attach an existing file to a record", tag: "files", request: body(LinkRequest), responses: noContent });
 op({ method: "delete", path: "/api/v1/files/attachments", operationId: "detachFile", summary: "Detach a file from a record", tag: "files", request: body(LinkRequest), responses: noContent });
+
+// --- Vault and My IDs (docs/adr/0014) ------------------------------------------
+
+op({ method: "get", path: "/api/v1/vault", operationId: "getVault", summary: "Vault status, key-derivation settings and salts (no secrets)", tag: "vault", responses: { 200: ok("Status", VaultStatus) } });
+op({ method: "post", path: "/api/v1/vault", operationId: "createVault", summary: "Set up the Vault with keys made on the device", tag: "vault", request: body(VaultSetupRequest), responses: { 201: ok("Status", VaultStatus) } });
+op({ method: "delete", path: "/api/v1/vault", operationId: "resetVault", summary: "Delete the Vault and every Vault and My IDs record (no recovery)", tag: "vault", request: body(ResetVaultRequest), responses: noContent });
+op({ method: "post", path: "/api/v1/vault/confirm-recovery", operationId: "confirmVaultRecovery", summary: "The person saved their recovery key", tag: "vault", responses: noContent });
+op({ method: "post", path: "/api/v1/vault/unlock", operationId: "unlockVault", summary: "Check the master password; returns the wrapped browse key", tag: "vault", request: body(MasterAuth), responses: { 200: ok("Wrapped key", UnlockResponse) } });
+op({ method: "post", path: "/api/v1/vault/verify-view", operationId: "verifyVaultView", summary: "Check the view password; returns the wrapped secret key", tag: "vault", request: body(ViewAuth), responses: { 200: ok("Wrapped key", ViewKeyResponse) } });
+op({ method: "post", path: "/api/v1/vault/master-password", operationId: "changeVaultMaster", summary: "Change the master password (revokes quick unlock everywhere)", tag: "vault", request: body(ChangeMasterRequest), responses: noContent });
+op({ method: "post", path: "/api/v1/vault/view-password", operationId: "changeVaultView", summary: "Change the view password", tag: "vault", request: body(ChangeViewRequest), responses: noContent });
+op({ method: "get", path: "/api/v1/vault/recovery", operationId: "getVaultRecoveryWraps", summary: "Data keys wrapped by the recovery key", tag: "vault", responses: { 200: ok("Wrapped keys", RecoveryWraps) } });
+op({ method: "post", path: "/api/v1/vault/recovery", operationId: "recoverVault", summary: "Set new passwords with the recovery key", tag: "vault", request: body(RecoverRequest), responses: noContent });
+op({ method: "post", path: "/api/v1/vault/recovery-key", operationId: "replaceVaultRecoveryKey", summary: "Issue a new recovery key; the old one stops working", tag: "vault", request: body(ReplaceRecoveryRequest), responses: noContent });
+op({ method: "patch", path: "/api/v1/vault/settings", operationId: "updateVaultSettings", summary: "Auto-lock, clipboard, history and reminder settings", tag: "vault", request: body(VaultSettings.partial()), responses: { 200: ok("Settings", VaultSettings) } });
+
+op({ method: "get", path: "/api/v1/vault/items", operationId: "listVaultItems", summary: "Every item, without secrets", tag: "vault", responses: { 200: ok("Items", VaultItemList) } });
+op({ method: "post", path: "/api/v1/vault/items", operationId: "createVaultItem", summary: "Add an item encrypted on the device", tag: "vault", request: body(CreateVaultItem), responses: { 201: ok("Item", VaultItem) } });
+op({ method: "post", path: "/api/v1/vault/items/bulk", operationId: "createVaultItems", summary: "Import or restore many items", tag: "vault", request: body(BulkCreateVaultItems), responses: { 201: ok("Items", VaultItemList) } });
+op({ method: "patch", path: "/api/v1/vault/items/{id}", operationId: "updateVaultItem", summary: "Change an item (409 if it changed elsewhere)", tag: "vault", request: { params: idParam, ...body(UpdateVaultItem) }, responses: { 200: ok("Item", VaultItem) } });
+op({ method: "delete", path: "/api/v1/vault/items/{id}", operationId: "deleteVaultItem", summary: "Move to Trash, or delete for good (force=1 or already in Trash)", tag: "vault",
+  request: { params: idParam, query: z.object({ force: z.enum(["1"]).optional() }) }, responses: noContent });
+op({ method: "post", path: "/api/v1/vault/items/{id}/restore", operationId: "restoreVaultItem", summary: "Restore from Trash", tag: "vault", request: { params: idParam }, responses: { 200: ok("Item", VaultItem) } });
+op({ method: "post", path: "/api/v1/vault/items/{id}/reveal", operationId: "revealVaultItem", summary: "The item's secret blob, with the view password (logged)", tag: "vault", request: { params: idParam, ...body(ViewAuth) }, responses: { 200: ok("Secret", RevealResponse) } });
+op({ method: "post", path: "/api/v1/vault/items/{id}/reviewed", operationId: "markVaultItemReviewed", summary: "Review done; the next date moves on by the item's interval", tag: "vault",
+  request: { params: idParam, ...body(z.object({ today: LocalDate })) }, responses: { 200: ok("Item", VaultItem) } });
+op({ method: "post", path: "/api/v1/vault/reveal-all", operationId: "revealAllVaultSecrets", summary: "Every secret blob, for the security check, backups and exports (logged)", tag: "vault", request: body(RevealAllRequest), responses: { 200: ok("Secrets", RevealAllSecrets) } });
+
+op({ method: "get", path: "/api/v1/vault/collections", operationId: "listVaultCollections", summary: "Collections", tag: "vault", responses: { 200: ok("Collections", VaultCollectionList) } });
+op({ method: "post", path: "/api/v1/vault/collections", operationId: "createVaultCollection", summary: "Add a collection", tag: "vault", request: body(VaultCollectionInput), responses: { 201: ok("Collection", VaultCollection) } });
+op({ method: "patch", path: "/api/v1/vault/collections/{id}", operationId: "renameVaultCollection", summary: "Rename a collection", tag: "vault", request: { params: idParam, ...body(VaultCollectionInput.pick({ nameBlob: true })) }, responses: { 200: ok("Collection", VaultCollection) } });
+op({ method: "delete", path: "/api/v1/vault/collections/{id}", operationId: "deleteVaultCollection", summary: "Delete a collection (its items stay)", tag: "vault", request: { params: idParam }, responses: noContent });
+
+op({ method: "get", path: "/api/v1/vault/devices", operationId: "listVaultDevices", summary: "Devices and passkeys that can quick-unlock", tag: "vault", responses: { 200: ok("Devices", VaultDeviceList) } });
+op({ method: "post", path: "/api/v1/vault/devices", operationId: "registerVaultDevice", summary: "Add quick unlock on this device (needs the master password)", tag: "vault", request: body(RegisterVaultDevice), responses: { 201: ok("Device", VaultDevice) } });
+op({ method: "delete", path: "/api/v1/vault/devices", operationId: "revokeAllVaultDevices", summary: "Turn off quick unlock everywhere", tag: "vault", responses: noContent });
+op({ method: "delete", path: "/api/v1/vault/devices/{id}", operationId: "revokeVaultDevice", summary: "Turn off quick unlock on one device", tag: "vault", request: { params: idParam }, responses: noContent });
+op({ method: "post", path: "/api/v1/vault/devices/{id}/unlock", operationId: "unlockVaultWithDevice", summary: "Release the device's wrapped key (5 wrong tries revoke it)", tag: "vault",
+  request: { params: idParam, ...body(DeviceUnlockRequest) }, responses: { 200: ok("Wrapped key", DeviceUnlockResponse) } });
+
+op({ method: "get", path: "/api/v1/vault/events", operationId: "listVaultEvents", summary: "Recent security activity", tag: "vault", responses: { 200: ok("Events", VaultEventList) } });
+op({ method: "post", path: "/api/v1/vault/events", operationId: "recordVaultEvent", summary: "Record a copy, backup, import or export done on the device", tag: "vault", request: body(RecordEventRequest), responses: noContent });
+op({ method: "post", path: "/api/v1/vault/security-alert", operationId: "vaultSecurityAlert", summary: "Counts from the on-device security check (raises one notification a day)", tag: "vault", request: body(SecurityAlertRequest), responses: noContent });
+
+op({ method: "get", path: "/api/v1/ids", operationId: "listIdDocuments", summary: "Every ID document, without protected details", tag: "ids", responses: { 200: ok("Documents", IdDocumentList) } });
+op({ method: "post", path: "/api/v1/ids", operationId: "createIdDocument", summary: "Add a document encrypted on the device", tag: "ids", request: body(CreateIdDocument), responses: { 201: ok("Document", IdDocument) } });
+op({ method: "patch", path: "/api/v1/ids/{id}", operationId: "updateIdDocument", summary: "Change a document (409 if it changed elsewhere)", tag: "ids", request: { params: idParam, ...body(UpdateIdDocument) }, responses: { 200: ok("Document", IdDocument) } });
+op({ method: "delete", path: "/api/v1/ids/{id}", operationId: "deleteIdDocument", summary: "Move to Trash, or delete for good (force=1 or already in Trash)", tag: "ids",
+  request: { params: idParam, query: z.object({ force: z.enum(["1"]).optional() }) }, responses: noContent });
+op({ method: "post", path: "/api/v1/ids/{id}/restore", operationId: "restoreIdDocument", summary: "Restore from Trash", tag: "ids", request: { params: idParam }, responses: { 200: ok("Document", IdDocument) } });
+op({ method: "post", path: "/api/v1/ids/{id}/reveal", operationId: "revealIdDocument", summary: "The document's protected details, with the view password (logged)", tag: "ids", request: { params: idParam, ...body(ViewAuth) }, responses: { 200: ok("Secret", RevealResponse) } });
+op({ method: "post", path: "/api/v1/ids/{id}/renew", operationId: "renewIdDocument", summary: "Add the renewed document; the old one is kept as history", tag: "ids", request: { params: idParam, ...body(RenewIdDocument) }, responses: { 201: ok("New document", IdDocument) } });

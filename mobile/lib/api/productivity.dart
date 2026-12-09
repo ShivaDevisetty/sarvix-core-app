@@ -194,6 +194,7 @@ class Occurrence {
     required this.startsAt,
     required this.endsAt,
     required this.recurring,
+    this.managedBy,
   });
 
   final String key;
@@ -208,6 +209,9 @@ class Occurrence {
   final DateTime endsAt;
   final bool recurring;
 
+  /// `vault` or `ids` for events those modules keep up to date (read-only).
+  final String? managedBy;
+
   factory Occurrence.fromJson(Json j) => Occurrence(
     key: j['key']! as String,
     eventId: j['eventId']! as String,
@@ -220,6 +224,7 @@ class Occurrence {
     startsAt: _instant(j['startsAt'])!,
     endsAt: _instant(j['endsAt'])!,
     recurring: j['recurring']! as bool,
+    managedBy: j['managedBy'] as String?,
   );
 }
 
