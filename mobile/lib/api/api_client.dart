@@ -241,6 +241,16 @@ class SarvixApi {
         .toList();
   }
 
+  // --- Generic calls for the productivity modules ---------------------------
+
+  /// Authenticated JSON call; returns the decoded body (empty for 204).
+  /// Throws [ApiException] for non-2xx responses.
+  Future<Map<String, Object?>> call(
+    String method,
+    String path, {
+    Object? body,
+  }) async => _check(await _send(method, path, body: body));
+
   /// `name=value; name2=value2` from a response's Set-Cookie header(s).
   static String _cookiesFrom(http.Response response) {
     final raw = response.headers['set-cookie'] ?? '';

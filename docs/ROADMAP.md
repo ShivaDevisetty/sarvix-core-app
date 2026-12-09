@@ -178,6 +178,12 @@ Each phase delivers web, Flutter, API and tests for its modules. Sizes are relat
 
 **Suggested cut:** smart suggestions, natural-language input and calendar import wait; Google and Apple two-way sync is Phase 7.
 
+**Status (first delivery):**
+- Done on web: Notes (Markdown, checklists, colours, tags, pin, archive, recently deleted, duplicate, Markdown download), To-Do (My Day, Inbox, Today, Upcoming, Overdue, subtasks, priorities, repeating tasks, recently deleted), Calendar (month, week, day and agenda views, several calendars, repeating events, reminders), the reminder engine on a one-minute cron, the notification center with snooze, web push, quiet hours, Home dashboard and global search.
+- Done on Flutter: Notes, To-Do with task details and subtasks, calendar agenda with new events, notification center, Home dashboard and search.
+- Built but waiting for keys: web push (VAPID keys) and mobile push (Firebase project). See [ADR 0012](adr/0012-reminders-and-notifications.md).
+- Still to do: the Firebase client in the Flutter app, editing events on mobile, editing one occurrence of a repeating event, reminders and repeat settings for tasks on mobile.
+
 ### Phase 3: Storage and My Files (M)
 
 - Google Drive connection first, then OneDrive, with the rule that the provider is chosen once and cannot be switched.

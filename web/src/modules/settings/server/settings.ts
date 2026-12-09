@@ -15,6 +15,9 @@ export function toSettings(row: SettingsRow): Settings {
     timeFormat: row.timeFormat as Settings["timeFormat"],
     weekStart: row.weekStart,
     theme: row.theme as Settings["theme"],
+    pushEnabled: row.pushEnabled,
+    quietHoursStart: row.quietHoursStart,
+    quietHoursEnd: row.quietHoursEnd,
     onboardingCompleted: row.onboardingCompletedAt !== null,
   };
 }

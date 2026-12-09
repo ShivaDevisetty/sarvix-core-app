@@ -67,8 +67,10 @@ describe.skipIf(!DATABASE_URL)("account authentication", () => {
   });
 
   afterAll(async () => {
-    await db.user.deleteMany({ where: { email: { endsWith: "@example.test" } } });
-    await db.invitation.deleteMany({ where: { usedByEmail: { endsWith: "@example.test" } } });
+    // Only this file's accounts: other example.test users may be local dev data.
+    const mine = { startsWith: "test-", endsWith: "@example.test" };
+    await db.user.deleteMany({ where: { email: mine } });
+    await db.invitation.deleteMany({ where: { usedByEmail: mine } });
     await db.$disconnect();
   });
 

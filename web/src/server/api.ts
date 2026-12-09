@@ -45,3 +45,25 @@ export function isTrustedWrite(request: Request): boolean {
   ].filter(Boolean);
   return allowed.includes(origin);
 }
+
+/** Thrown inside route handlers; turned into an ApiError response. */
+export class HttpError extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: string,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+export const notFound = (what = "Item") => new HttpError(404, "not_found", `${what} not found`);
+
+/** Validates data against a schema or throws a 400 HttpError. */
+export function parseWith<T>(schema: z.ZodType<T>, data: unknown): T {
+  const result = schema.safeParse(data);
+  if (result.success) return result.data;
+  const first = result.error.issues[0];
+  const path = first?.path.join(".") || "body";
+  throw new HttpError(400, "validation_failed", `${path}: ${first?.message ?? "invalid"}`);
+}

@@ -1,5 +1,14 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
+import { Icon, type IconName } from "@/components/icons";
+import { Chip } from "@/components/ui";
+import { formatClock, formatInstant, plainText } from "@/lib/format";
+import { utcToZoned } from "@/lib/time";
 import { requireAccount } from "@/modules/auth/server/account";
+import { getHome } from "@/modules/home/server/home";
+import { QuickAddTask } from "@/modules/home/ui/quick-add";
+import { displayPrefs } from "@/modules/settings/server/prefs";
+import { requireDb } from "@/server/db";
 
 export const metadata = { title: "Home · Sarvix Core" };
 
@@ -8,9 +17,28 @@ function greeting(timeZone: string) {
   return hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
 }
 
+function Panel({ title, href, icon, children }: { title: string; href: string; icon: IconName; children: ReactNode }) {
+  return (
+    <section className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-4">
+      <h2 className="flex items-center gap-2 font-semibold">
+        <Icon name={icon} className="size-5 text-primary" />
+        <Link href={href} className="hover:underline">
+          {title}
+        </Link>
+      </h2>
+      {children}
+    </section>
+  );
+}
+
+const Empty = ({ children }: { children: ReactNode }) => <p className="text-sm text-muted">{children}</p>;
+
 export default async function HomePage() {
   const { user, settings } = await requireAccount();
+  const prefs = displayPrefs(settings);
+  const home = await getHome(requireDb(), user.id);
   const today = new Intl.DateTimeFormat(settings.locale, { dateStyle: "full", timeZone: settings.timeZone }).format(new Date());
+  const time = (iso: string) => formatClock(utcToZoned(new Date(iso), settings.timeZone).time, prefs);
 
   return (
     <div className="flex flex-col gap-6">
@@ -20,19 +48,109 @@ export default async function HomePage() {
           {greeting(settings.timeZone)}, {user.name.split(" ")[0]}
         </h1>
       </header>
-      <section className="grid gap-3 sm:grid-cols-2">
+
+      <nav aria-label="Quick actions" className="flex flex-wrap gap-2">
         {[
-          { href: "/notes", title: "Notes", text: "Coming in Phase 2" },
-          { href: "/cashflow", title: "Cashflow", text: "Coming in Phase 4" },
-          { href: "/vault", title: "Vault", text: "Coming in Phase 5" },
-          { href: "/settings", title: "Settings", text: "Region, appearance and security" },
-        ].map((card) => (
-          <Link key={card.href} href={card.href} className="rounded-2xl border border-border bg-surface p-4 hover:bg-surface-raised">
-            <p className="font-medium">{card.title}</p>
-            <p className="text-sm text-muted">{card.text}</p>
+          { href: "/notes", label: "Notes", icon: "notes" as const },
+          { href: "/todo", label: "To-Do", icon: "todo" as const },
+          { href: "/calendar", label: "Calendar", icon: "calendar" as const },
+          { href: "/search", label: "Search", icon: "search" as const },
+        ].map((a) => (
+          <Link key={a.href} href={a.href} className="flex items-center gap-2 rounded-full border border-border bg-surface px-4 py-2 text-sm hover:bg-surface-raised">
+            <Icon name={a.icon} className="size-4" /> {a.label}
           </Link>
         ))}
-      </section>
+      </nav>
+
+      {home.notifications.length > 0 && (
+        <Panel title={`Reminders (${home.unreadCount} unread)`} href="/notifications" icon="bell">
+          <ul className="flex flex-col gap-2">
+            {home.notifications.map((n) => (
+              <li key={n.id}>
+                <Link href={n.link ?? "/notifications"} className="flex justify-between gap-3 text-sm hover:underline">
+                  <span className="truncate font-medium">{n.title}</span>
+                  <span className="shrink-0 text-xs text-muted">{formatInstant(n.createdAt, prefs)}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      )}
+
+      <div className="grid gap-4 md:grid-cols-2">
+        <Panel title="Today's events" href={`/calendar?date=${home.today}`} icon="calendar">
+          {home.events.length === 0 ? (
+            <Empty>Nothing scheduled today.</Empty>
+          ) : (
+            <ul className="flex flex-col gap-2">
+              {home.events.map((e) => (
+                <li key={e.key}>
+                  <Link href={`/calendar?date=${home.today}&event=${e.eventId}`} className="flex gap-3 text-sm hover:underline">
+                    <span className="w-20 shrink-0 text-muted">{e.allDay ? "All day" : time(e.startsAt)}</span>
+                    <span className="truncate">{e.title}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
+
+        <Panel title="My Day" href="/todo" icon="sun">
+          {home.myDay.length === 0 ? (
+            <Empty>Pick a few tasks to focus on today.</Empty>
+          ) : (
+            <ul className="flex flex-col gap-1.5 text-sm">
+              {home.myDay.map((t) => (
+                <li key={t.id} className={t.completedAt ? "text-muted line-through" : ""}>
+                  <Link href={`/todo?task=${t.id}`} className="hover:underline">
+                    {t.title}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+          <QuickAddTask />
+        </Panel>
+
+        <Panel title="Due today" href="/todo" icon="todo">
+          {home.dueToday.length === 0 ? (
+            <Empty>Nothing due today.</Empty>
+          ) : (
+            <ul className="flex flex-col gap-1.5 text-sm">
+              {home.dueToday.map((t) => (
+                <li key={t.id} className="flex items-center justify-between gap-2">
+                  <Link href={`/todo?task=${t.id}`} className="truncate hover:underline">
+                    {t.title}
+                  </Link>
+                  {t.dueTime && <Chip tone={t.overdue ? "danger" : "default"}>{formatClock(t.dueTime, prefs)}</Chip>}
+                </li>
+              ))}
+            </ul>
+          )}
+          {home.overdueCount > 0 && (
+            <p className="text-sm text-danger">
+              {home.overdueCount} overdue task{home.overdueCount === 1 ? "" : "s"}. <Link href="/todo" className="underline">Review</Link>
+            </p>
+          )}
+        </Panel>
+
+        <Panel title="Pinned notes" href="/notes" icon="pin">
+          {home.pinnedNotes.length === 0 ? (
+            <Empty>Pin a note to keep it here.</Empty>
+          ) : (
+            <ul className="flex flex-col gap-2 text-sm">
+              {home.pinnedNotes.map((n) => (
+                <li key={n.id}>
+                  <Link href={`/notes/${n.id}`} className="block hover:underline">
+                    <span className="font-medium">{n.title || "Untitled"}</span>
+                    {n.body && <span className="block truncate text-muted">{plainText(n.body)}</span>}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
+      </div>
     </div>
   );
 }

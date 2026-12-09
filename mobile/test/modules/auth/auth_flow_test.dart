@@ -146,6 +146,7 @@ void main() {
 
     await tester.tap(find.text('Menu'));
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.byKey(const Key('sign-out')), 200);
     await tester.tap(find.byKey(const Key('sign-out')));
     await tester.pumpAndSettle();
 

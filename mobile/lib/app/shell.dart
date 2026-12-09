@@ -2,7 +2,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../modules/auth/auth_controller.dart';
+import '../modules/calendar/calendar_screen.dart';
 import '../modules/home/home_screen.dart';
+import '../modules/notes/notes_screen.dart';
+import '../modules/notifications/notifications_screen.dart';
+import '../modules/search/search_screen.dart';
+import '../modules/todo/todo_screen.dart';
 import '../modules/settings/preferences.dart';
 import '../theme/tokens.g.dart';
 
@@ -21,11 +26,7 @@ class _AppShellState extends State<AppShell> {
   Widget build(BuildContext context) {
     final pages = [
       HomeScreen(onOpenTab: (i) => setState(() => _tab = i)),
-      const _ComingSoon(
-        title: 'Notes',
-        phase: 'Phase 2',
-        text: 'Write and organise private notes, linked to your plans.',
-      ),
+      const NotesScreen(),
       const _ComingSoon(
         title: 'Cashflow',
         phase: 'Phase 4',
@@ -99,8 +100,6 @@ class MenuScreen extends ConsumerWidget {
   const MenuScreen({super.key});
 
   static const _modules = [
-    ('To-Do', 'Phase 2'),
-    ('Calendar', 'Phase 2'),
     ('My Files', 'Phase 3'),
     ('Wealth', 'Phase 4'),
     ('My IDs', 'Phase 5'),
@@ -117,6 +116,38 @@ class MenuScreen extends ConsumerWidget {
       children: [
         Text('Menu', style: theme.textTheme.headlineSmall),
         const SizedBox(height: SarvixSpacing.lg),
+        Card(
+          child: Column(
+            children: [
+              for (final (key, icon, title, page) in [
+                ('menu-todo', Icons.checklist, 'To-Do', const TodoScreen()),
+                (
+                  'menu-calendar',
+                  Icons.event_outlined,
+                  'Calendar',
+                  const CalendarScreen(),
+                ),
+                (
+                  'menu-notifications',
+                  Icons.notifications_outlined,
+                  'Notifications',
+                  const NotificationsScreen(),
+                ),
+                ('menu-search', Icons.search, 'Search', const SearchScreen()),
+              ])
+                ListTile(
+                  key: Key(key),
+                  leading: Icon(icon),
+                  title: Text(title),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => openPage(context, ref, page),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: SarvixSpacing.lg),
+        Text('Coming later', style: theme.textTheme.titleSmall),
+        const SizedBox(height: SarvixSpacing.sm),
         Wrap(
           spacing: SarvixSpacing.sm,
           runSpacing: SarvixSpacing.sm,

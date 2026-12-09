@@ -17,3 +17,4 @@ sign-off) or **Superseded**.
 | [0009](0009-technology-choices.md) | Technologies the workbook left open | Proposed |
 | [0010](0010-ci-module-registry.md) | Module registry and validation-only CI | Accepted |
 | [0011](0011-authentication.md) | Authentication with Better Auth | Accepted |
+| [0012](0012-reminders-and-notifications.md) | Reminder engine, notifications and push | Accepted |

@@ -1,3 +1,4 @@
+import { LocalTime } from "./common";
 import { COUNTRY_CODES, CURRENCY_CODES, DATE_FORMATS, THEMES, TIME_FORMATS } from "./regions";
 import { z } from "./zod";
 
@@ -28,6 +29,9 @@ export const Settings = z
     timeFormat: z.enum(TIME_FORMATS),
     weekStart: z.int().min(0).max(6),
     theme: z.enum(THEMES),
+    pushEnabled: z.boolean(),
+    quietHoursStart: LocalTime.nullable(),
+    quietHoursEnd: LocalTime.nullable(),
     onboardingCompleted: z.boolean(),
   })
   .openapi("Settings");

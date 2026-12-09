@@ -26,7 +26,8 @@
       "mobile/ios/**",
       "mobile/.metadata",
       "mobile/.gitignore",
-      ".gitleaks.toml"
+      ".gitleaks.toml",
+      "web/worker.ts"
     ]
   },
   "docsOnly": {
@@ -62,7 +63,10 @@
         "contract/test-vectors/**",
         "web/src/app/(app)/layout.tsx",
         "web/src/app/(app)/menu/**",
-        "mobile/lib/widgets/**"
+        "web/src/app/(app)/loading.tsx",
+        "mobile/lib/widgets/**",
+        "mobile/lib/modules/productivity/**",
+        "mobile/test/modules/productivity_test.dart"
       ],
       "dependsOn": [],
       "platforms": [
@@ -192,7 +196,10 @@
         "web/src/modules/notifications/**",
         "web/src/app/**/notifications/**",
         "mobile/lib/modules/notifications/**",
-        "mobile/test/modules/notifications/**"
+        "mobile/test/modules/notifications/**",
+        "web/src/app/api/v1/push/**",
+        "web/scripts/push-keys.mjs",
+        "web/scripts/cron-dev.mjs"
       ],
       "dependsOn": [
         "auth",
@@ -210,7 +217,9 @@
         "web/src/modules/calendar/**",
         "web/src/app/**/calendar/**",
         "mobile/lib/modules/calendar/**",
-        "mobile/test/modules/calendar/**"
+        "mobile/test/modules/calendar/**",
+        "web/src/app/api/v1/calendars/**",
+        "web/src/app/api/v1/events/**"
       ],
       "dependsOn": [
         "notifications"
@@ -351,7 +360,8 @@
         "web/src/modules/todo/**",
         "web/src/app/**/todo/**",
         "mobile/lib/modules/todo/**",
-        "mobile/test/modules/todo/**"
+        "mobile/test/modules/todo/**",
+        "web/src/app/api/v1/tasks/**"
       ],
       "dependsOn": [
         "auth",

@@ -16,6 +16,8 @@
     "db:deploy": "prisma migrate deploy",
     "contract": "tsx scripts/generate-openapi.ts",
     "contract:check": "tsx scripts/generate-openapi.ts --check",
+    "push:keys": "node scripts/push-keys.mjs",
+    "cron:dev": "node scripts/cron-dev.mjs",
     "cf:build": "opennextjs-cloudflare build",
     "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
     "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts"

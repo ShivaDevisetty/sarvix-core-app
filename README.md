@@ -50,6 +50,14 @@ The web tests use the local database: run `docker compose up -d db` and
 | `pnpm tokens` | Regenerate CSS and Dart tokens after editing `design/tokens.json` |
 | `pnpm modules:check` | Confirm every source file belongs to a module in `modules.json` |
 | `pnpm --filter web cf:build` | Cloudflare Workers build (Linux, WSL or CI only) |
+| `pnpm --filter web cron:dev` | Run the reminder engine every minute against the dev server |
+| `pnpm --filter web push:keys` | Generate VAPID keys for web push |
+
+Reminders only fire while something calls the reminder engine: in production a
+Cloudflare Cron Trigger does it every minute; locally run `cron:dev` next to
+`dev`. Push needs `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT`
+(web) or `FCM_SERVICE_ACCOUNT` (mobile); without them reminders still appear in
+the notification center. See [ADR 0012](docs/adr/0012-reminders-and-notifications.md).
 
 ## Deployment
 

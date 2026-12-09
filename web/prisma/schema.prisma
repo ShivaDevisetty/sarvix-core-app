@@ -33,6 +33,14 @@ model User {
   twoFactors TwoFactor[]
   settings   UserSettings?
 
+  notes             Note[]
+  tasks             Task[]
+  calendars         Calendar[]
+  events            Event[]
+  reminders         Reminder[]
+  notifications     Notification[]
+  pushSubscriptions PushSubscription[]
+
   @@map("users")
 }
 
@@ -136,9 +144,175 @@ model UserSettings {
   timeFormat            String    @default("24h")
   weekStart             Int       @default(1) // 0 = Sunday, 1 = Monday
   theme                 String    @default("system") // system | light | dark
+  // Notifications (Phase 2). Quiet hours are local "HH:MM" in timeZone;
+  // during them reminders still appear in the app but send no push.
+  pushEnabled           Boolean   @default(true)
+  quietHoursStart       String?
+  quietHoursEnd         String?
   onboardingCompletedAt DateTime? @db.Timestamptz(3)
   createdAt             DateTime  @default(now()) @db.Timestamptz(3)
   updatedAt             DateTime  @updatedAt @db.Timestamptz(3)
 
   @@map("user_settings")
+}
+
+// ---------------------------------------------------------------------------
+// Productivity (Phase 2): Notes, To-Do, Calendar, reminders, notifications.
+// Dates without a time are stored as `date`; local times as "HH:MM" text in
+// the owner's time zone. Rows with `deletedAt` are in Recently Deleted and
+// are purged after 30 days.
+// ---------------------------------------------------------------------------
+
+model Note {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title      String    @default("")
+  body       String    @default("") // Markdown
+  checklist  Json      @default("[]") // [{ id, text, done }]
+  color      String    @default("default")
+  tags       String[]  @default([])
+  pinned     Boolean   @default(false)
+  remindAt   DateTime? @db.Timestamptz(3)
+  archivedAt DateTime? @db.Timestamptz(3)
+  deletedAt  DateTime? @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime  @updatedAt @db.Timestamptz(3)
+
+  @@index([userId, deletedAt, archivedAt, updatedAt])
+  @@map("notes")
+}
+
+model Task {
+  id          String    @id @default(cuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  parentId    String?
+  parent      Task?     @relation("Subtasks", fields: [parentId], references: [id], onDelete: Cascade)
+  subtasks    Task[]    @relation("Subtasks")
+  title       String
+  notes       String    @default("")
+  priority    String    @default("none") // none | low | medium | high | urgent
+  tags        String[]  @default([])
+  startDate   DateTime? @db.Date
+  dueDate     DateTime? @db.Date
+  dueTime     String? // "HH:MM", owner's time zone
+  myDayDate   DateTime? @db.Date // in My Day on this date
+  remindAt    DateTime? @db.Timestamptz(3)
+  recurrence  Json? // contract Recurrence; repeats from dueDate when completed
+  position    Int       @default(0)
+  completedAt DateTime? @db.Timestamptz(3)
+  deletedAt   DateTime? @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @db.Timestamptz(3)
+
+  @@index([userId, deletedAt, completedAt, dueDate])
+  @@index([parentId])
+  @@map("tasks")
+}
+
+model Calendar {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  color     String   @default("blue")
+  isDefault Boolean  @default(false)
+  visible   Boolean  @default(true)
+  events    Event[]
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([userId])
+  @@map("calendars")
+}
+
+model Event {
+  id              String    @id @default(cuid())
+  userId          String
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  calendarId      String
+  calendar        Calendar  @relation(fields: [calendarId], references: [id], onDelete: Cascade)
+  title           String
+  description     String    @default("")
+  location        String?
+  color           String?
+  allDay          Boolean   @default(false)
+  // Local wall-clock start and end in timeZone. All-day events have no
+  // times and endDate is the last day (inclusive).
+  timeZone        String
+  startDate       DateTime  @db.Date
+  startTime       String?
+  endDate         DateTime  @db.Date
+  endTime         String?
+  // UTC instants of the first occurrence, for range queries.
+  startsAt        DateTime  @db.Timestamptz(3)
+  endsAt          DateTime  @db.Timestamptz(3)
+  recurrence      Json?
+  // Last day any occurrence can start (null = repeats forever).
+  recurrenceEnd   DateTime? @db.Date
+  reminderMinutes Int[]     @default([])
+  deletedAt       DateTime? @db.Timestamptz(3)
+  createdAt       DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime  @updatedAt @db.Timestamptz(3)
+
+  @@index([userId, deletedAt, startsAt])
+  @@map("events")
+}
+
+// The reminder engine's queue: one row per (source, offset), holding the
+// next time it fires. Rebuilt whenever its note, task or event changes.
+model Reminder {
+  id            String   @id @default(cuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sourceType    String // note | task | event
+  sourceId      String
+  offsetMinutes Int      @default(0) // before the occurrence
+  occurrenceAt  DateTime @db.Timestamptz(3) // the occurrence this firing is for
+  fireAt        DateTime @db.Timestamptz(3)
+  status        String   @default("scheduled") // scheduled | firing
+  snoozed       Boolean  @default(false)
+  createdAt     DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime @updatedAt @db.Timestamptz(3)
+
+  @@unique([sourceType, sourceId, offsetMinutes])
+  @@index([status, fireAt])
+  @@index([userId])
+  @@map("reminders")
+}
+
+model Notification {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind       String // reminder | system
+  title      String
+  body       String    @default("")
+  link       String?
+  sourceType String?
+  sourceId   String?
+  reminderId String?
+  readAt     DateTime? @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @db.Timestamptz(3)
+
+  @@index([userId, createdAt])
+  @@map("notifications")
+}
+
+// A device that receives push. Web push carries no payload (the service
+// worker fetches the notification), so only the endpoint is stored.
+model PushSubscription {
+  id            String    @id @default(cuid())
+  userId        String
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind          String // web | fcm
+  endpoint      String    @unique // web push endpoint URL, or FCM registration token
+  userAgent     String?
+  failureCount  Int       @default(0)
+  lastSuccessAt DateTime? @db.Timestamptz(3)
+  createdAt     DateTime  @default(now()) @db.Timestamptz(3)
+
+  @@index([userId])
+  @@map("push_subscriptions")
 }

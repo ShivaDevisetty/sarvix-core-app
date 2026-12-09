@@ -85,3 +85,53 @@ export function Card({ title, description, children }: { title?: string; descrip
     </section>
   );
 }
+
+export function Textarea(props: React.TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  return <textarea {...props} className={cx(inputClass, "min-h-24 py-2", props.className)} />;
+}
+
+/** Modal dialog on the native <dialog> element (focus trap and Escape built in). */
+export function Dialog({ open, title, onClose, children }: { open: boolean; title: string; onClose: () => void; children: ReactNode }) {
+  return (
+    <dialog
+      ref={(el) => {
+        if (!el) return;
+        if (open && !el.open) el.showModal();
+        if (!open && el.open) el.close();
+      }}
+      onClose={onClose}
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+      aria-label={title}
+      className="m-auto w-[min(32rem,calc(100vw-2rem))] rounded-2xl border border-border bg-surface p-0 text-text backdrop:bg-black/40"
+    >
+      <div className="flex max-h-[85dvh] flex-col">
+        <header className="flex items-center justify-between border-b border-border px-5 py-3">
+          <h2 className="text-lg font-semibold">{title}</h2>
+          <button type="button" onClick={onClose} aria-label="Close" className="rounded-lg p-2 hover:bg-surface-raised">
+            ✕
+          </button>
+        </header>
+        <div className="overflow-y-auto p-5">{children}</div>
+      </div>
+    </dialog>
+  );
+}
+
+export function Chip({ children, tone = "default" }: { children: ReactNode; tone?: "default" | "danger" | "primary" }) {
+  return (
+    <span
+      className={cx(
+        "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs",
+        tone === "default" && "bg-surface-raised text-muted",
+        tone === "danger" && "bg-danger/10 text-danger",
+        tone === "primary" && "bg-primary/10 text-primary",
+      )}
+    >
+      {children}
+    </span>
+  );
+}
+
+export function EmptyState({ children }: { children: ReactNode }) {
+  return <p className="rounded-2xl border border-dashed border-border p-6 text-center text-sm text-muted">{children}</p>;
+}

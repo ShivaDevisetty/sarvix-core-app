@@ -1,7 +1,10 @@
-import { ComingSoon } from "@/components/coming-soon";
+import { requireAccount } from "@/modules/auth/server/account";
+import { NotesApp } from "@/modules/notes/ui/notes-app";
+import { displayPrefs } from "@/modules/settings/server/prefs";
 
 export const metadata = { title: "Notes · Sarvix Core" };
 
-export default function NotesPage() {
-  return <ComingSoon title="Notes" phase="Phase 2" description="Write and organise private notes, linked to your plans and records." />;
+export default async function NotesPage() {
+  const { settings } = await requireAccount();
+  return <NotesApp prefs={displayPrefs(settings)} />;
 }
