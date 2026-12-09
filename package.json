@@ -1,0 +1,25 @@
+{
+  "name": "sarvix-core",
+  "private": true,
+  "packageManager": "pnpm@9.15.9",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "tokens": "node scripts/build-tokens.mjs",
+    "tokens:check": "node scripts/build-tokens.mjs --check",
+    "modules:detect": "node scripts/detect-modules.mjs",
+    "modules:check": "node scripts/check-registry.mjs",
+    "test:scripts": "node --test scripts/registry.test.mjs",
+    "lint": "pnpm --filter web lint",
+    "typecheck": "pnpm --filter web typecheck",
+    "test": "pnpm test:scripts && pnpm --filter web test",
+    "build": "pnpm --filter web build"
+  },
+  "pnpm": {
+    "overrides": {
+      "vite>rolldown": "1.2.19",
+      "@prisma/config>effect": "3.22.6"
+    }
+  }
+}

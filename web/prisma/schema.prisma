@@ -1,0 +1,1113 @@
+// Sarvix Core database schema.
+// Conventions (docs/adr/0003, 0004):
+// - Every customer-owned table carries `userId` and every query filters by it.
+// - Money is stored as integer minor units (BigInt) plus an ISO 4217 code.
+// - Timestamps are UTC (timestamptz).
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------------------------------------------------------------------------
+// Accounts (docs/adr/0011). Model and field names follow Better Auth's
+// expected schema; tables are mapped to snake_case names.
+// ---------------------------------------------------------------------------
+
+model User {
+  id               String    @id @default(cuid())
+  name             String
+  email            String    @unique
+  emailVerified    Boolean   @default(false)
+  image            String?
+  twoFactorEnabled Boolean?  @default(false)
+  // user | admin (docs/adr/0017). ADMIN_EMAILS also makes an account admin.
+  role             String    @default("user")
+  // Set by an admin to stop sign-in; existing sessions are revoked.
+  disabledAt       DateTime? @db.Timestamptz(3)
+  createdAt        DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime  @updatedAt @db.Timestamptz(3)
+
+  sessions   Session[]
+  accounts   Account[]
+  twoFactors TwoFactor[]
+  settings   UserSettings?
+
+  notes             Note[]
+  tasks             Task[]
+  calendars         Calendar[]
+  events            Event[]
+  reminders         Reminder[]
+  notifications     Notification[]
+  pushSubscriptions PushSubscription[]
+
+  storage     StorageConnection?
+  oauthStates StorageOAuthState[]
+  folders     Folder[]
+  files       StoredFile[]
+  fileLinks   FileLink[]
+
+  vault            Vault?
+  vaultDevices     VaultDevice[]
+  vaultItems       VaultItem[]
+  vaultCollections VaultCollection[]
+  vaultEvents      VaultEvent[]
+  idDocuments      IdDocument[]
+
+  modulePrefs       ModulePrefs[]
+  exercises         FitnessExercise[]
+  routines          WorkoutRoutine[]
+  workouts          WorkoutSession[]
+  foods             Food[]
+  foodEntries       FoodEntry[]
+  savedMeals        SavedMeal[]
+  waterEntries      WaterEntry[]
+  dietPeriods       DietPeriod[]
+  activityDays      ActivityDay[]
+  bodyEntries       BodyEntry[]
+  healthReports     HealthReport[]
+  healthConnections HealthConnection[]
+
+  places        Place[]
+  trips         Trip[]
+  tripExpenses  TripExpense[]
+  milestones    Milestone[]
+  goals         Goal[]
+  lifeChapters  LifeChapter[]
+  skills        Skill[]
+  annualReviews AnnualReview[]
+
+  appliedOps         AppliedOp[]
+  syncCounters       SyncCounter[]
+  calendarConnection CalendarConnection?
+  membership         UserMembership?
+  membershipEvents   MembershipEvent[]
+  externalEventLinks ExternalEventLink[]
+
+  @@map("users")
+}
+
+model Session {
+  id        String   @id
+  token     String   @unique
+  expiresAt DateTime @db.Timestamptz(3)
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+// Sign-in methods. For email/password, `password` holds the scrypt hash.
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime? @db.Timestamptz(3)
+  refreshTokenExpiresAt DateTime? @db.Timestamptz(3)
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime  @updatedAt @db.Timestamptz(3)
+
+  @@index([userId])
+  @@map("accounts")
+}
+
+// One-time tokens: email verification, password reset.
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime @db.Timestamptz(3)
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([identifier])
+  @@map("verifications")
+}
+
+model TwoFactor {
+  id                      String    @id
+  secret                  String
+  backupCodes             String
+  userId                  String
+  user                    User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  verified                Boolean?  @default(true)
+  failedVerificationCount Int?      @default(0)
+  lockedUntil             DateTime? @db.Timestamptz(3)
+
+  @@index([secret])
+  @@index([userId])
+  @@map("two_factors")
+}
+
+model RateLimit {
+  id          String @id
+  key         String @unique
+  count       Int
+  lastRequest BigInt
+
+  @@map("rate_limits")
+}
+
+// Invitation codes for invite-only registration. Only a SHA-256 hash of the
+// code is stored.
+model Invitation {
+  id          String    @id @default(cuid())
+  codeHash    String    @unique
+  email       String?
+  expiresAt   DateTime  @db.Timestamptz(3)
+  usedAt      DateTime? @db.Timestamptz(3)
+  usedByEmail String?
+  revokedAt   DateTime? @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+
+  @@map("invitations")
+}
+
+// Preferences chosen during onboarding and changed in Settings.
+model UserSettings {
+  userId                String    @id
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  country               String?   @db.Char(2) // ISO 3166-1 alpha-2
+  currency              String?   @db.Char(3) // ISO 4217
+  locale                String    @default("en-IN")
+  timeZone              String    @default("UTC")
+  dateFormat            String    @default("DD/MM/YYYY")
+  timeFormat            String    @default("24h")
+  weekStart             Int       @default(1) // 0 = Sunday, 1 = Monday
+  theme                 String    @default("system") // system | light | dark
+  // Notifications (Phase 2). Quiet hours are local "HH:MM" in timeZone;
+  // during them reminders still appear in the app but send no push.
+  pushEnabled           Boolean   @default(true)
+  quietHoursStart       String?
+  quietHoursEnd         String?
+  onboardingCompletedAt DateTime? @db.Timestamptz(3)
+  createdAt             DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime  @updatedAt @db.Timestamptz(3)
+
+  @@map("user_settings")
+}
+
+// ---------------------------------------------------------------------------
+// Productivity (Phase 2): Notes, To-Do, Calendar, reminders, notifications.
+// Dates without a time are stored as `date`; local times as "HH:MM" text in
+// the owner's time zone. Rows with `deletedAt` are in Recently Deleted and
+// are purged after 30 days.
+// ---------------------------------------------------------------------------
+
+model Note {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title      String    @default("")
+  body       String    @default("") // Markdown
+  checklist  Json      @default("[]") // [{ id, text, done }]
+  color      String    @default("default")
+  tags       String[]  @default([])
+  pinned     Boolean   @default(false)
+  remindAt   DateTime? @db.Timestamptz(3)
+  archivedAt DateTime? @db.Timestamptz(3)
+  deletedAt  DateTime? @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime  @updatedAt @db.Timestamptz(3)
+
+  @@index([userId, deletedAt, archivedAt, updatedAt])
+  @@map("notes")
+}
+
+model Task {
+  id          String    @id @default(cuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  parentId    String?
+  parent      Task?     @relation("Subtasks", fields: [parentId], references: [id], onDelete: Cascade)
+  subtasks    Task[]    @relation("Subtasks")
+  title       String
+  notes       String    @default("")
+  priority    String    @default("none") // none | low | medium | high | urgent
+  tags        String[]  @default([])
+  startDate   DateTime? @db.Date
+  dueDate     DateTime? @db.Date
+  dueTime     String? // "HH:MM", owner's time zone
+  myDayDate   DateTime? @db.Date // in My Day on this date
+  remindAt    DateTime? @db.Timestamptz(3)
+  recurrence  Json? // contract Recurrence; repeats from dueDate when completed
+  position    Int       @default(0)
+  completedAt DateTime? @db.Timestamptz(3)
+  deletedAt   DateTime? @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @db.Timestamptz(3)
+
+  @@index([userId, deletedAt, completedAt, dueDate])
+  @@index([parentId])
+  @@map("tasks")
+}
+
+model Calendar {
+  id               String   @id @default(cuid())
+  userId           String
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name             String
+  color            String   @default("blue")
+  isDefault        Boolean  @default(false)
+  visible          Boolean  @default(true)
+  // Set for a calendar imported from an outside calendar (docs/adr/0018).
+  externalProvider String?
+  externalId       String?
+  events           Event[]
+  createdAt        DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([userId])
+  @@map("calendars")
+}
+
+model Event {
+  id              String    @id @default(cuid())
+  userId          String
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  calendarId      String
+  calendar        Calendar  @relation(fields: [calendarId], references: [id], onDelete: Cascade)
+  title           String
+  description     String    @default("")
+  location        String?
+  color           String?
+  allDay          Boolean   @default(false)
+  // Local wall-clock start and end in timeZone. All-day events have no
+  // times and endDate is the last day (inclusive).
+  timeZone        String
+  startDate       DateTime  @db.Date
+  startTime       String?
+  endDate         DateTime  @db.Date
+  endTime         String?
+  // UTC instants of the first occurrence, for range queries.
+  startsAt        DateTime  @db.Timestamptz(3)
+  endsAt          DateTime  @db.Timestamptz(3)
+  recurrence      Json?
+  // Last day any occurrence can start (null = repeats forever).
+  recurrenceEnd   DateTime? @db.Date
+  reminderMinutes Int[]     @default([])
+  // Managed events belong to another module (vault_review | id_expiry) and
+  // are read-only in the Calendar; that module keeps one per record.
+  sourceType      String?
+  sourceId        String?
+  deletedAt       DateTime? @db.Timestamptz(3)
+  createdAt       DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime  @updatedAt @db.Timestamptz(3)
+
+  @@unique([sourceType, sourceId])
+  @@index([userId, deletedAt, startsAt])
+  @@map("events")
+}
+
+// The reminder engine's queue: one row per (source, offset), holding the
+// next time it fires. Rebuilt whenever its note, task or event changes.
+model Reminder {
+  id            String   @id @default(cuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sourceType    String // note | task | event
+  sourceId      String
+  offsetMinutes Int      @default(0) // before the occurrence
+  occurrenceAt  DateTime @db.Timestamptz(3) // the occurrence this firing is for
+  fireAt        DateTime @db.Timestamptz(3)
+  status        String   @default("scheduled") // scheduled | firing
+  snoozed       Boolean  @default(false)
+  createdAt     DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime @updatedAt @db.Timestamptz(3)
+
+  @@unique([sourceType, sourceId, offsetMinutes])
+  @@index([status, fireAt])
+  @@index([userId])
+  @@map("reminders")
+}
+
+model Notification {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind       String // reminder | system
+  title      String
+  body       String    @default("")
+  link       String?
+  sourceType String?
+  sourceId   String?
+  reminderId String?
+  readAt     DateTime? @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @db.Timestamptz(3)
+
+  @@index([userId, createdAt])
+  @@map("notifications")
+}
+
+// A device that receives push. Web push carries no payload (the service
+// worker fetches the notification), so only the endpoint is stored.
+model PushSubscription {
+  id            String    @id @default(cuid())
+  userId        String
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind          String // web | fcm
+  endpoint      String    @unique // web push endpoint URL, or FCM registration token
+  userAgent     String?
+  failureCount  Int       @default(0)
+  lastSuccessAt DateTime? @db.Timestamptz(3)
+  createdAt     DateTime  @default(now()) @db.Timestamptz(3)
+
+  @@index([userId])
+  @@map("push_subscriptions")
+}
+
+// ---------------------------------------------------------------------------
+// Storage and My Files (Phase 3, docs/adr/0007 and 0013). File contents live
+// in the customer's Google Drive or OneDrive; Sarvix keeps references,
+// folders and links. Folders exist only in Sarvix, so renaming or moving
+// never touches module links.
+// ---------------------------------------------------------------------------
+
+// One per account, never switched to another provider (spec: permanent
+// provider selection). Tokens are AES-GCM encrypted with STORAGE_TOKEN_KEY.
+model StorageConnection {
+  userId          String    @id
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider        String // google | onedrive | dev
+  accountId       String // the provider's user id; reconnecting must match
+  accountEmail    String
+  refreshToken    String // encrypted
+  accessToken     String? // encrypted
+  accessExpiresAt DateTime? @db.Timestamptz(3)
+  rootFolderId    String? // Drive: the "Sarvix Core" folder; OneDrive uses the app folder
+  status          String    @default("connected") // connected | reconnect
+  quotaUsed       BigInt?
+  quotaTotal      BigInt?
+  quotaCheckedAt  DateTime? @db.Timestamptz(3)
+  syncedAt        DateTime? @db.Timestamptz(3)
+  createdAt       DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime  @updatedAt @db.Timestamptz(3)
+
+  @@map("storage_connections")
+}
+
+// A pending OAuth sign-in to a provider. Holds the PKCE verifier, then the
+// tokens until the person confirms which account to connect.
+model StorageOAuthState {
+  id           String   @id // random state value
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider     String
+  codeVerifier String
+  result       Json? // encrypted tokens and account, set after the provider redirects back
+  expiresAt    DateTime @db.Timestamptz(3)
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([userId])
+  @@map("storage_oauth_states")
+}
+
+model Folder {
+  id        String       @id @default(cuid())
+  userId    String
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  parentId  String?
+  parent    Folder?      @relation("FolderTree", fields: [parentId], references: [id], onDelete: Cascade)
+  children  Folder[]     @relation("FolderTree")
+  name      String
+  module    String? // set for folders created automatically for a module
+  files     StoredFile[]
+  createdAt DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime     @updatedAt @db.Timestamptz(3)
+
+  @@index([userId, parentId])
+  @@map("folders")
+}
+
+model StoredFile {
+  id             String     @id @default(cuid())
+  userId         String
+  user           User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  folderId       String?
+  folder         Folder?    @relation(fields: [folderId], references: [id], onDelete: SetNull)
+  name           String
+  mimeType       String
+  category       String // document | image | video | audio | spreadsheet | presentation | archive | other
+  size           BigInt
+  sha256         String     @db.Char(64)
+  provider       String
+  providerFileId String?
+  status         String     @default("uploading") // uploading | ready | missing
+  hidden         Boolean    @default(false)
+  // Encrypted Vault or My IDs content: never listed, searched or previewed
+  // in My Files, and served only as ciphertext.
+  protected      Boolean    @default(false)
+  lastOpenedAt   DateTime?  @db.Timestamptz(3)
+  deletedAt      DateTime?  @db.Timestamptz(3) // in Trash; purged after 30 days
+  links          FileLink[]
+  createdAt      DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime   @updatedAt @db.Timestamptz(3)
+
+  @@index([userId, deletedAt, folderId])
+  @@index([userId, sha256])
+  @@index([status, createdAt])
+  @@map("stored_files")
+}
+
+// A file attached to a record in another module. Links point at the file
+// id, so renames and moves never break them; one file can serve many records.
+model FileLink {
+  id        String     @id @default(cuid())
+  userId    String
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fileId    String
+  file      StoredFile @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  module    String // note | task | event (later: transaction, trip, ...)
+  recordId  String
+  createdAt DateTime   @default(now()) @db.Timestamptz(3)
+
+  @@unique([fileId, module, recordId])
+  @@index([userId, module, recordId])
+  @@map("file_links")
+}
+
+// Local development only (STORAGE_DEV_PROVIDER=1): file bytes kept in the
+// database so My Files works without Google or Microsoft credentials.
+model DevStorageBlob {
+  id        String   @id // equals the provider file id
+  userId    String
+  data      Bytes
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@map("dev_storage_blobs")
+}
+
+// --- Vault and My IDs (docs/adr/0014) ---------------------------------------
+// Every *Blob / wrapped* column is an `sxv1.` envelope made on the device.
+// The server holds no key that opens them; auth*Hash columns are SHA-256 of
+// keys derived on the device, used only to check and rate-limit attempts.
+
+model Vault {
+  userId              String    @id
+  user                User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kdf                 Json // { alg, memoryKiB, iterations, parallelism }
+  saltMaster          String
+  saltView            String
+  authMasterHash      String    @db.Char(64)
+  authViewHash        String    @db.Char(64)
+  authRecoveryHash    String    @db.Char(64)
+  browseKeyByMaster   String
+  secretKeyByView     String
+  browseKeyByRecovery String
+  secretKeyByRecovery String
+  recoveryConfirmedAt DateTime? @db.Timestamptz(3)
+  autoLockMinutes     Int       @default(5)
+  clipboardSeconds    Int       @default(30)
+  historyKeep         Int       @default(5)
+  backupReminderDays  Int       @default(30)
+  idWarningDays       Int       @default(90)
+  lastBackupAt        DateTime? @db.Timestamptz(3)
+  masterFailures      Int       @default(0)
+  viewFailures        Int       @default(0)
+  lockedUntil         DateTime? @db.Timestamptz(3)
+  createdAt           DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime  @updatedAt @db.Timestamptz(3)
+
+  @@map("vaults")
+}
+
+// A device or passkey that can unlock the browsing layer without the master
+// password. Never the view password.
+model VaultDevice {
+  id           String    @id @default(cuid())
+  userId       String
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind         String // passkey | biometric | pin
+  label        String
+  credentialId String? // WebAuthn credential id (passkey)
+  wrappedKey   String? // browse key wrapped for this device; cleared on revoke
+  authHash     String?   @db.Char(64) // SHA-256 of the device's auth key
+  pinFailures  Int       @default(0)
+  lastUsedAt   DateTime? @db.Timestamptz(3)
+  revokedAt    DateTime? @db.Timestamptz(3)
+  createdAt    DateTime  @default(now()) @db.Timestamptz(3)
+
+  @@index([userId])
+  @@map("vault_devices")
+}
+
+model VaultCollection {
+  id        String      @id @default(cuid())
+  userId    String
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  nameBlob  String
+  items     VaultItem[]
+  createdAt DateTime    @default(now()) @db.Timestamptz(3)
+
+  @@index([userId])
+  @@map("vault_collections")
+}
+
+model VaultItem {
+  id                String           @id @default(cuid())
+  userId            String
+  user              User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category          String
+  collectionId      String?
+  collection        VaultCollection? @relation(fields: [collectionId], references: [id], onDelete: SetNull)
+  favorite          Boolean          @default(false)
+  archived          Boolean          @default(false)
+  browseBlob        String
+  secretBlob        String
+  version           Int              @default(1)
+  reviewAt          DateTime?        @db.Date
+  reviewEveryDays   Int?
+  passwordChangedAt DateTime?        @db.Timestamptz(3)
+  lastOpenedAt      DateTime?        @db.Timestamptz(3)
+  deletedAt         DateTime?        @db.Timestamptz(3)
+  createdAt         DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime         @updatedAt @db.Timestamptz(3)
+
+  @@index([userId, deletedAt])
+  @@map("vault_items")
+}
+
+model IdDocument {
+  id           String    @id @default(cuid())
+  userId       String
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type         String
+  country      String    @db.Char(2)
+  label        String
+  issueDate    DateTime? @db.Date
+  expiryDate   DateTime? @db.Date
+  lifetime     Boolean   @default(false)
+  status       String    @default("active") // active | renewal_pending | renewed | archived
+  replacesId   String?
+  relatedIds   String[]  @default([])
+  reminderDays Int[]     @default([90, 30, 7])
+  browseBlob   String
+  secretBlob   String
+  version      Int       @default(1)
+  deletedAt    DateTime? @db.Timestamptz(3)
+  createdAt    DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime  @updatedAt @db.Timestamptz(3)
+
+  @@index([userId, deletedAt, expiryDate])
+  @@map("id_documents")
+}
+
+// Security history. Never holds passwords, secret values or keys.
+model VaultEvent {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind      String // unlock | unlock_failed | view_failed | reveal | copy | create | update | delete | device_add | device_revoke | backup | restore | recover | password_change | lockout | import
+  recordId  String?
+  detail    String   @default("")
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([userId, createdAt])
+  @@map("vault_events")
+}
+
+// ---------------------------------------------------------------------------
+// Life modules (Phase 6, docs/adr/0015, 0016). Each record keeps its validated
+// body in `data`; the columns beside it are copies used for filters, sorting
+// and reminders, written from the same body on every save.
+// ---------------------------------------------------------------------------
+
+model ModulePrefs {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  module    String // fitness | fitness_plan | travel | journey
+  data      Json
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  @@unique([userId, module])
+  @@map("module_prefs")
+}
+
+model FitnessExercise {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  data      Json
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([userId, name])
+  @@map("fitness_exercises")
+}
+
+model WorkoutRoutine {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  data      Json
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([userId, name])
+  @@map("workout_routines")
+}
+
+model WorkoutSession {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date       DateTime @db.Date
+  status     String // planned | in_progress | paused | completed | skipped
+  routineId  String?
+  source     String   @default("manual")
+  externalId String?
+  data       Json
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @db.Timestamptz(3)
+
+  @@unique([userId, externalId])
+  @@index([userId, date])
+  @@map("workout_sessions")
+}
+
+/// Foods a person created (userId set, source "user") and a shared cache of
+/// public provider results (userId null, source "off" or "usda").
+model Food {
+  id         String   @id @default(cuid())
+  userId     String?
+  user       User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  source     String
+  externalId String?
+  barcode    String?
+  name       String
+  data       Json
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @db.Timestamptz(3)
+
+  @@unique([source, externalId])
+  @@index([userId, name])
+  @@index([barcode])
+  @@map("foods")
+}
+
+model FoodEntry {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date      DateTime @db.Date
+  foodId    String?
+  data      Json
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([userId, date])
+  @@map("food_entries")
+}
+
+model SavedMeal {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  data      Json
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([userId])
+  @@map("saved_meals")
+}
+
+model WaterEntry {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date      DateTime @db.Date
+  data      Json
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([userId, date])
+  @@map("water_entries")
+}
+
+model DietPeriod {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  startDate DateTime  @db.Date
+  endDate   DateTime? @db.Date
+  data      Json
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+
+  @@index([userId, startDate])
+  @@map("diet_periods")
+}
+
+/// One row per day per source (manual, apple_health, health_connect).
+model ActivityDay {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date      DateTime @db.Date
+  source    String
+  data      Json
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  @@unique([userId, date, source])
+  @@map("activity_days")
+}
+
+model BodyEntry {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date      DateTime @db.Date
+  source    String   @default("manual")
+  data      Json
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([userId, date])
+  @@map("body_entries")
+}
+
+model HealthReport {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind      String // dexa | blood | general | medical
+  title     String
+  date      DateTime  @db.Date
+  nextDue   DateTime? @db.Date
+  data      Json
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+
+  @@index([userId, date])
+  @@map("health_reports")
+}
+
+model HealthConnection {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  deviceId   String
+  platform   String // apple_health | health_connect
+  types      String[]  @default([])
+  connected  Boolean   @default(true)
+  lastSyncAt DateTime? @db.Timestamptz(3)
+  history    Json      @default("[]")
+  createdAt  DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime  @updatedAt @db.Timestamptz(3)
+
+  @@unique([userId, deviceId])
+  @@map("health_connections")
+}
+
+model Place {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  country   String   @db.Char(2)
+  status    String // visited | planned | wishlist
+  data      Json
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([userId, status])
+  @@map("places")
+}
+
+model Trip {
+  id          String    @id @default(cuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String
+  startDate   DateTime  @db.Date
+  endDate     DateTime  @db.Date
+  status      String // planning | booked | ongoing | completed | cancelled
+  completedAt DateTime? @db.Timestamptz(3)
+  milestoneId String?
+  data        Json
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @db.Timestamptz(3)
+
+  expenses TripExpense[]
+
+  @@index([userId, startDate])
+  @@map("trips")
+}
+
+model TripExpense {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tripId    String
+  trip      Trip     @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  date      DateTime @db.Date
+  data      Json
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([userId, tripId])
+  @@map("trip_expenses")
+}
+
+model Milestone {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind      String
+  status    String // past | present | future
+  title     String
+  startDate DateTime? @db.Date
+  data      Json
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+
+  @@index([userId, startDate])
+  @@map("milestones")
+}
+
+model Goal {
+  id          String    @id @default(cuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title       String
+  status      String // dream | planned | in_progress | done | dropped
+  targetDate  DateTime? @db.Date
+  completedAt DateTime? @db.Timestamptz(3)
+  milestoneId String?
+  reschedules Json      @default("[]")
+  data        Json
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @db.Timestamptz(3)
+
+  @@index([userId, status])
+  @@map("goals")
+}
+
+model LifeChapter {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  startDate DateTime @db.Date
+  data      Json
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([userId, startDate])
+  @@map("life_chapters")
+}
+
+model Skill {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  data      Json
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([userId])
+  @@map("skills")
+}
+
+model AnnualReview {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  year      Int
+  data      Json
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  @@unique([userId, year])
+  @@map("annual_reviews")
+}
+
+// --- Offline sync (docs/adr/0006) ---------------------------------------------
+
+/// A write a client replayed with an Idempotency-Key. A repeat of the same key
+/// returns the stored response instead of applying the write again.
+/// status 0 means the first request is still running. Pruned after 30 days.
+model AppliedOp {
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  opId      String
+  status    Int
+  body      String?
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@id([userId, opId])
+  @@index([createdAt])
+  @@map("applied_ops")
+}
+
+/// Change counter per account and module; clients refresh a module's saved
+/// data when its counter moves (GET /api/v1/sync).
+model SyncCounter {
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  module    String
+  value     Int      @default(0)
+  updatedAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@id([userId, module])
+  @@map("sync_counters")
+}
+
+// Google Calendar, two-way (docs/adr/0018). Tokens are encrypted with
+// STORAGE_TOKEN_KEY like storage tokens.
+model CalendarConnection {
+  userId           String    @id
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider         String    @default("google")
+  accountId        String
+  accountEmail     String
+  refreshToken     String // encrypted
+  accessToken      String? // encrypted
+  accessExpiresAt  DateTime? @db.Timestamptz(3)
+  status           String    @default("connected") // connected | reconnect
+  // The "Sarvix" calendar created in Google that Sarvix events are copied to.
+  exportCalendarId String?
+  exportEnabled    Boolean   @default(true)
+  // Modules whose managed events are copied, always with generic titles.
+  exportModules    String[]  @default([])
+  // Google calendars brought into Sarvix: [{ id, name, syncToken }].
+  imports          Json      @default("[]")
+  syncedAt         DateTime? @db.Timestamptz(3)
+  lastError        String?
+  createdAt        DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime  @updatedAt @db.Timestamptz(3)
+
+  @@map("calendar_connections")
+}
+
+// Which outside event a Sarvix event is paired with, so sync never duplicates.
+model ExternalEventLink {
+  id                 String   @id @default(cuid())
+  userId             String
+  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider           String
+  eventId            String
+  externalCalendarId String
+  externalId         String
+  etag               String?
+  // The Sarvix version last sent or received, to tell which side changed.
+  syncedVersion      DateTime @db.Timestamptz(3)
+  createdAt          DateTime @default(now()) @db.Timestamptz(3)
+
+  @@unique([provider, eventId])
+  @@unique([userId, provider, externalCalendarId, externalId])
+  @@map("external_event_links")
+}
+
+// --- Membership and admin (docs/adr/0017) ------------------------------------
+
+// A plan and what it includes. `entitlements` is { features: { key: bool },
+// limits: { key: number } }, validated by Zod; unknown keys are refused.
+model Plan {
+  key          String   @id // free | premium | ...
+  name         String
+  description  String   @default("")
+  public       Boolean  @default(true)
+  sortOrder    Int      @default(0)
+  // Display only until billing exists: [{ region, currency, interval, amountMinor }]
+  prices       Json     @default("[]")
+  entitlements Json     @default("{}")
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @db.Timestamptz(3)
+
+  @@map("plans")
+}
+
+model UserMembership {
+  userId    String    @id
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  planKey   String
+  source    String // free | trial | complimentary | paid
+  startsAt  DateTime  @default(now()) @db.Timestamptz(3)
+  endsAt    DateTime? @db.Timestamptz(3)
+  grantedBy String? // admin user id
+  note      String?
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+
+  @@map("user_memberships")
+}
+
+model MembershipEvent {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind      String // chosen | granted | revoked | expired
+  planKey   String
+  source    String
+  endsAt    DateTime? @db.Timestamptz(3)
+  actorId   String?
+  note      String?
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+
+  @@index([userId, createdAt])
+  @@map("membership_events")
+}
+
+// One row, key "main".
+model AppConfig {
+  key             String   @id @default("main")
+  // open | invite | closed; null follows REGISTRATION_MODE.
+  registration    String?
+  // Can only be true while BILLING_ENABLED=1 on the server.
+  checkoutEnabled Boolean  @default(false)
+  announcement    String?
+  updatedAt       DateTime @updatedAt @db.Timestamptz(3)
+
+  @@map("app_config")
+}
+
+// Display only (no prices are charged).
+model Promotion {
+  id        String    @id @default(cuid())
+  title     String
+  body      String    @default("")
+  startsAt  DateTime? @db.Timestamptz(3)
+  endsAt    DateTime? @db.Timestamptz(3)
+  active    Boolean   @default(true)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+
+  @@map("promotions")
+}
+
+// Every admin action. Kept when the admin's account is deleted.
+model AdminAuditLog {
+  id           String   @id @default(cuid())
+  adminId      String
+  adminEmail   String
+  action       String
+  targetUserId String?
+  details      Json     @default("{}")
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([createdAt])
+  @@map("admin_audit_logs")
+}

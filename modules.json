@@ -1,0 +1,541 @@
+{
+  "$description": "Central module registry (spec: GitHub Actions > Module-wise pipeline execution). CI maps changed files to modules, adds every module that depends on them, and tests only those. Files that match no entry trigger a full run. Keep in sync with the code: `pnpm modules:check` fails on unregistered top-level source folders.",
+  "global": {
+    "description": "Changes here affect everything and run all modules.",
+    "paths": [
+      "package.json",
+      "pnpm-lock.yaml",
+      "pnpm-workspace.yaml",
+      "web/package.json",
+      "web/next.config.ts",
+      "web/tsconfig.json",
+      "web/eslint.config.mjs",
+      "web/vitest.config.mts",
+      "web/wrangler.jsonc",
+      "web/open-next.config.ts",
+      "mobile/pubspec.yaml",
+      "mobile/pubspec.lock",
+      "mobile/analysis_options.yaml",
+      "mobile/lib/main.dart",
+      "mobile/lib/app/**",
+      "mobile/test/app_test.dart",
+      "modules.json",
+      "scripts/**",
+      "web/src/test/**",
+      "mobile/android/**",
+      "mobile/ios/**",
+      "mobile/.metadata",
+      "mobile/.gitignore",
+      ".gitleaks.toml",
+      "web/worker.ts",
+      "web/scripts/life-data.ts",
+      "web/src/modules/life/**",
+      "mobile/test/modules/life/**",
+      "web/src/server/records.ts",
+      "web/src/server/record-routes.ts",
+      "mobile/lib/offline/**",
+      "mobile/test/offline/**",
+      "mobile/test/app/**",
+      "web/src/server/sync.ts",
+      "web/src/server/sync.test.ts",
+      "web/src/app/api/v1/sync/**",
+      "web/src/app/manifest.ts",
+      "web/scripts/seed-test.ts",
+      "web/scripts/rotate-storage-key.ts",
+      "web/playwright.config.ts",
+      "web/e2e/**"
+    ]
+  },
+  "docsOnly": {
+    "description": "If every changed file matches these, application tests and builds are skipped.",
+    "paths": [
+      "docs/**",
+      "**/*.md",
+      "*.xlsx",
+      "LICENSE",
+      ".editorconfig",
+      ".gitattributes",
+      ".gitignore",
+      "web/.gitignore",
+      "store/**",
+      "mobile/android/fastlane/**",
+      "mobile/ios/fastlane/**"
+    ]
+  },
+  "modules": [
+    {
+      "id": "shared-ui",
+      "name": "Shared UI and infrastructure",
+      "paths": [
+        "design/**",
+        "web/src/app/globals.css",
+        "web/src/app/tokens.css",
+        "web/src/app/layout.tsx",
+        "web/src/app/page.tsx",
+        "web/src/app/favicon.ico",
+        "web/src/components/**",
+        "web/src/lib/**",
+        "web/public/**",
+        "mobile/lib/theme/**",
+        "mobile/lib/money/**",
+        "mobile/test/money_test.dart",
+        "contract/test-vectors/**",
+        "web/src/app/(app)/layout.tsx",
+        "web/src/app/(app)/menu/**",
+        "web/src/app/(app)/loading.tsx",
+        "mobile/lib/widgets/**",
+        "mobile/lib/modules/productivity/**",
+        "mobile/test/modules/productivity_test.dart"
+      ],
+      "dependsOn": [],
+      "platforms": [
+        "web",
+        "mobile"
+      ]
+    },
+    {
+      "id": "api-contract",
+      "name": "API contract",
+      "paths": [
+        "contract/openapi.json",
+        "web/src/contract/**",
+        "web/scripts/generate-openapi.ts",
+        "web/src/app/api/v1/health/**",
+        "mobile/lib/api/**",
+        "web/src/app/api/v1/regions/**",
+        "web/src/server/api.ts"
+      ],
+      "dependsOn": [],
+      "platforms": [
+        "web",
+        "mobile"
+      ]
+    },
+    {
+      "id": "database",
+      "name": "Database and migrations",
+      "paths": [
+        "web/prisma/**",
+        "web/prisma.config.ts",
+        "web/src/server/db.ts",
+        "web/src/generated/**"
+      ],
+      "dependsOn": [],
+      "platforms": [
+        "web"
+      ]
+    },
+    {
+      "id": "ci",
+      "name": "CI/CD infrastructure",
+      "paths": [
+        ".github/**"
+      ],
+      "dependsOn": [],
+      "platforms": []
+    },
+    {
+      "id": "auth",
+      "name": "Account and authentication",
+      "paths": [
+        "web/src/modules/auth/**",
+        "web/src/app/**/auth/**",
+        "mobile/lib/modules/auth/**",
+        "mobile/test/modules/auth/**",
+        "web/src/proxy.ts"
+      ],
+      "dependsOn": [
+        "database",
+        "api-contract",
+        "shared-ui"
+      ],
+      "platforms": [
+        "web",
+        "mobile"
+      ]
+    },
+    {
+      "id": "settings",
+      "name": "Settings",
+      "paths": [
+        "web/src/modules/settings/**",
+        "web/src/app/**/settings/**",
+        "mobile/lib/modules/settings/**",
+        "mobile/test/modules/settings/**",
+        "web/src/app/api/v1/me/**",
+        "web/src/app/**/onboarding/**"
+      ],
+      "dependsOn": [
+        "auth"
+      ],
+      "platforms": [
+        "web",
+        "mobile"
+      ]
+    },
+    {
+      "id": "membership",
+      "name": "Membership",
+      "paths": [
+        "web/src/modules/membership/**",
+        "web/src/app/**/membership/**",
+        "mobile/lib/modules/membership/**",
+        "mobile/test/modules/membership/**",
+        "web/src/app/auth/plans/**",
+        "web/src/app/api/v1/plans/**",
+        "web/src/contract/membership.ts"
+      ],
+      "dependsOn": [
+        "auth",
+        "settings"
+      ],
+      "platforms": [
+        "web",
+        "mobile"
+      ]
+    },
+    {
+      "id": "admin",
+      "name": "Admin console",
+      "paths": [
+        "web/src/modules/admin/**",
+        "web/src/app/**/admin/**",
+        "mobile/lib/modules/admin/**",
+        "mobile/test/modules/admin/**"
+      ],
+      "dependsOn": [
+        "auth",
+        "membership"
+      ],
+      "platforms": [
+        "web"
+      ]
+    },
+    {
+      "id": "notifications",
+      "name": "Notifications and reminders",
+      "paths": [
+        "web/src/modules/notifications/**",
+        "web/src/app/**/notifications/**",
+        "mobile/lib/modules/notifications/**",
+        "mobile/test/modules/notifications/**",
+        "web/src/app/api/v1/push/**",
+        "web/scripts/push-keys.mjs",
+        "web/scripts/cron-dev.mjs"
+      ],
+      "dependsOn": [
+        "auth",
+        "settings"
+      ],
+      "platforms": [
+        "web",
+        "mobile"
+      ]
+    },
+    {
+      "id": "calendar",
+      "name": "Calendar",
+      "paths": [
+        "web/src/modules/calendar/**",
+        "web/src/app/**/calendar/**",
+        "mobile/lib/modules/calendar/**",
+        "mobile/test/modules/calendar/**",
+        "web/src/app/api/v1/calendars/**",
+        "web/src/app/api/v1/events/**"
+      ],
+      "dependsOn": [
+        "notifications"
+      ],
+      "platforms": [
+        "web",
+        "mobile"
+      ]
+    },
+    {
+      "id": "storage",
+      "name": "Data and storage",
+      "paths": [
+        "web/src/modules/storage/**",
+        "web/src/app/**/storage/**",
+        "mobile/lib/modules/storage/**",
+        "mobile/test/modules/storage/**"
+      ],
+      "dependsOn": [
+        "auth"
+      ],
+      "platforms": [
+        "web",
+        "mobile"
+      ]
+    },
+    {
+      "id": "files",
+      "name": "My Files",
+      "paths": [
+        "web/src/modules/files/**",
+        "web/src/app/**/files/**",
+        "mobile/lib/modules/files/**",
+        "mobile/test/modules/files/**"
+      ],
+      "dependsOn": [
+        "storage"
+      ],
+      "platforms": [
+        "web",
+        "mobile"
+      ]
+    },
+    {
+      "id": "home",
+      "name": "Home",
+      "paths": [
+        "web/src/modules/home/**",
+        "web/src/app/**/home/**",
+        "mobile/lib/modules/home/**",
+        "mobile/test/modules/home/**"
+      ],
+      "dependsOn": [
+        "auth",
+        "notes",
+        "todo",
+        "calendar",
+        "cashflow",
+        "wealth",
+        "fitness",
+        "travel",
+        "journey",
+        "ids",
+        "vault"
+      ],
+      "platforms": [
+        "web",
+        "mobile"
+      ]
+    },
+    {
+      "id": "search",
+      "name": "Search and shortcuts",
+      "paths": [
+        "web/src/modules/search/**",
+        "web/src/app/**/search/**",
+        "mobile/lib/modules/search/**",
+        "mobile/test/modules/search/**"
+      ],
+      "dependsOn": [
+        "auth",
+        "notes",
+        "todo",
+        "calendar",
+        "cashflow",
+        "wealth",
+        "fitness",
+        "travel",
+        "journey",
+        "ids",
+        "vault"
+      ],
+      "platforms": [
+        "web",
+        "mobile"
+      ]
+    },
+    {
+      "id": "support",
+      "name": "Help and support",
+      "paths": [
+        "web/src/modules/support/**",
+        "web/src/app/**/support/**",
+        "mobile/lib/modules/support/**",
+        "mobile/test/modules/support/**"
+      ],
+      "dependsOn": [
+        "auth"
+      ],
+      "platforms": [
+        "web",
+        "mobile"
+      ]
+    },
+    {
+      "id": "notes",
+      "name": "Notes",
+      "paths": [
+        "web/src/modules/notes/**",
+        "web/src/app/**/notes/**",
+        "mobile/lib/modules/notes/**",
+        "mobile/test/modules/notes/**"
+      ],
+      "dependsOn": [
+        "auth",
+        "notifications",
+        "files"
+      ],
+      "platforms": [
+        "web",
+        "mobile"
+      ]
+    },
+    {
+      "id": "todo",
+      "name": "To-Do",
+      "paths": [
+        "web/src/modules/todo/**",
+        "web/src/app/**/todo/**",
+        "mobile/lib/modules/todo/**",
+        "mobile/test/modules/todo/**",
+        "web/src/app/api/v1/tasks/**"
+      ],
+      "dependsOn": [
+        "auth",
+        "calendar"
+      ],
+      "platforms": [
+        "web",
+        "mobile"
+      ]
+    },
+    {
+      "id": "cashflow",
+      "name": "Cashflow",
+      "paths": [
+        "web/src/modules/cashflow/**",
+        "web/src/app/**/cashflow/**",
+        "mobile/lib/modules/cashflow/**",
+        "mobile/test/modules/cashflow/**"
+      ],
+      "dependsOn": [
+        "auth",
+        "calendar",
+        "files"
+      ],
+      "platforms": [
+        "web",
+        "mobile"
+      ]
+    },
+    {
+      "id": "wealth",
+      "name": "Wealth",
+      "paths": [
+        "web/src/modules/wealth/**",
+        "web/src/app/**/wealth/**",
+        "mobile/lib/modules/wealth/**",
+        "mobile/test/modules/wealth/**"
+      ],
+      "dependsOn": [
+        "cashflow"
+      ],
+      "platforms": [
+        "web",
+        "mobile"
+      ]
+    },
+    {
+      "id": "vault",
+      "name": "Vault",
+      "paths": [
+        "web/src/modules/vault/**",
+        "web/src/app/**/vault/**",
+        "mobile/lib/modules/vault/**",
+        "mobile/test/modules/vault/**",
+        "web/scripts/vault-vectors.ts",
+        "contract/wordlist.txt"
+      ],
+      "dependsOn": [
+        "auth",
+        "calendar",
+        "files"
+      ],
+      "platforms": [
+        "web",
+        "mobile"
+      ]
+    },
+    {
+      "id": "ids",
+      "name": "My IDs",
+      "paths": [
+        "web/src/modules/ids/**",
+        "web/src/app/**/ids/**",
+        "mobile/lib/modules/ids/**",
+        "mobile/test/modules/ids/**",
+        "web/scripts/ocr-assets.mjs",
+        "contract/id-templates.json"
+      ],
+      "dependsOn": [
+        "auth",
+        "calendar",
+        "files"
+      ],
+      "platforms": [
+        "web",
+        "mobile"
+      ]
+    },
+    {
+      "id": "fitness",
+      "name": "Fitness",
+      "paths": [
+        "web/src/modules/fitness/**",
+        "web/src/app/**/fitness/**",
+        "mobile/lib/modules/fitness/**",
+        "mobile/test/modules/fitness/**",
+        "contract/exercises.json"
+      ],
+      "dependsOn": [
+        "auth",
+        "calendar",
+        "files"
+      ],
+      "platforms": [
+        "web",
+        "mobile"
+      ]
+    },
+    {
+      "id": "travel",
+      "name": "Travel",
+      "paths": [
+        "web/src/modules/travel/**",
+        "web/src/app/**/travel/**",
+        "mobile/lib/modules/travel/**",
+        "mobile/test/modules/travel/**",
+        "contract/travel-checklists.json",
+        "contract/world-110m.json"
+      ],
+      "dependsOn": [
+        "cashflow",
+        "calendar",
+        "files",
+        "ids",
+        "journey"
+      ],
+      "platforms": [
+        "web",
+        "mobile"
+      ]
+    },
+    {
+      "id": "journey",
+      "name": "My Journey",
+      "paths": [
+        "web/src/modules/journey/**",
+        "web/src/app/**/journey/**",
+        "mobile/lib/modules/journey/**",
+        "mobile/test/modules/journey/**",
+        "contract/realm.json",
+        "contract/realm.svg"
+      ],
+      "dependsOn": [
+        "auth",
+        "files",
+        "todo",
+        "calendar"
+      ],
+      "platforms": [
+        "web",
+        "mobile"
+      ]
+    }
+  ]
+}

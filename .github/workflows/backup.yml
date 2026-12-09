@@ -1,0 +1,69 @@
+# Daily encrypted backup (docs/adr/0019): pg_dump, age encryption, R2 upload.
+# Keeps 30 daily and 12 monthly backups. A failure opens an issue.
+name: Backup
+
+on:
+  schedule:
+    - cron: "17 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: ${{ secrets.PROD_DATABASE_URL }}
+      BACKUP_AGE_RECIPIENT: ${{ secrets.BACKUP_AGE_RECIPIENT }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: auto
+      R2_BUCKET: ${{ secrets.R2_BUCKET }}
+      R2_ENDPOINT: https://${{ secrets.CLOUDFLARE_ACCOUNT_ID }}.r2.cloudflarestorage.com
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configured?
+        id: ready
+        run: |
+          if [ -z "$DATABASE_URL" ] || [ -z "$BACKUP_AGE_RECIPIENT" ] || [ -z "$AWS_ACCESS_KEY_ID" ] || [ -z "$R2_BUCKET" ]; then
+            echo "::notice title=Backups not configured yet::Set PROD_DATABASE_URL, BACKUP_AGE_RECIPIENT, R2_* and CLOUDFLARE_ACCOUNT_ID."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Tools
+        if: steps.ready.outputs.ready == 'true'
+        run: sudo apt-get update -q && sudo apt-get install -y -q age postgresql-client jq
+      - name: Dump, encrypt, upload
+        if: steps.ready.outputs.ready == 'true'
+        run: |
+          NAME=sarvix-$(date -u +%Y%m%dT%H%M%SZ)
+          BACKUP_NAME=$NAME OUT_DIR=out bash scripts/ops/backup.sh
+          aws s3 cp out/ "s3://$R2_BUCKET/daily/" --recursive --endpoint-url "$R2_ENDPOINT"
+          if [ "$(date -u +%d)" = "01" ]; then
+            aws s3 cp out/ "s3://$R2_BUCKET/monthly/" --recursive --endpoint-url "$R2_ENDPOINT"
+          fi
+          echo "Backup $NAME uploaded." >> "$GITHUB_STEP_SUMMARY"
+      - name: Retention (30 daily, 12 monthly)
+        if: steps.ready.outputs.ready == 'true'
+        run: |
+          for prefix in daily:30 monthly:12; do
+            dir=${prefix%%:*}; keep=${prefix##*:}
+            aws s3 ls "s3://$R2_BUCKET/$dir/" --endpoint-url "$R2_ENDPOINT" | awk '{print $4}' | grep '\.dump\.age$' | sort -r | tail -n +$((keep+1)) | while read -r f; do
+              base=${f%.dump.age}
+              for ext in dump.age sha256 json; do aws s3 rm "s3://$R2_BUCKET/$dir/$base.$ext" --endpoint-url "$R2_ENDPOINT"; done
+            done
+          done
+      - name: Open an issue on failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh issue create --title "Backup failed $(date -u +%F)" --body "The daily backup failed: $RUN_URL"
