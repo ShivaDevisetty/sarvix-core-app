@@ -7,6 +7,7 @@ import { Alert, Button, Chip, EmptyState, Field, Input, Select, Textarea } from 
 import type { Recurrence } from "@/contract/common";
 import { PRIORITIES, type Task, type TaskInput, TASK_VIEWS } from "@/contract/todo";
 import { api, messageOf } from "@/lib/api-client";
+import { Attachments } from "@/modules/files/ui/attachments";
 import { type DisplayPrefs, formatClock, formatInstant, isoToLocalInput, localInputToIso, relativeDay } from "@/lib/format";
 import { addDays } from "@/lib/time";
 
@@ -391,6 +392,7 @@ function TaskDetail({
           </div>
         )}
       </fieldset>
+      {!deleted && !task.parentId && <Attachments module="task" recordId={task.id} />}
       {!deleted && (
         <div className="flex gap-2">
           <Button variant="secondary" onClick={onDuplicate}>

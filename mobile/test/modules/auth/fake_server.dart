@@ -40,7 +40,11 @@ class FakeServer {
 
   late final client = MockClient((request) async {
     requests.add(request);
-    final body = request.body.isEmpty
+    // Upload chunks are raw bytes; only JSON bodies are decoded.
+    final isJson =
+        request.headers['content-type']?.startsWith('application/json') ??
+        false;
+    final body = !isJson || request.body.isEmpty
         ? const <String, Object?>{}
         : jsonDecode(request.body) as Map<String, Object?>;
     final bearer = request.headers['authorization']?.replaceFirst(
@@ -152,8 +156,11 @@ class FakeServer {
         settings.addAll(update);
         return json(_me()['settings']);
     }
+    if (request.url.host == uploadHost) return _chunk(request);
     if (request.url.path.startsWith('/api/v1/') && signedIn) {
-      final handled = _productivity(request, body);
+      final raw = _content(request);
+      if (raw != null) return raw;
+      final handled = _productivity(request, body) ?? _files(request, body);
       if (handled != null) {
         final (status, data) = handled;
         return status == 204 ? http.Response('', 204) : json(data, status);
@@ -479,6 +486,267 @@ class FakeServer {
         return (200, {'fireAt': '2026-12-09T10:00:00.000Z'});
       case ('DELETE', ['notifications', final id]):
         notifications.removeWhere((n) => n['id'] == id);
+        return (204, null);
+    }
+    return null;
+  }
+
+  // --- Phase 3: storage connection, files, folders, links and uploads.
+
+  static const uploadHost = 'upload.example.test';
+  Map<String, Object?>? storage;
+  final files = <Map<String, Object?>>[];
+  final folders = <Map<String, Object?>>[];
+  final links = <(String, String, String)>[]; // (fileId, module, recordId)
+  final blobs = <String, List<int>>{}; // fileId -> bytes
+  final _pendingAttach = <String, (String, String)>{};
+
+  void connectStorage([String provider = 'dev']) => storage = {
+    'provider': provider,
+    'accountEmail': 'Development storage',
+    'status': 'connected',
+    'quotaUsed': 0,
+    'quotaTotal': 1073741824,
+    'syncedAt': null,
+    'connectedAt': '2026-12-09T08:00:00.000Z',
+  };
+
+  Map<String, Object?> addFile(
+    String name, {
+    List<int> bytes = const [1, 2, 3],
+    String category = 'document',
+    String? folderId,
+  }) {
+    final id = _id('f');
+    final file = <String, Object?>{
+      'id': id,
+      'name': name,
+      'mimeType': 'application/octet-stream',
+      'category': category,
+      'size': bytes.length,
+      'sha256': 'sha-$id',
+      'folderId': folderId,
+      'status': 'ready',
+      'hidden': false,
+      'deletedAt': null,
+      'lastOpenedAt': null,
+      'createdAt': '2026-12-09T08:00:00.000Z',
+      'updatedAt': '2026-12-09T08:00:00.000Z',
+    };
+    files.add(file);
+    blobs[id] = bytes;
+    return file;
+  }
+
+  Map<String, Object?> _file(Map<String, Object?> f) => {
+    ...f,
+    'linkCount': links.where((l) => l.$1 == f['id']).length,
+  };
+
+  http.Response _chunk(http.Request request) {
+    final id = request.url.pathSegments.last;
+    final range = RegExp(r'bytes (\d+)-(\d+)/(\d+)')
+        .firstMatch(request.headers['content-range'] ?? '')!;
+    blobs.putIfAbsent(id, () => []).addAll(request.bodyBytes);
+    final end = int.parse(range.group(2)!);
+    final total = int.parse(range.group(3)!);
+    if (end + 1 < total) {
+      return http.Response('', 308, headers: {'range': 'bytes=0-$end'});
+    }
+    return http.Response(jsonEncode({'id': 'p-$id'}), 201);
+  }
+
+  http.Response? _content(http.Request request) {
+    final seg = request.url.pathSegments.skip(2).toList();
+    if (request.method != 'GET' ||
+        seg.length != 3 ||
+        seg[0] != 'files' ||
+        seg[2] != 'content') {
+      return null;
+    }
+    final bytes = blobs[seg[1]];
+    return bytes == null
+        ? http.Response('', 404)
+        : http.Response.bytes(bytes, 200);
+  }
+
+  (int, Object?)? _files(http.Request request, Map<String, Object?> body) {
+    final seg = request.url.pathSegments.skip(2).toList();
+    final q = request.url.queryParameters;
+    Map<String, Object?>? file(String id) =>
+        files.where((f) => f['id'] == id).firstOrNull;
+    (int, Object?) error(int status, String code, String message) => (
+      status,
+      {
+        'error': {'code': code, 'message': message},
+      },
+    );
+
+    switch ((request.method, seg)) {
+      case ('GET', ['storage']):
+        return (
+          200,
+          {
+            'connection': storage,
+            'providers': [
+              {'id': 'google', 'available': false},
+              {'id': 'onedrive', 'available': false},
+              {'id': 'dev', 'available': true},
+            ],
+          },
+        );
+      case ('POST', ['storage', 'connect']):
+        connectStorage(body['provider']! as String);
+        return (200, {'url': 'http://localhost:3000/files'});
+      case ('GET', ['files']):
+        final view = q['view'] ?? 'all';
+        final query = q['q']?.toLowerCase();
+        final list = files.where((f) {
+          if (f['status'] != 'ready' && f['status'] != 'missing') return false;
+          final deleted = f['deletedAt'] != null;
+          if (view == 'trash') return deleted;
+          if (deleted) return false;
+          if (view == 'hidden') return f['hidden'] == true;
+          if (f['hidden'] == true) return false;
+          if (query != null) {
+            return (f['name']! as String).toLowerCase().contains(query);
+          }
+          return view != 'all' || f['folderId'] == q['folderId'];
+        });
+        final inFolders = view == 'all' && query == null;
+        return (
+          200,
+          {
+            'files': [for (final f in list) _file(f)],
+            'folders': [
+              if (inFolders)
+                for (final d in folders)
+                  if (d['parentId'] == q['folderId'])
+                    {
+                      ...d,
+                      'fileCount': files
+                          .where(
+                            (f) =>
+                                f['folderId'] == d['id'] &&
+                                f['deletedAt'] == null,
+                          )
+                          .length,
+                    },
+            ],
+            'path': [
+              for (final d in folders)
+                if (inFolders && d['id'] == q['folderId'])
+                  {'id': d['id'], 'name': d['name']},
+            ],
+            'nextCursor': null,
+          },
+        );
+      case ('POST', ['files', 'folders']):
+        final folder = <String, Object?>{
+          'id': _id('d'),
+          'name': body['name'],
+          'parentId': body['parentId'],
+          'module': null,
+        };
+        folders.add(folder);
+        return (201, {...folder, 'fileCount': 0});
+      case ('POST', ['files', 'uploads']):
+        final attach = body['attachTo'] as Map<String, Object?>?;
+        final target = attach == null
+            ? null
+            : (attach['module']! as String, attach['recordId']! as String);
+        final same = files
+            .where(
+              (f) =>
+                  f['sha256'] == body['sha256'] &&
+                  f['status'] == 'ready' &&
+                  f['deletedAt'] == null,
+            )
+            .firstOrNull;
+        if (same != null && body['allowDuplicate'] != true) {
+          if (target != null) {
+            links.add((same['id']! as String, target.$1, target.$2));
+          }
+          return (200, {'kind': 'duplicate', 'file': _file(same)});
+        }
+        final f = addFile(body['name']! as String, bytes: const [])
+          ..['status'] = 'uploading'
+          ..['size'] = body['size']
+          ..['sha256'] = body['sha256']
+          ..['folderId'] = body['folderId']
+          ..['category'] = (body['mimeType']! as String).startsWith('image/')
+              ? 'image'
+              : 'document';
+        blobs.remove(f['id']);
+        if (target != null) _pendingAttach[f['id']! as String] = target;
+        return (
+          201,
+          {
+            'kind': 'upload',
+            'file': _file(f),
+            'upload': {
+              'url': 'https://$uploadHost/u/${f['id']}',
+              'chunkSize': 4,
+            },
+          },
+        );
+      case ('POST', ['files', final id, 'complete']):
+        final f = file(id)!;
+        if (body['providerFileId'] != 'p-$id' ||
+            blobs[id]?.length != f['size']) {
+          return error(422, 'upload_mismatch', 'Upload did not match.');
+        }
+        f['status'] = 'ready';
+        if (_pendingAttach.remove(id) case final t?) {
+          links.add((id, t.$1, t.$2));
+        }
+        return (200, _file(f));
+      case ('POST', ['files', final id, 'cancel']):
+        files.removeWhere((f) => f['id'] == id);
+        return (204, null);
+      case ('PATCH', ['files', final id]):
+        final f = file(id)!..addAll(body);
+        return (200, _file(f));
+      case ('DELETE', ['files', 'attachments']):
+        links.removeWhere(
+          (l) =>
+              l.$1 == body['fileId'] &&
+              l.$2 == body['module'] &&
+              l.$3 == body['recordId'],
+        );
+        return (204, null);
+      case ('DELETE', ['files', final id]):
+        final f = file(id)!;
+        final linked = links.where((l) => l.$1 == id).length;
+        if (linked > 0 && q['force'] != '1') {
+          return error(409, 'file_linked', 'This file is attached.');
+        }
+        links.removeWhere((l) => l.$1 == id);
+        f['deletedAt'] = '2026-12-09T09:00:00.000Z';
+        return (204, null);
+      case ('POST', ['files', final id, 'restore']):
+        file(id)!['deletedAt'] = null;
+        return (204, null);
+      case ('DELETE', ['files', final id, 'permanent']):
+        files.removeWhere((f) => f['id'] == id);
+        return (204, null);
+      case ('GET', ['files', 'attachments']):
+        return (
+          200,
+          {
+            'files': [
+              for (final l in links)
+                if (l.$2 == q['module'] && l.$3 == q['recordId'])
+                  _file(file(l.$1)!),
+            ],
+          },
+        );
+      case ('POST', ['files', 'attachments']):
+        links.add((
+          body['fileId']! as String,
+          body['module']! as String,
+          body['recordId']! as String,
+        ));
         return (204, null);
     }
     return null;

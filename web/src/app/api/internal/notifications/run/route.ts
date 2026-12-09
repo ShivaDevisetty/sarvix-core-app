@@ -1,4 +1,5 @@
 import { timingSafeEqual } from "node:crypto";
+import { purgeFiles } from "@/modules/files/server/files";
 import { purgeExpired, runDueReminders } from "@/modules/notifications/server/reminders";
 import { apiError, json } from "@/server/api";
 import { requireDb } from "@/server/db";
@@ -21,6 +22,8 @@ export async function POST(request: Request) {
   const db = requireDb();
   const reminders = await runDueReminders(db);
   // Housekeeping once an hour is plenty.
-  const purged = new Date().getUTCMinutes() === 0 ? await purgeExpired(db) : null;
-  return json({ reminders, purged });
+  const hourly = new Date().getUTCMinutes() === 0;
+  const purged = hourly ? await purgeExpired(db) : null;
+  const files = hourly ? await purgeFiles(db) : null;
+  return json({ reminders, purged, files });
 }

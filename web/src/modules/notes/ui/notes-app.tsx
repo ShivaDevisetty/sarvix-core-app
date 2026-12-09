@@ -8,6 +8,7 @@ import { Alert, Button, Chip, EmptyState, Input, Select, Textarea } from "@/comp
 import type { Note, NoteInput } from "@/contract/notes";
 import { NOTE_COLORS } from "@/contract/notes";
 import { api, messageOf } from "@/lib/api-client";
+import { Attachments } from "@/modules/files/ui/attachments";
 import { type DisplayPrefs, formatInstant, isoToLocalInput, localInputToIso, relativeDay } from "@/lib/format";
 import { utcToZoned } from "@/lib/time";
 
@@ -319,6 +320,8 @@ function NoteEditor({
             + Add item
           </button>
         </div>
+
+        {!deleted && <Attachments module="note" recordId={note.id} />}
 
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[8rem_minmax(0,1fr)_14rem]">
           <label className="flex flex-col gap-1 text-sm">

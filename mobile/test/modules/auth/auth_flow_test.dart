@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sarvix_core/api/api_client.dart';
@@ -11,6 +12,7 @@ Future<MemoryTokenStore> pumpApp(
   WidgetTester tester,
   FakeServer server, {
   String? storedToken,
+  List<Override> overrides = const [],
 }) async {
   final tokens = MemoryTokenStore(storedToken);
   await tester.pumpWidget(
@@ -24,6 +26,7 @@ Future<MemoryTokenStore> pumpApp(
             client: server.client,
           ),
         ),
+        ...overrides,
       ],
       child: const SarvixApp(),
     ),

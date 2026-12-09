@@ -59,6 +59,13 @@ Cloudflare Cron Trigger does it every minute; locally run `cron:dev` next to
 (web) or `FCM_SERVICE_ACCOUNT` (mobile); without them reminders still appear in
 the notification center. See [ADR 0012](docs/adr/0012-reminders-and-notifications.md).
 
+My Files stores documents in the person's own Google Drive or OneDrive. Each
+provider appears once its OAuth client is set (`GOOGLE_CLIENT_ID` and
+`GOOGLE_CLIENT_SECRET`, `MICROSOFT_CLIENT_ID` and `MICROSOFT_CLIENT_SECRET`);
+production also needs `STORAGE_TOKEN_KEY`. Locally, `STORAGE_DEV_PROVIDER=1`
+(on in `.env.example`) offers "Development storage", which keeps files in the
+dev database. See [ADR 0013](docs/adr/0013-my-files-and-storage.md).
+
 ## Deployment
 
 Nothing deploys automatically. Production releases will go through a manually approved workflow (Phase 7, [ADR 0002](docs/adr/0002-hosting-and-environments.md)).

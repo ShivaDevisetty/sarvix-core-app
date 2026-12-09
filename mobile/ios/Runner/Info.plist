@@ -66,5 +66,9 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>Sarvix uses the camera when you take a photo to attach to a note, task or My Files.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Sarvix opens your photo library when you choose a photo to upload to My Files.</string>
 </dict>
 </plist>

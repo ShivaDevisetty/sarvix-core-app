@@ -2,6 +2,31 @@ import { OpenAPIRegistry } from "@asteasolutions/zod-to-openapi";
 import { ApiError } from "./common";
 import { HealthResponse } from "./health";
 import { AccountExport, MeResponse, Settings, UpdateSettingsRequest } from "./me";
+import {
+  AttachTo,
+  AttachmentList,
+  CompleteUploadRequest,
+  ConnectStorageRequest,
+  ConnectStorageResponse,
+  DuplicateGroups,
+  FileCategory,
+  FileDetails,
+  FileList,
+  FileSort,
+  FileView,
+  FolderInput,
+  FolderSchema,
+  FolderTree,
+  LinkModule,
+  LinkRequest,
+  StartUploadRequest,
+  StartUploadResponse,
+  StorageStatus,
+  StoredFile,
+  SyncResult,
+  UpdateFileRequest,
+  UpdateFolderRequest,
+} from "./files";
 import { CalendarInput, CalendarList, CalendarSchema, Event, EventInput, OccurrenceList } from "./calendar";
 import { LocalDate } from "./common";
 import { HomeResponse } from "./home";
@@ -193,3 +218,43 @@ op({ method: "delete", path: "/api/v1/push/subscriptions", operationId: "removeP
 op({ method: "get", path: "/api/v1/home", operationId: "getHome", summary: "Home dashboard for today", tag: "home", responses: { 200: ok("Dashboard", HomeResponse) } });
 op({ method: "get", path: "/api/v1/search", operationId: "search", summary: "Search notes, tasks and events", tag: "search",
   request: { query: z.object({ q: z.string() }) }, responses: { 200: ok("Results", SearchResponse) } });
+
+// ---------------------------------------------------------------------------
+// Phase 3: storage connection and My Files (docs/adr/0013). Uploads go
+// straight to Google Drive or OneDrive: start an upload here, PUT the bytes
+// in chunks to the returned URL, then call complete with the provider's id.
+// ---------------------------------------------------------------------------
+
+op({ method: "get", path: "/api/v1/storage", operationId: "getStorage", summary: "Connected storage and available providers", tag: "storage", responses: { 200: ok("Storage", StorageStatus) } });
+op({ method: "post", path: "/api/v1/storage/connect", operationId: "connectStorage", summary: "Start connecting (or reconnecting) Google Drive or OneDrive", tag: "storage",
+  request: body(ConnectStorageRequest), responses: { 200: ok("Where to send the person", ConnectStorageResponse) } });
+op({ method: "post", path: "/api/v1/storage/sync", operationId: "syncStorage", summary: "Check which files still exist in the provider", tag: "storage", responses: { 200: ok("Result", SyncResult) } });
+
+op({ method: "get", path: "/api/v1/files", operationId: "listFiles", summary: "List files and folders", tag: "files",
+  request: { query: z.object({ view: FileView.optional(), folderId: z.string().optional(), q: z.string().optional(), category: FileCategory.optional(), module: LinkModule.optional(), sort: FileSort.optional(), cursor: z.string().optional() }) },
+  responses: { 200: ok("Files", FileList) } });
+op({ method: "get", path: "/api/v1/files/{id}", operationId: "getFile", summary: "File details and the records it is attached to", tag: "files", request: { params: idParam }, responses: { 200: ok("File", FileDetails) } });
+op({ method: "patch", path: "/api/v1/files/{id}", operationId: "updateFile", summary: "Rename, move or hide a file", tag: "files", request: { params: idParam, ...body(UpdateFileRequest) }, responses: { 200: ok("File", StoredFile) } });
+op({ method: "delete", path: "/api/v1/files/{id}", operationId: "trashFile", summary: "Move a file to Trash (force=1 when it is attached to records)", tag: "files",
+  request: { params: idParam, query: z.object({ force: z.enum(["1"]).optional() }) }, responses: noContent });
+op({ method: "post", path: "/api/v1/files/{id}/restore", operationId: "restoreFile", summary: "Restore a file from Trash", tag: "files", request: { params: idParam }, responses: { 200: ok("File", StoredFile) } });
+op({ method: "delete", path: "/api/v1/files/{id}/permanent", operationId: "deleteFileForever", summary: "Delete a file in Trash for good (it goes to the provider's own trash)", tag: "files", request: { params: idParam }, responses: noContent });
+op({ method: "post", path: "/api/v1/files/{id}/copy", operationId: "copyFile", summary: "Make a separate copy", tag: "files", request: { params: idParam }, responses: { 201: ok("Copy", StoredFile) } });
+op({ method: "get", path: "/api/v1/files/{id}/content", operationId: "getFileContent", summary: "File content (supports Range; download=1 for a download)", tag: "files",
+  request: { params: idParam, query: z.object({ download: z.enum(["1"]).optional(), thumb: z.enum(["1"]).optional() }) },
+  responses: { 200: { description: "The file's bytes" }, 206: { description: "Part of the file" } } });
+op({ method: "post", path: "/api/v1/files/uploads", operationId: "startUpload", summary: "Start an upload, or reuse a file with the same content", tag: "files",
+  request: body(StartUploadRequest), responses: { 200: ok("Duplicate found", StartUploadResponse), 201: ok("Upload started", StartUploadResponse) } });
+op({ method: "post", path: "/api/v1/files/{id}/complete", operationId: "completeUpload", summary: "Check a finished upload and add it to My Files", tag: "files",
+  request: { params: idParam, ...body(CompleteUploadRequest) }, responses: { 200: ok("File", StoredFile) } });
+op({ method: "post", path: "/api/v1/files/{id}/cancel", operationId: "cancelUpload", summary: "Abandon an upload", tag: "files", request: { params: idParam }, responses: noContent });
+op({ method: "get", path: "/api/v1/files/duplicates", operationId: "listDuplicates", summary: "Files with identical content", tag: "files", responses: { 200: ok("Groups", DuplicateGroups) } });
+
+op({ method: "get", path: "/api/v1/files/folders", operationId: "listFolders", summary: "Every folder", tag: "files", responses: { 200: ok("Folders", FolderTree) } });
+op({ method: "post", path: "/api/v1/files/folders", operationId: "createFolder", summary: "Create a folder", tag: "files", request: body(FolderInput), responses: { 201: ok("Folder", FolderSchema) } });
+op({ method: "patch", path: "/api/v1/files/folders/{id}", operationId: "updateFolder", summary: "Rename or move a folder", tag: "files", request: { params: idParam, ...body(UpdateFolderRequest) }, responses: { 200: ok("Folder", FolderSchema) } });
+op({ method: "delete", path: "/api/v1/files/folders/{id}", operationId: "deleteFolder", summary: "Delete an empty folder", tag: "files", request: { params: idParam }, responses: noContent });
+
+op({ method: "get", path: "/api/v1/files/attachments", operationId: "listAttachments", summary: "Files attached to a record", tag: "files", request: { query: AttachTo }, responses: { 200: ok("Files", AttachmentList) } });
+op({ method: "post", path: "/api/v1/files/attachments", operationId: "attachFile", summary: "Attach an existing file to a record", tag: "files", request: body(LinkRequest), responses: noContent });
+op({ method: "delete", path: "/api/v1/files/attachments", operationId: "detachFile", summary: "Detach a file from a record", tag: "files", request: body(LinkRequest), responses: noContent });

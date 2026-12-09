@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../modules/auth/auth_controller.dart';
 import '../modules/calendar/calendar_screen.dart';
+import '../modules/files/files_screen.dart';
 import '../modules/home/home_screen.dart';
 import '../modules/notes/notes_screen.dart';
 import '../modules/notifications/notifications_screen.dart';
@@ -100,7 +101,6 @@ class MenuScreen extends ConsumerWidget {
   const MenuScreen({super.key});
 
   static const _modules = [
-    ('My Files', 'Phase 3'),
     ('Wealth', 'Phase 4'),
     ('My IDs', 'Phase 5'),
     ('Fitness', 'Phase 6'),
@@ -132,6 +132,12 @@ class MenuScreen extends ConsumerWidget {
                   Icons.notifications_outlined,
                   'Notifications',
                   const NotificationsScreen(),
+                ),
+                (
+                  'menu-files',
+                  Icons.folder_outlined,
+                  'My Files',
+                  const FilesScreen(),
                 ),
                 ('menu-search', Icons.search, 'Search', const SearchScreen()),
               ])

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../api/productivity.dart';
 import '../../theme/tokens.g.dart';
+import '../files/attachments.dart';
 import '../productivity/format.dart';
 
 /// To-Do: lists with counts, quick add, completion and task details.
@@ -406,6 +407,10 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                     }
                   },
                 ),
+                if (!task.deleted) ...[
+                  const SizedBox(height: SarvixSpacing.lg),
+                  AttachmentsSection(module: 'task', recordId: task.id),
+                ],
               ],
             ),
     );

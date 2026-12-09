@@ -193,6 +193,12 @@ Each phase delivers web, Flutter, API and tests for its modules. Sizes are relat
 
 **Suggested cut:** viewers for Office formats, video and ZIP wait; PDF and image viewers come first.
 
+**Status (first delivery):**
+- Done on web: choosing Google Drive or OneDrive once (sign-in with a confirm step when the browser is not signed in to Sarvix), direct chunked uploads with server verification, folders, search and filters, Recent, Hidden, Trash with 30-day purge, duplicate detection and a duplicates view, rename, move and copy, viewers for PDF, images, text, CSV, audio and video, file search in global search, and the shared attachment component in Notes and To-Do.
+- Done on Flutter: connecting storage (through the system browser), browsing folders, uploads from the camera and the file picker, image, PDF and text viewers, Trash, and attachments in notes and tasks.
+- Built but waiting for keys: Google and Microsoft OAuth clients. Until then the development provider (`STORAGE_DEV_PROVIDER=1`) stands in locally. See [ADR 0013](adr/0013-my-files-and-storage.md).
+- Still to do: attachments on calendar events (the API supports them), moving and copying files on mobile, Office and HEIC previews, files over 250 MB, and Phase 2 and 3 data in the account export.
+
 ### Phase 4: Cashflow and Wealth (XL, three releases)
 
 - **4a, financial engine:**

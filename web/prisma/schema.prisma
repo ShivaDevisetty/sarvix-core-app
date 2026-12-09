@@ -41,6 +41,12 @@ model User {
   notifications     Notification[]
   pushSubscriptions PushSubscription[]
 
+  storage     StorageConnection?
+  oauthStates StorageOAuthState[]
+  folders     Folder[]
+  files       StoredFile[]
+  fileLinks   FileLink[]
+
   @@map("users")
 }
 
@@ -315,4 +321,122 @@ model PushSubscription {
 
   @@index([userId])
   @@map("push_subscriptions")
+}
+
+// ---------------------------------------------------------------------------
+// Storage and My Files (Phase 3, docs/adr/0007 and 0013). File contents live
+// in the customer's Google Drive or OneDrive; Sarvix keeps references,
+// folders and links. Folders exist only in Sarvix, so renaming or moving
+// never touches module links.
+// ---------------------------------------------------------------------------
+
+// One per account, never switched to another provider (spec: permanent
+// provider selection). Tokens are AES-GCM encrypted with STORAGE_TOKEN_KEY.
+model StorageConnection {
+  userId          String    @id
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider        String // google | onedrive | dev
+  accountId       String // the provider's user id; reconnecting must match
+  accountEmail    String
+  refreshToken    String // encrypted
+  accessToken     String? // encrypted
+  accessExpiresAt DateTime? @db.Timestamptz(3)
+  rootFolderId    String? // Drive: the "Sarvix Core" folder; OneDrive uses the app folder
+  status          String    @default("connected") // connected | reconnect
+  quotaUsed       BigInt?
+  quotaTotal      BigInt?
+  quotaCheckedAt  DateTime? @db.Timestamptz(3)
+  syncedAt        DateTime? @db.Timestamptz(3)
+  createdAt       DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime  @updatedAt @db.Timestamptz(3)
+
+  @@map("storage_connections")
+}
+
+// A pending OAuth sign-in to a provider. Holds the PKCE verifier, then the
+// tokens until the person confirms which account to connect.
+model StorageOAuthState {
+  id           String   @id // random state value
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider     String
+  codeVerifier String
+  result       Json? // encrypted tokens and account, set after the provider redirects back
+  expiresAt    DateTime @db.Timestamptz(3)
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([userId])
+  @@map("storage_oauth_states")
+}
+
+model Folder {
+  id        String       @id @default(cuid())
+  userId    String
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  parentId  String?
+  parent    Folder?      @relation("FolderTree", fields: [parentId], references: [id], onDelete: Cascade)
+  children  Folder[]     @relation("FolderTree")
+  name      String
+  module    String? // set for folders created automatically for a module
+  files     StoredFile[]
+  createdAt DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime     @updatedAt @db.Timestamptz(3)
+
+  @@index([userId, parentId])
+  @@map("folders")
+}
+
+model StoredFile {
+  id             String     @id @default(cuid())
+  userId         String
+  user           User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  folderId       String?
+  folder         Folder?    @relation(fields: [folderId], references: [id], onDelete: SetNull)
+  name           String
+  mimeType       String
+  category       String // document | image | video | audio | spreadsheet | presentation | archive | other
+  size           BigInt
+  sha256         String     @db.Char(64)
+  provider       String
+  providerFileId String?
+  status         String     @default("uploading") // uploading | ready | missing
+  hidden         Boolean    @default(false)
+  lastOpenedAt   DateTime?  @db.Timestamptz(3)
+  deletedAt      DateTime?  @db.Timestamptz(3) // in Trash; purged after 30 days
+  links          FileLink[]
+  createdAt      DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime   @updatedAt @db.Timestamptz(3)
+
+  @@index([userId, deletedAt, folderId])
+  @@index([userId, sha256])
+  @@index([status, createdAt])
+  @@map("stored_files")
+}
+
+// A file attached to a record in another module. Links point at the file
+// id, so renames and moves never break them; one file can serve many records.
+model FileLink {
+  id        String     @id @default(cuid())
+  userId    String
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fileId    String
+  file      StoredFile @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  module    String // note | task | event (later: transaction, trip, ...)
+  recordId  String
+  createdAt DateTime   @default(now()) @db.Timestamptz(3)
+
+  @@unique([fileId, module, recordId])
+  @@index([userId, module, recordId])
+  @@map("file_links")
+}
+
+// Local development only (STORAGE_DEV_PROVIDER=1): file bytes kept in the
+// database so My Files works without Google or Microsoft credentials.
+model DevStorageBlob {
+  id        String   @id // equals the provider file id
+  userId    String
+  data      Bytes
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@map("dev_storage_blobs")
 }

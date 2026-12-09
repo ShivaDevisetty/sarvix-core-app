@@ -16,13 +16,13 @@ export function snippet(text: string, q: string, width = 120): string {
   return `${start > 0 ? "…" : ""}${plain.slice(start, start + width)}${start + width < plain.length ? "…" : ""}`;
 }
 
-/** Global search v1: notes, tasks and events, newest first, 10 of each. */
+/** Global search v1: notes, tasks, events and file names, newest first, 10 of each. */
 export async function search(db: PrismaClient, userId: string, query: string): Promise<SearchHit[]> {
   const q = query.trim().slice(0, 100);
   if (q.length < 2) return [];
   const { timeZone } = await loadSettings(db, userId);
 
-  const [notes, tasks, events] = await Promise.all([
+  const [notes, tasks, events, files] = await Promise.all([
     db.note.findMany({
       where: { userId, deletedAt: null, OR: [{ title: insensitive(q) }, { body: insensitive(q) }, { tags: { has: q.toLowerCase() } }] },
       orderBy: { updatedAt: "desc" },
@@ -36,6 +36,11 @@ export async function search(db: PrismaClient, userId: string, query: string): P
     db.event.findMany({
       where: { userId, deletedAt: null, OR: [{ title: insensitive(q) }, { description: insensitive(q) }, { location: insensitive(q) }] },
       orderBy: { startsAt: "desc" },
+      take: 10,
+    }),
+    db.storedFile.findMany({
+      where: { userId, deletedAt: null, hidden: false, status: { not: "uploading" }, name: insensitive(q) },
+      orderBy: { updatedAt: "desc" },
       take: 10,
     }),
   ]);
@@ -64,6 +69,14 @@ export async function search(db: PrismaClient, userId: string, query: string): P
       snippet: [e.location, snippet(e.description, q)].filter(Boolean).join(" · "),
       link: `/calendar?date=${dbToDate(e.startDate)}&event=${e.id}`,
       date: dbToDate(e.startDate),
+    })),
+    ...files.map((f) => ({
+      type: "file" as const,
+      id: f.id,
+      title: f.name,
+      snippet: f.status === "missing" ? "Missing from storage" : "",
+      link: `/files?file=${f.id}`,
+      date: utcToZoned(f.createdAt, timeZone).date,
     })),
   ];
 }

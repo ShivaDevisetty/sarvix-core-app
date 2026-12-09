@@ -12,6 +12,7 @@ const GROUPS: Array<{ type: SearchHit["type"]; label: string; icon: IconName }> 
   { type: "note", label: "Notes", icon: "notes" },
   { type: "task", label: "Tasks", icon: "todo" },
   { type: "event", label: "Events", icon: "calendar" },
+  { type: "file", label: "Files", icon: "file" },
 ];
 
 export function SearchApp({ prefs, initialQuery }: { prefs: DisplayPrefs; initialQuery: string }) {
@@ -38,7 +39,7 @@ export function SearchApp({ prefs, initialQuery }: { prefs: DisplayPrefs; initia
   return (
     <div className="flex flex-col gap-4">
       <h1 className="text-2xl font-semibold">Search</h1>
-      <Input type="search" autoFocus aria-label="Search notes, tasks and events" placeholder="Search notes, tasks and events" value={q} onChange={(e) => setQ(e.target.value)} />
+      <Input type="search" autoFocus aria-label="Search notes, tasks, events and files" placeholder="Search notes, tasks, events and files" value={q} onChange={(e) => setQ(e.target.value)} />
       {error && <Alert tone="error">{error}</Alert>}
       {hits === undefined || q.trim().length < 2 ? (
         <p className="text-sm text-muted">Type at least two characters.</p>

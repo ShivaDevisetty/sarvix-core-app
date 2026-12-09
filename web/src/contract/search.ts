@@ -2,7 +2,7 @@ import { z } from "./zod";
 
 export const SearchHit = z
   .object({
-    type: z.enum(["note", "task", "event"]),
+    type: z.enum(["note", "task", "event", "file"]),
     id: z.string(),
     title: z.string(),
     snippet: z.string(),

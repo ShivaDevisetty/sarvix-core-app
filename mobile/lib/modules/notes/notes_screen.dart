@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../api/productivity.dart';
 import '../../theme/tokens.g.dart';
+import '../files/attachments.dart';
 import '../productivity/format.dart';
 
 /// Notes list: active, archived and recently deleted, with search.
@@ -363,6 +364,10 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
               _changed();
             },
           ),
+          if (widget.note.deletedAt == null) ...[
+            const SizedBox(height: SarvixSpacing.lg),
+            AttachmentsSection(module: 'note', recordId: widget.note.id),
+          ],
         ],
       ),
     );

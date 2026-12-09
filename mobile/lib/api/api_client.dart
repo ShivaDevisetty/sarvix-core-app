@@ -251,6 +251,41 @@ class SarvixApi {
     Object? body,
   }) async => _check(await _send(method, path, body: body));
 
+  /// Authenticated call returning the raw response (for file bytes), with
+  /// non-2xx statuses turned into [ApiException].
+  Future<http.Response> raw(
+    String method,
+    String path, {
+    Map<String, String> headers = const {},
+  }) async {
+    final response = await _send(method, path, headers: headers);
+    if (response.statusCode >= 300) _check(response);
+    return response;
+  }
+
+  /// The headers an image widget needs to load an authenticated URL.
+  Future<Map<String, String>> authHeaders() async {
+    final token = await tokens.read();
+    return {if (token != null) 'authorization': 'Bearer $token'};
+  }
+
+  /// PUTs one upload chunk to a provider's upload URL. Deliberately sends no
+  /// Authorization header: the URL itself is the credential, and the Sarvix
+  /// session token must never reach Google or Microsoft.
+  Future<http.Response> putChunk(
+    String url,
+    List<int> bytes,
+    Map<String, String> headers,
+  ) async {
+    final request = http.Request('PUT', Uri.parse(url))
+      ..headers.addAll(headers)
+      ..bodyBytes = bytes;
+    final streamed = await _client
+        .send(request)
+        .timeout(const Duration(minutes: 2));
+    return http.Response.fromStream(streamed);
+  }
+
   /// `name=value; name2=value2` from a response's Set-Cookie header(s).
   static String _cookiesFrom(http.Response response) {
     final raw = response.headers['set-cookie'] ?? '';
