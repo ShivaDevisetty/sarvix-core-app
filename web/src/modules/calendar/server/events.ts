@@ -8,6 +8,7 @@ import { addDays, dateToDb, dbToDate, daysBetween, utcToZoned, zonedToUtc } from
 import { syncReminders } from "@/modules/notifications/server/reminders";
 import { loadSettings } from "@/modules/settings/server/settings";
 import { HttpError, notFound } from "@/server/api";
+import { checkVersion } from "@/server/sync";
 
 type CalendarRow = NonNullable<Awaited<ReturnType<PrismaClient["calendar"]["findUnique"]>>>;
 type EventRow = NonNullable<Awaited<ReturnType<PrismaClient["event"]["findUnique"]>>>;
@@ -211,10 +212,10 @@ async function calendarFor(db: PrismaClient, userId: string, calendarId: string 
   return calendarId ? ownCalendar(db, userId, calendarId) : ensureDefaultCalendar(db, userId);
 }
 
-export async function createEvent(db: PrismaClient, userId: string, input: EventInput) {
+export async function createEvent(db: PrismaClient, userId: string, input: EventInput, id?: string) {
   const settings = await loadSettings(db, userId);
   const calendar = await calendarFor(db, userId, input.calendarId);
-  const row = await db.event.create({ data: { userId, calendarId: calendar.id, ...resolve(input, settings.timeZone) } });
+  const row = await db.event.create({ data: { ...(id ? { id } : {}), userId, calendarId: calendar.id, ...resolve(input, settings.timeZone) } });
   await syncReminders(db, "event", row.id);
   return toEvent(row);
 }
@@ -222,6 +223,7 @@ export async function createEvent(db: PrismaClient, userId: string, input: Event
 /** Replaces an event (all occurrences when it repeats). */
 export async function replaceEvent(db: PrismaClient, userId: string, id: string, input: EventInput) {
   const current = await editableEvent(db, userId, id);
+  checkVersion(current);
   if (current.deletedAt) throw new HttpError(409, "deleted", "Restore the event before editing it");
   const calendar = await calendarFor(db, userId, input.calendarId ?? current.calendarId);
   const row = await db.event.update({ where: { id }, data: { calendarId: calendar.id, ...resolve(input, current.timeZone) } });
@@ -231,6 +233,7 @@ export async function replaceEvent(db: PrismaClient, userId: string, id: string,
 
 export async function deleteEvent(db: PrismaClient, userId: string, id: string) {
   const current = await editableEvent(db, userId, id);
+  checkVersion(current);
   if (current.deletedAt) await db.event.delete({ where: { id } });
   else await db.event.update({ where: { id }, data: { deletedAt: new Date() } });
   await syncReminders(db, "event", id);

@@ -1,0 +1,79 @@
+# Android build (docs/adr/0019): manual. Builds the APK and app bundle,
+# signed only when the keystore secrets exist, and uploads to the Play
+# internal track only when the Play secrets exist too.
+name: Android
+
+on:
+  workflow_dispatch:
+    inputs:
+      upload:
+        description: Upload to the Play internal track (needs Play secrets)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    env:
+      KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      PLAY_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.2
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Signing
+        id: signing
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > android/app/upload-keystore.jks
+            printf 'storeFile=upload-keystore.jks\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' "$KEYSTORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" > android/key.properties
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Unsigned build::Android signing secrets are not configured yet; building unsigned (debug-signed) artifacts."
+          fi
+      - name: Build
+        run: |
+          flutter build apk --release
+          flutter build appbundle --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-${{ steps.signing.outputs.signed == 'true' && 'signed' || 'unsigned' }}
+          retention-days: 14
+          path: |
+            mobile/build/app/outputs/flutter-apk/app-release.apk
+            mobile/build/app/outputs/bundle/release/app-release.aab
+      - name: Upload to Play (internal)
+        if: inputs.upload && steps.signing.outputs.signed == 'true'
+        run: |
+          if [ -z "$PLAY_JSON" ]; then
+            echo "::notice title=Play not configured yet::PLAY_SERVICE_ACCOUNT_JSON is missing; skipping upload."
+            exit 0
+          fi
+          echo "$PLAY_JSON" > android/play.json
+          gem install fastlane --no-document -q
+          cd android && fastlane internal
+      - name: Clean up signing files
+        if: always()
+        run: rm -f android/app/upload-keystore.jks android/key.properties android/play.json

@@ -10,6 +10,7 @@ import type { Recurrence } from "@/contract/common";
 import { api, messageOf } from "@/lib/api-client";
 import { type DisplayPrefs, formatClock, formatDate, monthTitle, relativeDay, startOfWeek, weekdayName } from "@/lib/format";
 import { addDays, daysBetween, todayIn, utcToZoned } from "@/lib/time";
+import { GoogleSync } from "./google-sync";
 
 type View = "month" | "week" | "day" | "agenda";
 
@@ -190,7 +191,10 @@ export function CalendarApp({ prefs, initialDate, initialEventId }: { prefs: Dis
           )}
           {view === "agenda" && <Agenda byDate={byDate} range={range} prefs={prefs} onEvent={openEvent} />}
         </div>
-        <CalendarList calendars={calendars} onChanged={load} onError={setError} />
+        <div className="flex flex-col gap-3">
+          <CalendarList calendars={calendars} onChanged={load} onError={setError} />
+          <GoogleSync onChanged={load} />
+        </div>
       </div>
 
       {editing?.event?.managedBy && <ManagedEventDialog event={editing.event} prefs={prefs} onClose={() => setEditing(null)} />}

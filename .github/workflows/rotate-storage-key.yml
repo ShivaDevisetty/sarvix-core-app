@@ -1,0 +1,53 @@
+# Re-seals stored provider tokens with a new STORAGE_TOKEN_KEY (docs/adr/0019).
+# Steps: 1) add the new key as STORAGE_TOKEN_KEY and the old one as
+# STORAGE_TOKEN_KEY_OLD, both here and in the Worker (`wrangler secret put`);
+# 2) run this workflow (owner approval); 3) remove STORAGE_TOKEN_KEY_OLD.
+name: Rotate storage key
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: Type ROTATE to re-seal every stored token
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: prod
+  cancel-in-progress: false
+
+jobs:
+  rotate:
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      DATABASE_URL: ${{ secrets.PROD_DATABASE_URL }}
+      STORAGE_TOKEN_KEY: ${{ secrets.STORAGE_TOKEN_KEY }}
+      STORAGE_TOKEN_KEY_OLD: ${{ secrets.STORAGE_TOKEN_KEY_OLD }}
+      APP_ENV: production
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - name: Confirmed and configured?
+        working-directory: .
+        run: |
+          [ "${{ inputs.confirm }}" = "ROTATE" ] || { echo "::error::Type ROTATE to confirm"; exit 1; }
+          for n in DATABASE_URL STORAGE_TOKEN_KEY STORAGE_TOKEN_KEY_OLD; do
+            [ -n "${!n}" ] || { echo "::error::$n is not set"; exit 1; }
+          done
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: "9.15.9"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Every token opens before changing anything
+        run: pnpm storage:rotate --check
+      - name: Re-seal
+        run: pnpm storage:rotate | tee -a "$GITHUB_STEP_SUMMARY"

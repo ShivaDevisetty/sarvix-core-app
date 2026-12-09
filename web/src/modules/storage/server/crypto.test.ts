@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { open, pkceChallenge, seal } from "./crypto";
+import { afterEach, describe, expect, it } from "vitest";
+import { base64url, open, pkceChallenge, seal } from "./crypto";
 import { parseRange } from "./drivers/dev";
 
 describe("storage token sealing", () => {
@@ -30,5 +30,34 @@ describe("range parsing", () => {
     expect(parseRange("bytes=5-100", 10)).toEqual({ start: 5, end: 9 });
     expect(parseRange("bytes=12-14", 10)).toBeNull();
     expect(parseRange("items=0-1", 10)).toBeNull();
+  });
+});
+
+const key = () => base64url.encode(crypto.getRandomValues(new Uint8Array(32)));
+const saved = { key: process.env.STORAGE_TOKEN_KEY, old: process.env.STORAGE_TOKEN_KEY_OLD };
+afterEach(() => {
+  process.env.STORAGE_TOKEN_KEY = saved.key;
+  process.env.STORAGE_TOKEN_KEY_OLD = saved.old;
+  if (saved.key === undefined) delete process.env.STORAGE_TOKEN_KEY;
+  if (saved.old === undefined) delete process.env.STORAGE_TOKEN_KEY_OLD;
+});
+
+describe("storage key rotation", () => {
+  it("opens values sealed with the old key while rotating, and seals with the new one", async () => {
+    const oldKey = key();
+    const newKey = key();
+    process.env.STORAGE_TOKEN_KEY = oldKey;
+    const before = await seal("refresh-token");
+
+    process.env.STORAGE_TOKEN_KEY = newKey;
+    delete process.env.STORAGE_TOKEN_KEY_OLD;
+    await expect(open(before)).rejects.toThrow();
+
+    process.env.STORAGE_TOKEN_KEY_OLD = oldKey;
+    expect(await open(before)).toBe("refresh-token");
+    const after = await seal(await open(before));
+
+    delete process.env.STORAGE_TOKEN_KEY_OLD;
+    expect(await open(after)).toBe("refresh-token");
   });
 });

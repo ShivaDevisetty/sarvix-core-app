@@ -3,6 +3,7 @@ import { EventInput } from "@/contract/calendar";
 import { LocalDate } from "@/contract/common";
 import { createEvent, listOccurrences } from "@/modules/calendar/server/events";
 import { json, parseWith, readJson } from "@/server/api";
+import { clientId, withoutId } from "@/server/sync";
 
 /** Occurrences overlapping [from, to), dates in the account's time zone. */
 export const GET = authedRoute(async ({ url, user, db }) => {
@@ -15,6 +16,7 @@ export const GET = authedRoute(async ({ url, user, db }) => {
   });
 });
 
-export const POST = authedRoute(async ({ request, user, db }) =>
-  json(await createEvent(db, user.id, parseWith(EventInput, await readJson(request))), { status: 201 }),
-);
+export const POST = authedRoute(async ({ request, user, db }) => {
+  const body = await readJson(request);
+  return json(await createEvent(db, user.id, parseWith(EventInput, withoutId(body)), clientId(body)), { status: 201 });
+});

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../api/productivity.dart';
 import '../../theme/tokens.g.dart';
 import '../productivity/format.dart';
+import 'calendar_sync_screen.dart';
 
 /// Calendar agenda, one month at a time, with event creation.
 class CalendarScreen extends ConsumerStatefulWidget {
@@ -47,7 +48,24 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     final theme = Theme.of(context);
     final twelve = ref.watch(twelveHourProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Calendar')),
+      appBar: AppBar(
+        title: const Text('Calendar'),
+        actions: [
+          IconButton(
+            key: const Key('calendar-sync'),
+            tooltip: 'Calendar sync',
+            icon: const Icon(Icons.sync),
+            onPressed: () async {
+              await Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const CalendarSyncScreen(),
+                ),
+              );
+              _reload();
+            },
+          ),
+        ],
+      ),
       floatingActionButton: FloatingActionButton.extended(
         key: const Key('new-event'),
         onPressed: _create,

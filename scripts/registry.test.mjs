@@ -75,3 +75,27 @@ test("destructive migrations need an approval marker", () => {
   assert.equal(checkMigration("m", 'ALTER TABLE "a" ALTER COLUMN "b" TYPE INTEGER;').destructive, true);
   assert.equal(checkMigration("m", "-- DROP TABLE x; is only a comment").destructive, false);
 });
+
+// --- PROD release scope (scripts/release-scope.mjs) ---
+import { releaseScope } from "./release-scope.mjs";
+
+test("release scope: changed modules must be approved", () => {
+  const registry = loadRegistry();
+  const base = { migrations: [], confirmed: [], registry };
+  const notes = releaseScope({ ...base, changed: ["web/src/modules/notes/server/notes.ts"], approved: ["notes"] });
+  assert.equal(notes.ok, true);
+  const missing = releaseScope({ ...base, changed: ["web/src/modules/notes/server/notes.ts", "web/src/modules/vault/session.ts"], approved: ["notes"] });
+  assert.deepEqual(missing.missing, ["vault"]);
+  const global = releaseScope({ ...base, changed: ["web/package.json"], approved: ["notes"] });
+  assert.equal(global.ok, false);
+  assert.equal(releaseScope({ ...base, changed: ["web/package.json"], approved: ["all"] }).ok, true);
+});
+
+test("release scope: destructive migrations need approval in the file and by name", () => {
+  const registry = loadRegistry();
+  const drop = { name: "20270101_drop", destructive: true, approved: true };
+  const base = { changed: [], approved: ["all"], registry };
+  assert.equal(releaseScope({ ...base, migrations: [drop], confirmed: [] }).ok, false);
+  assert.equal(releaseScope({ ...base, migrations: [drop], confirmed: ["20270101_drop"] }).ok, true);
+  assert.equal(releaseScope({ ...base, migrations: [{ ...drop, approved: false }], confirmed: ["20270101_drop"] }).ok, false);
+});

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Icon, type IconName } from "./icons";
+import { OfflineSync } from "./offline-sync";
 
 const TABS: Array<{ href: string; label: string; icon: IconName }> = [
   { href: "/home", label: "Home", icon: "home" },
@@ -109,6 +110,7 @@ export function AppShell({
 
       <div className="flex min-w-0 flex-1 flex-col pb-20 md:pb-0">
         <TopBar unread={unread} />
+        <OfflineSync />
         <main className="mx-auto w-full max-w-5xl flex-1 p-4 md:p-8">{children}</main>
       </div>
 

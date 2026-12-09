@@ -9,7 +9,7 @@ import { getDb } from "@/server/db";
 import { isBreachedPassword } from "./breached-password";
 import { sendMail } from "./mail";
 import { passwordChangedEmail, resetPasswordEmail, verificationEmail } from "./mail/templates";
-import { claimInvitation, registrationMode } from "./registration";
+import { claimInvitation, effectiveRegistrationMode } from "./registration";
 
 /** Signing secret. Production must set BETTER_AUTH_SECRET (32+ random bytes). */
 function authSecret(): string {
@@ -133,7 +133,7 @@ export function createAuth(db: PrismaClient) {
       user: {
         create: {
           before: async (user, ctx) => {
-            const mode = registrationMode();
+            const mode = await effectiveRegistrationMode(db);
             if (mode === "open") return;
             // 400, not 403: Better Auth turns a 403 here into a generic
             // "check your email" success to hide which emails exist, which
@@ -155,6 +155,17 @@ export function createAuth(db: PrismaClient) {
           },
           after: async (user) => {
             await db.userSettings.create({ data: { userId: user.id } });
+          },
+        },
+      },
+      // An account an admin turned off can't sign in (docs/adr/0017).
+      session: {
+        create: {
+          before: async (session) => {
+            const user = await db.user.findUnique({ where: { id: session.userId }, select: { disabledAt: true } });
+            if (user?.disabledAt) {
+              throw new APIError("FORBIDDEN", { message: "This account has been turned off. Contact support.", code: "ACCOUNT_DISABLED" });
+            }
           },
         },
       },

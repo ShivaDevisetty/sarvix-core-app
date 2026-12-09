@@ -76,6 +76,21 @@
 	<string>Sarvix reads the health data you choose (such as steps, sleep, heart rate and weight) to show it in Fitness. It never writes to Apple Health.</string>
 	<key>NSHealthUpdateUsageDescription</key>
 	<string>Sarvix does not write to Apple Health.</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.sarvix.core</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>sarvix</string>
+			</array>
+		</dict>
+	</array>
+	<key>NSCalendarsUsageDescription</key>
+	<string>Sarvix copies your events to a Sarvix calendar and brings in the calendars you choose.</string>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>Sarvix copies your events to a Sarvix calendar and brings in the calendars you choose.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Sarvix uses your location only when you tap Recenter on the Travel map. It is not stored.</string>
 </dict>

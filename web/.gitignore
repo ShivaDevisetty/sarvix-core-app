@@ -50,3 +50,7 @@ next-env.d.ts
 
 # on-device OCR files, copied from node_modules by scripts/ocr-assets.mjs
 /public/ocr/
+
+# Playwright
+/e2e/.results/
+/e2e/.report/

@@ -1,6 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../api/api_client.dart';
+import '../api/productivity.dart';
 import '../modules/auth/auth_controller.dart';
 import '../modules/calendar/calendar_screen.dart';
 import '../modules/files/files_screen.dart';
@@ -15,22 +19,73 @@ import '../modules/notifications/notifications_screen.dart';
 import '../modules/search/search_screen.dart';
 import '../modules/todo/todo_screen.dart';
 import '../modules/vault/vault_screen.dart';
+import '../modules/productivity/format.dart';
+import '../modules/membership/membership_screen.dart';
 import '../modules/settings/preferences.dart';
+import '../offline/offline_ui.dart';
 import '../theme/tokens.g.dart';
+import 'entry_points.dart';
 
 /// Five-tab shell: Home, Notes, Cashflow, Vault, Menu.
-class AppShell extends StatefulWidget {
+class AppShell extends ConsumerStatefulWidget {
   const AppShell({super.key});
 
   @override
-  State<AppShell> createState() => _AppShellState();
+  ConsumerState<AppShell> createState() => _AppShellState();
 }
 
-class _AppShellState extends State<AppShell> {
+class _AppShellState extends ConsumerState<AppShell> {
   int _tab = 0;
+  StreamSubscription<Uri>? _links;
+
+  @override
+  void initState() {
+    super.initState();
+    final source = ref.read(entrySourceProvider);
+    _links = source.links.listen(_open);
+    source.initial().then((uri) {
+      if (uri != null) _open(uri);
+    });
+  }
+
+  @override
+  void dispose() {
+    _links?.cancel();
+    super.dispose();
+  }
+
+  /// Opens what a link, shortcut, widget, tile or App Intent asked for.
+  Future<void> _open(Uri uri) async {
+    final action = parseEntry(uri);
+    if (action == null || !mounted) return;
+    Navigator.of(context).popUntil((r) => r.isFirst);
+    switch (action) {
+      case EntryAction.today:
+        setState(() => _tab = 0);
+      case EntryAction.vault:
+        setState(() => _tab = 3); // the Vault always asks to unlock
+      case EntryAction.calendar:
+        await openPage(context, ref, const CalendarScreen());
+      case EntryAction.search:
+        await openPage(context, ref, const SearchScreen());
+      case EntryAction.addTask:
+      case EntryAction.newNote:
+        await showDialog<void>(
+          context: context,
+          builder: (_) => QuickEntryDialog(note: action == EntryAction.newNote),
+        );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
+    // Keeps the home-screen widgets in step with Home.
+    ref.listen<AsyncValue<HomeData>>(homeProvider, (_, next) {
+      final home = next.value;
+      if (home != null) {
+        publishWidgets(home, showTitles: ref.read(widgetTitlesProvider));
+      }
+    });
     final pages = [
       HomeScreen(onOpenTab: (i) => setState(() => _tab = i)),
       const NotesScreen(),
@@ -45,8 +100,10 @@ class _AppShellState extends State<AppShell> {
     ];
     return Scaffold(
       body: SafeArea(
-        child: ShareIntake(
-          child: IndexedStack(index: _tab, children: pages),
+        child: OfflineSync(
+          child: ShareIntake(
+            child: IndexedStack(index: _tab, children: pages),
+          ),
         ),
       ),
       bottomNavigationBar: NavigationBar(
@@ -194,14 +251,42 @@ class MenuScreen extends ConsumerWidget {
                 ),
               ),
               ListTile(
+                key: const Key('menu-membership'),
+                leading: const Icon(Icons.workspace_premium_outlined),
+                title: const Text('Membership'),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const MembershipScreen(),
+                  ),
+                ),
+              ),
+              ListTile(
+                key: const Key('menu-sync'),
+                leading: const Icon(Icons.sync),
+                title: const Text('Sync and offline'),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(builder: (_) => const SyncScreen()),
+                ),
+              ),
+              SwitchListTile(
+                key: const Key('menu-widget-titles'),
+                secondary: const Icon(Icons.widgets_outlined),
+                title: const Text('Show titles in widgets'),
+                subtitle: const Text(
+                  'Off: widgets show counts only, like "3 tasks today".',
+                ),
+                value: ref.watch(widgetTitlesProvider),
+                onChanged: (on) =>
+                    ref.read(widgetTitlesProvider.notifier).set(on),
+              ),
+              ListTile(
                 key: const Key('sign-out'),
                 leading: Icon(Icons.logout, color: theme.colorScheme.error),
                 title: Text(
                   'Sign out',
                   style: TextStyle(color: theme.colorScheme.error),
                 ),
-                onTap: () =>
-                    ref.read(authControllerProvider.notifier).signOut(),
+                onTap: () => _signOut(context, ref),
               ),
             ],
           ),
@@ -209,4 +294,148 @@ class MenuScreen extends ConsumerWidget {
       ],
     );
   }
+}
+
+/// Signing out removes everything kept for offline use, so changes that have
+/// not synced yet would be lost: ask first.
+Future<void> _signOut(BuildContext context, WidgetRef ref) async {
+  final engine = ref.read(sarvixApiProvider).offline;
+  final waiting = engine == null ? 0 : (await engine.pending()).length;
+  if (waiting > 0 && context.mounted) {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Sign out with unsynced changes?'),
+        content: Text(
+          '$waiting change${waiting == 1 ? ' has' : 's have'} not reached Sarvix yet '
+          'and will be lost. Connect to the internet and sync first to keep '
+          '${waiting == 1 ? 'it' : 'them'}.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            key: const Key('sign-out-anyway'),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Sign out anyway'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+  }
+  // Not awaited: the widget is cleared alongside, and a platform without
+  // widgets must never hold up signing out.
+  unawaited(clearWidgets());
+  await ref.read(authControllerProvider.notifier).signOut();
+}
+
+/// Whether widgets may show event and task titles (off: counts only).
+class WidgetTitles extends Notifier<bool> {
+  @override
+  bool build() {
+    final store = ref.watch(offlineEngineProvider)?.store;
+    store?.read('w:titles').then((v) {
+      if (v == 'true') state = true;
+    });
+    return false;
+  }
+
+  Future<void> set(bool on) async {
+    state = on;
+    await ref.read(offlineEngineProvider)?.store.write('w:titles', '$on');
+    final home = ref.read(homeProvider).value;
+    if (home != null) await publishWidgets(home, showTitles: on);
+  }
+}
+
+final widgetTitlesProvider = NotifierProvider<WidgetTitles, bool>(
+  WidgetTitles.new,
+);
+
+/// Add a task (to My Day) or a note quickly, from a shortcut, widget,
+/// Quick Settings tile or App Intent. Works offline like everywhere else.
+class QuickEntryDialog extends ConsumerStatefulWidget {
+  const QuickEntryDialog({super.key, required this.note});
+  final bool note;
+
+  @override
+  ConsumerState<QuickEntryDialog> createState() => _QuickEntryDialogState();
+}
+
+class _QuickEntryDialogState extends ConsumerState<QuickEntryDialog> {
+  final _title = TextEditingController();
+  final _body = TextEditingController();
+  bool _saving = false;
+
+  @override
+  void dispose() {
+    _title.dispose();
+    _body.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    final title = _title.text.trim();
+    if (title.isEmpty && (!widget.note || _body.text.trim().isEmpty)) return;
+    setState(() => _saving = true);
+    final api = ref.read(productivityApiProvider);
+    try {
+      if (widget.note) {
+        await api.createNote({'title': title, 'body': _body.text});
+      } else {
+        await api.createTask({'title': title, 'inMyDay': true});
+      }
+      ref.invalidate(homeProvider);
+      if (mounted) Navigator.of(context).pop();
+    } on Object catch (e) {
+      if (mounted) {
+        setState(() => _saving = false);
+        showError(context, e);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: Text(widget.note ? 'New note' : 'Add to My Day'),
+    content: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        TextField(
+          key: const Key('quick-entry-title'),
+          controller: _title,
+          autofocus: true,
+          decoration: InputDecoration(
+            labelText: widget.note ? 'Title' : 'Task',
+          ),
+          textInputAction: widget.note
+              ? TextInputAction.next
+              : TextInputAction.done,
+          onSubmitted: widget.note ? null : (_) => _save(),
+        ),
+        if (widget.note)
+          TextField(
+            key: const Key('quick-entry-body'),
+            controller: _body,
+            minLines: 3,
+            maxLines: 6,
+            decoration: const InputDecoration(labelText: 'Note'),
+          ),
+      ],
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.of(context).pop(),
+        child: const Text('Cancel'),
+      ),
+      FilledButton(
+        key: const Key('quick-entry-save'),
+        onPressed: _saving ? null : _save,
+        child: const Text('Save'),
+      ),
+    ],
+  );
 }

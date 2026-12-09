@@ -18,6 +18,9 @@
     <uses-permission android:name="android.permission.health.READ_HEALTH_DATA_HISTORY" />
     <!-- Food barcodes. -->
     <uses-permission android:name="android.permission.CAMERA" />
+    <!-- Calendar sync with the phone's calendars (docs/adr/0018) -->
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
+    <uses-permission android:name="android.permission.WRITE_CALENDAR" />
     <!-- Travel map "Recenter" only, after a tap; the position is never stored (docs/adr/0016). -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <application
@@ -51,6 +54,13 @@
                 <category android:name="android.intent.category.DEFAULT"/>
                 <data android:mimeType="text/plain"/>
             </intent-filter>
+            <!-- sarvix:// links from the widget, the Quick Settings tile and other apps (docs/adr/0018). -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="sarvix"/>
+            </intent-filter>
             <!-- Health Connect shows why Sarvix asks for access (Android 13 and earlier). -->
             <intent-filter>
                 <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE"/>
@@ -67,6 +77,24 @@
                 <category android:name="android.intent.category.HEALTH_PERMISSIONS"/>
             </intent-filter>
         </activity-alias>
+        <!-- Home-screen widget: today's events and tasks (docs/adr/0018). -->
+        <receiver android:name=".SarvixWidgetProvider" android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/sarvix_widget_info"/>
+        </receiver>
+        <!-- Quick Settings tile: Add task. -->
+        <service
+            android:name=".AddTaskTileService"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:label="@string/add_task_tile"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE"/>
+            </intent-filter>
+        </service>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

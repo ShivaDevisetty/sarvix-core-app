@@ -7,7 +7,7 @@
  * operation from the view password and dropped straight after.
  */
 import type { KdfParams as KdfParamsT, RevealAllSecrets, VaultStatus } from "@/contract/vault";
-import { api } from "@/lib/api-client";
+import { api, offlineEngine } from "@/lib/api-client";
 import {
   AAD,
   DEFAULT_KDF,
@@ -113,7 +113,19 @@ export async function unlockWithMaster(master: string) {
   const status = await getStatus();
   const m = await passwordKeys(master, status.saltMaster!, status.kdf!);
   const { browseKeyByMaster } = await api<{ browseKeyByMaster: string }>("/api/v1/vault/unlock", { method: "POST", body: { authMaster: m.auth } });
-  start(await open(m.wrapKey, browseKeyByMaster, AAD.browseByMaster), status);
+  // Offline, the saved wrapped key is opened here instead of the server
+  // checking the password, so wrong tries are counted in this browser.
+  const engine = offlineEngine();
+  const offline = engine !== null && !engine.status.online;
+  let browse: Uint8Array;
+  try {
+    browse = await open(m.wrapKey, browseKeyByMaster, AAD.browseByMaster);
+  } catch (error) {
+    if (offline) await engine.setFailedUnlocks((await engine.failedUnlocks()) + 1);
+    throw error;
+  }
+  await engine?.setFailedUnlocks(0);
+  start(browse, status);
 }
 
 /** Unlocks with a device secret (passkey PRF output or a mobile device key). */

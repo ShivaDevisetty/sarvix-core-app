@@ -1,0 +1,3 @@
+Sarvix Core keeps your life admin in one private place: notes, to-dos, a calendar that syncs with your phone and Google Calendar, files in your own Google Drive or OneDrive, an encrypted Vault for passwords and secrets, My IDs for documents, Fitness, Travel and My Journey.
+
+Works offline: changes made without a connection are kept on your device, encrypted, and sync when you're back online.

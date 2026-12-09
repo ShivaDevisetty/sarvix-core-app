@@ -11,7 +11,7 @@ export default function Welcome() {
         </p>
       </div>
       <div className="flex flex-wrap gap-3">
-        <Link href="/auth/sign-up" className="inline-flex min-h-11 items-center rounded-lg bg-primary px-5 font-medium text-on-primary">
+        <Link href="/auth/plans" className="inline-flex min-h-11 items-center rounded-lg bg-primary px-5 font-medium text-on-primary">
           Create an account
         </Link>
         <Link href="/auth/sign-in" className="inline-flex min-h-11 items-center rounded-lg border border-border px-5 font-medium">

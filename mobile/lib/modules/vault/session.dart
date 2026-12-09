@@ -218,7 +218,21 @@ class VaultSession extends Notifier<VaultState> {
     final s = await _api.status();
     final m = await passwordKeys(master, s.saltMaster!, _kdf(s.kdf));
     final wrapped = await _api.unlock(m.auth);
-    _start(await open(m.wrapKey, wrapped, Aad.browseByMaster), s);
+    // Offline, the saved wrapped key is opened here instead of the server
+    // checking the password, so wrong tries are counted on the device.
+    final engine = _api.client.offline;
+    final offline = engine != null && !engine.status.value.online;
+    final Uint8List browse;
+    try {
+      browse = await open(m.wrapKey, wrapped, Aad.browseByMaster);
+    } on VaultCryptoException {
+      if (offline) {
+        await engine.setFailedUnlocks(await engine.failedUnlocks() + 1);
+      }
+      rethrow;
+    }
+    if (engine != null) await engine.setFailedUnlocks(0);
+    _start(browse, s);
   }
 
   Future<void> recover(String recoveryText, String master, String view) async {

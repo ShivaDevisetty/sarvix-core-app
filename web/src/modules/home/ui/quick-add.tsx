@@ -1,13 +1,11 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button, Input } from "@/components/ui";
 import { api, messageOf } from "@/lib/api-client";
 
 /** Adds a task straight into My Day from the Home screen. */
-export function QuickAddTask() {
-  const router = useRouter();
+export function QuickAddTask({ onAdded }: { onAdded: () => void }) {
   const [title, setTitle] = useState("");
   const [error, setError] = useState<string>();
   return (
@@ -19,7 +17,7 @@ export function QuickAddTask() {
         try {
           await api("/api/v1/tasks", { method: "POST", body: { title: title.trim(), inMyDay: true } });
           setTitle("");
-          router.refresh();
+          onAdded();
         } catch (err) {
           setError(messageOf(err));
         }

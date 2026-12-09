@@ -9,7 +9,7 @@ export type TestAccount = {
   userId: string;
   token: string;
   /** Request with this account's bearer token. */
-  req: (path: string, init?: { method?: string; body?: unknown }) => Request;
+  req: (path: string, init?: { method?: string; body?: unknown; headers?: Record<string, string> }) => Request;
 };
 
 const randomIp = () => `10.${200 + Math.floor(Math.random() * 50)}.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}`;
@@ -40,7 +40,7 @@ export async function createTestAccount(prefix = "test"): Promise<TestAccount> {
     req: (path, init = {}) =>
       new Request(`${BASE}${path}`, {
         method: init.method ?? "GET",
-        headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
+        headers: { "content-type": "application/json", authorization: `Bearer ${token}`, ...init.headers },
         body: init.body === undefined ? undefined : JSON.stringify(init.body),
       }),
   };

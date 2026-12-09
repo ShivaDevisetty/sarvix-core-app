@@ -4,6 +4,7 @@ import type { PrismaClient } from "@/generated/prisma/client";
 import { dateToDb, dbToDate, todayIn } from "@/lib/time";
 import { loadSettings } from "@/modules/settings/server/settings";
 import { HttpError, notFound, parseWith } from "@/server/api";
+import { checkVersion, clientId, withoutId } from "@/server/sync";
 
 /**
  * Generic per-account record store for the Phase 6 modules (docs/adr/0015).
@@ -89,12 +90,13 @@ export async function getRecord<S extends z.ZodObject>(db: Db, c: Collection<S>,
 }
 
 export async function createRecord<S extends z.ZodObject>(db: Db, c: Collection<S>, userId: string, body: unknown, extraColumns: Record<string, unknown> = {}) {
-  let input = parseWith(c.input, body) as z.infer<S>;
+  let input = parseWith(c.input, withoutId(body)) as z.infer<S>;
   if (c.prepare) input = c.prepare(input);
   await c.check?.(db, userId, input, null);
   const max = c.limit ?? 20_000;
   if ((await delegate(db, c.model).count({ where: { userId } })) >= max) throw new HttpError(409, "limit_reached", `You have reached the limit of ${max} ${c.name.toLowerCase()} records`);
-  const row = await delegate(db, c.model).create({ data: { userId, data: input, ...c.columns?.(input), ...extraColumns } });
+  const id = clientId(body);
+  const row = await delegate(db, c.model).create({ data: { ...(id ? { id } : {}), userId, data: input, ...c.columns?.(input), ...extraColumns } });
   const record = toRecord(c, row);
   await c.afterWrite?.(db, userId, record);
   return record;
@@ -103,6 +105,7 @@ export async function createRecord<S extends z.ZodObject>(db: Db, c: Collection<
 /** Merges a partial body into the stored one and validates the result as a whole. */
 export async function updateRecord<S extends z.ZodObject>(db: Db, c: Collection<S>, userId: string, id: string, body: unknown, extraColumns: Record<string, unknown> = {}) {
   const current = await ownRow(db, c as unknown as Collection, userId, id);
+  checkVersion(current);
   const raw = (body ?? {}) as Record<string, unknown>;
   // Only the fields sent change; partial() would otherwise fill the rest with their defaults.
   const patch = Object.fromEntries(Object.entries(parseWith(c.input.partial(), raw) as object).filter(([k]) => k in raw));
@@ -116,7 +119,7 @@ export async function updateRecord<S extends z.ZodObject>(db: Db, c: Collection<
 }
 
 export async function deleteRecord(db: Db, c: Collection, userId: string, id: string) {
-  await ownRow(db, c, userId, id);
+  checkVersion(await ownRow(db, c, userId, id));
   await delegate(db, c.model).delete({ where: { id } });
   await c.afterDelete?.(db, userId, id);
 }

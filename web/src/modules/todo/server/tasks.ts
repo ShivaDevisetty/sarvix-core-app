@@ -6,6 +6,7 @@ import { addDays, dateToDb, dbToDate, daysBetween, utcToZoned, zonedToUtc } from
 import { syncReminders } from "@/modules/notifications/server/reminders";
 import { loadSettings } from "@/modules/settings/server/settings";
 import { HttpError, notFound } from "@/server/api";
+import { checkVersion } from "@/server/sync";
 
 type Row = NonNullable<Awaited<ReturnType<PrismaClient["task"]["findUnique"]>>>;
 type View = (typeof TASK_VIEWS)[number];
@@ -138,7 +139,7 @@ function checkDates(row: { startDate: Date | null; dueDate: Date | null; recurre
   if (row.recurrence && !row.dueDate) throw new HttpError(400, "recurrence_needs_due_date", "Set a due date for a repeating task");
 }
 
-export async function createTask(db: PrismaClient, userId: string, input: TaskInput) {
+export async function createTask(db: PrismaClient, userId: string, input: TaskInput, id?: string) {
   if (!input.title) throw new HttpError(400, "validation_failed", "title: Required");
   const clock = await clockFor(db, userId);
   if (input.parentId) {
@@ -148,7 +149,7 @@ export async function createTask(db: PrismaClient, userId: string, input: TaskIn
   const data = toData(input, clock) as Prisma.TaskUncheckedCreateInput;
   const position = input.parentId ? await db.task.count({ where: { parentId: input.parentId } }) : 0;
   checkDates({ startDate: (data.startDate as Date) ?? null, dueDate: (data.dueDate as Date) ?? null, recurrence: input.recurrence });
-  const row = await db.task.create({ data: { ...data, title: input.title, userId, parentId: input.parentId ?? null, position }, include: { subtasks: true } });
+  const row = await db.task.create({ data: { ...data, ...(id ? { id } : {}), title: input.title, userId, parentId: input.parentId ?? null, position }, include: { subtasks: true } });
   if (row.remindAt) await syncReminders(db, "task", row.id);
   return toTask(row, clock);
 }
@@ -193,6 +194,7 @@ async function rollForward(db: PrismaClient, row: Row & { subtasks: Row[] }, tim
 
 export async function updateTask(db: PrismaClient, userId: string, id: string, input: TaskInput) {
   const current = await getTaskRow(db, userId, id);
+  checkVersion(current);
   if (current.deletedAt) throw new HttpError(409, "deleted", "Restore the task before editing it");
   if (input.parentId !== undefined) throw new HttpError(400, "validation_failed", "parentId: Can only be set when creating");
   const clock = await clockFor(db, userId);
@@ -217,6 +219,7 @@ export async function updateTask(db: PrismaClient, userId: string, id: string, i
 /** Moves a task (and its subtasks) to Recently Deleted, or removes it for good. */
 export async function deleteTask(db: PrismaClient, userId: string, id: string) {
   const current = await getTaskRow(db, userId, id);
+  checkVersion(current);
   if (current.deletedAt) await db.task.delete({ where: { id } });
   else await db.task.update({ where: { id }, data: { deletedAt: new Date() } });
   await syncReminders(db, "task", id);

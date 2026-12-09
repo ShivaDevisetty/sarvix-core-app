@@ -19,14 +19,18 @@ datasource db {
 // ---------------------------------------------------------------------------
 
 model User {
-  id               String   @id @default(cuid())
+  id               String    @id @default(cuid())
   name             String
-  email            String   @unique
-  emailVerified    Boolean  @default(false)
+  email            String    @unique
+  emailVerified    Boolean   @default(false)
   image            String?
-  twoFactorEnabled Boolean? @default(false)
-  createdAt        DateTime @default(now()) @db.Timestamptz(3)
-  updatedAt        DateTime @updatedAt @db.Timestamptz(3)
+  twoFactorEnabled Boolean?  @default(false)
+  // user | admin (docs/adr/0017). ADMIN_EMAILS also makes an account admin.
+  role             String    @default("user")
+  // Set by an admin to stop sign-in; existing sessions are revoked.
+  disabledAt       DateTime? @db.Timestamptz(3)
+  createdAt        DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime  @updatedAt @db.Timestamptz(3)
 
   sessions   Session[]
   accounts   Account[]
@@ -76,6 +80,13 @@ model User {
   lifeChapters  LifeChapter[]
   skills        Skill[]
   annualReviews AnnualReview[]
+
+  appliedOps         AppliedOp[]
+  syncCounters       SyncCounter[]
+  calendarConnection CalendarConnection?
+  membership         UserMembership?
+  membershipEvents   MembershipEvent[]
+  externalEventLinks ExternalEventLink[]
 
   @@map("users")
 }
@@ -248,16 +259,19 @@ model Task {
 }
 
 model Calendar {
-  id        String   @id @default(cuid())
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  name      String
-  color     String   @default("blue")
-  isDefault Boolean  @default(false)
-  visible   Boolean  @default(true)
-  events    Event[]
-  createdAt DateTime @default(now()) @db.Timestamptz(3)
-  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  id               String   @id @default(cuid())
+  userId           String
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name             String
+  color            String   @default("blue")
+  isDefault        Boolean  @default(false)
+  visible          Boolean  @default(true)
+  // Set for a calendar imported from an outside calendar (docs/adr/0018).
+  externalProvider String?
+  externalId       String?
+  events           Event[]
+  createdAt        DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime @updatedAt @db.Timestamptz(3)
 
   @@index([userId])
   @@map("calendars")
@@ -928,4 +942,172 @@ model AnnualReview {
 
   @@unique([userId, year])
   @@map("annual_reviews")
+}
+
+// --- Offline sync (docs/adr/0006) ---------------------------------------------
+
+/// A write a client replayed with an Idempotency-Key. A repeat of the same key
+/// returns the stored response instead of applying the write again.
+/// status 0 means the first request is still running. Pruned after 30 days.
+model AppliedOp {
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  opId      String
+  status    Int
+  body      String?
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@id([userId, opId])
+  @@index([createdAt])
+  @@map("applied_ops")
+}
+
+/// Change counter per account and module; clients refresh a module's saved
+/// data when its counter moves (GET /api/v1/sync).
+model SyncCounter {
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  module    String
+  value     Int      @default(0)
+  updatedAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@id([userId, module])
+  @@map("sync_counters")
+}
+
+// Google Calendar, two-way (docs/adr/0018). Tokens are encrypted with
+// STORAGE_TOKEN_KEY like storage tokens.
+model CalendarConnection {
+  userId           String    @id
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider         String    @default("google")
+  accountId        String
+  accountEmail     String
+  refreshToken     String // encrypted
+  accessToken      String? // encrypted
+  accessExpiresAt  DateTime? @db.Timestamptz(3)
+  status           String    @default("connected") // connected | reconnect
+  // The "Sarvix" calendar created in Google that Sarvix events are copied to.
+  exportCalendarId String?
+  exportEnabled    Boolean   @default(true)
+  // Modules whose managed events are copied, always with generic titles.
+  exportModules    String[]  @default([])
+  // Google calendars brought into Sarvix: [{ id, name, syncToken }].
+  imports          Json      @default("[]")
+  syncedAt         DateTime? @db.Timestamptz(3)
+  lastError        String?
+  createdAt        DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime  @updatedAt @db.Timestamptz(3)
+
+  @@map("calendar_connections")
+}
+
+// Which outside event a Sarvix event is paired with, so sync never duplicates.
+model ExternalEventLink {
+  id                 String   @id @default(cuid())
+  userId             String
+  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider           String
+  eventId            String
+  externalCalendarId String
+  externalId         String
+  etag               String?
+  // The Sarvix version last sent or received, to tell which side changed.
+  syncedVersion      DateTime @db.Timestamptz(3)
+  createdAt          DateTime @default(now()) @db.Timestamptz(3)
+
+  @@unique([provider, eventId])
+  @@unique([userId, provider, externalCalendarId, externalId])
+  @@map("external_event_links")
+}
+
+// --- Membership and admin (docs/adr/0017) ------------------------------------
+
+// A plan and what it includes. `entitlements` is { features: { key: bool },
+// limits: { key: number } }, validated by Zod; unknown keys are refused.
+model Plan {
+  key          String   @id // free | premium | ...
+  name         String
+  description  String   @default("")
+  public       Boolean  @default(true)
+  sortOrder    Int      @default(0)
+  // Display only until billing exists: [{ region, currency, interval, amountMinor }]
+  prices       Json     @default("[]")
+  entitlements Json     @default("{}")
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @db.Timestamptz(3)
+
+  @@map("plans")
+}
+
+model UserMembership {
+  userId    String    @id
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  planKey   String
+  source    String // free | trial | complimentary | paid
+  startsAt  DateTime  @default(now()) @db.Timestamptz(3)
+  endsAt    DateTime? @db.Timestamptz(3)
+  grantedBy String? // admin user id
+  note      String?
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+
+  @@map("user_memberships")
+}
+
+model MembershipEvent {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind      String // chosen | granted | revoked | expired
+  planKey   String
+  source    String
+  endsAt    DateTime? @db.Timestamptz(3)
+  actorId   String?
+  note      String?
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+
+  @@index([userId, createdAt])
+  @@map("membership_events")
+}
+
+// One row, key "main".
+model AppConfig {
+  key             String   @id @default("main")
+  // open | invite | closed; null follows REGISTRATION_MODE.
+  registration    String?
+  // Can only be true while BILLING_ENABLED=1 on the server.
+  checkoutEnabled Boolean  @default(false)
+  announcement    String?
+  updatedAt       DateTime @updatedAt @db.Timestamptz(3)
+
+  @@map("app_config")
+}
+
+// Display only (no prices are charged).
+model Promotion {
+  id        String    @id @default(cuid())
+  title     String
+  body      String    @default("")
+  startsAt  DateTime? @db.Timestamptz(3)
+  endsAt    DateTime? @db.Timestamptz(3)
+  active    Boolean   @default(true)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+
+  @@map("promotions")
+}
+
+// Every admin action. Kept when the admin's account is deleted.
+model AdminAuditLog {
+  id           String   @id @default(cuid())
+  adminId      String
+  adminEmail   String
+  action       String
+  targetUserId String?
+  details      Json     @default("{}")
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([createdAt])
+  @@map("admin_audit_logs")
 }

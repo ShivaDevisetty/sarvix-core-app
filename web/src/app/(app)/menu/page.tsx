@@ -45,6 +45,9 @@ export default function MenuPage() {
         <Link href="/settings" className="p-4 hover:bg-surface-raised">
           Settings
         </Link>
+        <Link href="/settings/sync" className="p-4 hover:bg-surface-raised">
+          Sync and offline
+        </Link>
         <Link href="/settings/security" className="p-4 hover:bg-surface-raised">
           Security and sessions
         </Link>

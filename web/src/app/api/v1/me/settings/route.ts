@@ -3,6 +3,7 @@ import { requireApiUser } from "@/modules/auth/server/session";
 import { SettingsError, updateSettings } from "@/modules/settings/server/settings";
 import { apiError, json, readJson, validationError } from "@/server/api";
 import { requireDb } from "@/server/db";
+import { bumpSync } from "@/server/sync";
 
 export async function PATCH(request: Request) {
   const user = await requireApiUser(request);
@@ -12,7 +13,10 @@ export async function PATCH(request: Request) {
   if (!parsed.success) return validationError(parsed.error);
 
   try {
-    return json(await updateSettings(requireDb(), user.id, parsed.data));
+    const db = requireDb();
+    const settings = await updateSettings(db, user.id, parsed.data);
+    await bumpSync(db, user.id, ["settings"]);
+    return json(settings);
   } catch (error) {
     if (error instanceof SettingsError) return apiError(400, error.code, error.message);
     throw error;

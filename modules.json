@@ -32,7 +32,18 @@
       "web/src/modules/life/**",
       "mobile/test/modules/life/**",
       "web/src/server/records.ts",
-      "web/src/server/record-routes.ts"
+      "web/src/server/record-routes.ts",
+      "mobile/lib/offline/**",
+      "mobile/test/offline/**",
+      "mobile/test/app/**",
+      "web/src/server/sync.ts",
+      "web/src/server/sync.test.ts",
+      "web/src/app/api/v1/sync/**",
+      "web/src/app/manifest.ts",
+      "web/scripts/seed-test.ts",
+      "web/scripts/rotate-storage-key.ts",
+      "web/playwright.config.ts",
+      "web/e2e/**"
     ]
   },
   "docsOnly": {
@@ -45,7 +56,10 @@
       ".editorconfig",
       ".gitattributes",
       ".gitignore",
-      "web/.gitignore"
+      "web/.gitignore",
+      "store/**",
+      "mobile/android/fastlane/**",
+      "mobile/ios/fastlane/**"
     ]
   },
   "modules": [
@@ -166,7 +180,10 @@
         "web/src/modules/membership/**",
         "web/src/app/**/membership/**",
         "mobile/lib/modules/membership/**",
-        "mobile/test/modules/membership/**"
+        "mobile/test/modules/membership/**",
+        "web/src/app/auth/plans/**",
+        "web/src/app/api/v1/plans/**",
+        "web/src/contract/membership.ts"
       ],
       "dependsOn": [
         "auth",

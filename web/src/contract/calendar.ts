@@ -99,3 +99,40 @@ export const OccurrenceList = z
   .openapi("OccurrenceList");
 
 export const CalendarList = z.object({ calendars: z.array(CalendarSchema) }).openapi("CalendarList");
+
+// --- Google Calendar sync (docs/adr/0018) -----------------------------------
+
+export const GoogleCalendarStatus = z
+  .object({
+    available: z.boolean().describe("False until the server has Google credentials and a token key"),
+    connection: z
+      .object({
+        accountEmail: z.string(),
+        status: z.enum(["connected", "reconnect"]),
+        syncedAt: z.iso.datetime().nullable(),
+        lastError: z.string().nullable(),
+        exportEnabled: z.boolean().describe("Sarvix events are copied to a \"Sarvix\" calendar in Google"),
+        exportModules: z.array(z.enum(MANAGED_MODULES)).describe("Modules whose events are also copied, with generic titles"),
+        calendars: z.array(z.object({ id: z.string(), name: z.string(), imported: z.boolean() })),
+      })
+      .nullable(),
+  })
+  .openapi("GoogleCalendarStatus");
+
+export type GoogleCalendarStatus = z.infer<typeof GoogleCalendarStatus>;
+
+export const UpdateGoogleCalendar = z
+  .object({
+    importCalendarIds: z.array(z.string().min(1).max(300)).max(50),
+    exportEnabled: z.boolean(),
+    exportModules: z.array(z.enum(MANAGED_MODULES)),
+  })
+  .partial()
+  .strict()
+  .openapi("UpdateGoogleCalendar");
+
+export const GoogleSyncResult = z
+  .object({ imported: z.int(), exported: z.int(), removed: z.int() })
+  .openapi("GoogleSyncResult");
+
+export type GoogleSyncResult = z.infer<typeof GoogleSyncResult>;

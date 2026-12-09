@@ -3,6 +3,7 @@ import type { PrismaClient } from "@/generated/prisma/client";
 import type { Note, NoteInput } from "@/contract/notes";
 import { syncReminders } from "@/modules/notifications/server/reminders";
 import { HttpError, notFound } from "@/server/api";
+import { checkVersion } from "@/server/sync";
 
 type Row = NonNullable<Awaited<ReturnType<PrismaClient["note"]["findUnique"]>>>;
 
@@ -60,14 +61,15 @@ export async function getNote(db: PrismaClient, userId: string, id: string) {
   return row;
 }
 
-export async function createNote(db: PrismaClient, userId: string, input: NoteInput) {
-  const row = await db.note.create({ data: { userId, ...toData(input) } });
+export async function createNote(db: PrismaClient, userId: string, input: NoteInput, id?: string) {
+  const row = await db.note.create({ data: { ...(id ? { id } : {}), userId, ...toData(input) } });
   if (row.remindAt) await syncReminders(db, "note", row.id);
   return toNote(row);
 }
 
 export async function updateNote(db: PrismaClient, userId: string, id: string, input: NoteInput) {
   const current = await getNote(db, userId, id);
+  checkVersion(current);
   if (current.deletedAt) throw new HttpError(409, "deleted", "Restore the note before editing it");
   const row = await db.note.update({ where: { id }, data: toData(input) });
   if (input.remindAt !== undefined) await syncReminders(db, "note", id);
@@ -77,6 +79,7 @@ export async function updateNote(db: PrismaClient, userId: string, id: string, i
 /** Moves a note to Recently Deleted, or removes it for good if it is already there. */
 export async function deleteNote(db: PrismaClient, userId: string, id: string) {
   const current = await getNote(db, userId, id);
+  checkVersion(current);
   if (current.deletedAt) {
     await db.note.delete({ where: { id } });
   } else {

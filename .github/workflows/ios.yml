@@ -1,0 +1,51 @@
+# iOS build (docs/adr/0019): manual, on macOS. Always does an unsigned build;
+# with signing secrets it builds an IPA and fastlane uploads to TestFlight.
+# The widget extension target needs the one-time Xcode setup in
+# mobile/ios/SarvixWidget/README.md.
+name: iOS
+
+on:
+  workflow_dispatch:
+    inputs:
+      upload:
+        description: Upload to TestFlight (needs Apple secrets)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-15
+    defaults:
+      run:
+        working-directory: mobile
+    env:
+      ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+      ASC_KEY: ${{ secrets.APP_STORE_CONNECT_KEY_P8 }}
+      MATCH_GIT_URL: ${{ secrets.MATCH_GIT_URL }}
+      MATCH_PASSWORD: ${{ secrets.MATCH_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.2
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Unsigned build
+        run: flutter build ios --release --no-codesign
+      - name: Signed build and TestFlight
+        if: inputs.upload
+        run: |
+          if [ -z "$ASC_KEY_ID" ] || [ -z "$ASC_ISSUER_ID" ] || [ -z "$ASC_KEY" ] || [ -z "$MATCH_GIT_URL" ] || [ -z "$MATCH_PASSWORD" ]; then
+            echo "::notice title=Apple not configured yet::App Store Connect or signing secrets are missing; only the unsigned build ran."
+            exit 0
+          fi
+          cd ios && fastlane beta

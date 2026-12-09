@@ -45,3 +45,13 @@ dart format lib test
 
 `lib/theme/tokens.g.dart` is generated from `design/tokens.json` by
 `pnpm tokens` at the repository root. Do not edit it by hand.
+
+## Widgets, shortcuts and calendar sync
+
+- `sarvix://` links, app shortcuts, the Android widget and Quick Settings tile
+  work as built. On iOS, the widget extension and App Group need one-time Xcode
+  setup: see [ios/SarvixWidget/README.md](ios/SarvixWidget/README.md).
+- Phone calendar sync asks for calendar access the first time it is turned on
+  (Calendar screen › sync button).
+- Release signing reads `android/key.properties` when it exists (written by the
+  Android workflow; never committed). See [ADR 0019](../docs/adr/0019-release-pipeline-and-backups.md).

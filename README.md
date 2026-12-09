@@ -52,6 +52,9 @@ The web tests use the local database: run `docker compose up -d db` and
 | `pnpm --filter web cf:build` | Cloudflare Workers build (Linux, WSL or CI only) |
 | `pnpm --filter web cron:dev` | Run the reminder engine every minute against the dev server |
 | `pnpm --filter web push:keys` | Generate VAPID keys for web push |
+| `pnpm --filter web seed:test` | Fictional sample accounts for TEST and Playwright (needs `SEED_PASSWORD`; local or CI database only) |
+| `pnpm --filter web e2e` | Playwright against `next start` (or `E2E_BASE_URL`); needs the same `SEED_PASSWORD` |
+| `pnpm --filter web storage:rotate` | Re-seal stored provider tokens after changing `STORAGE_TOKEN_KEY` (`--check` only reads) |
 
 Reminders only fire while something calls the reminder engine: in production a
 Cloudflare Cron Trigger does it every minute; locally run `cron:dev` next to
@@ -86,6 +89,63 @@ map and the My Journey realm are built from files in `contract/`; run
 currencies until Cashflow arrives; see
 [ADR 0016](docs/adr/0016-travel-map-and-budgets.md).
 
+Offline use, calendar sync and phone entry points are described in
+[ADR 0006](docs/adr/0006-offline-and-sync.md) and
+[ADR 0018](docs/adr/0018-calendar-sync-and-entry-points.md). Google Calendar
+sync uses the same `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` as My Files;
+add the scopes `calendar.calendarlist.readonly`, `calendar.events` and
+`calendar.app.created` to the OAuth consent screen and the redirect URI
+`<site>/api/v1/calendars/google/callback`. Apple and other phone calendars sync
+on the phone and need no server setup.
+
+Membership and the admin console are described in
+[ADR 0017](docs/adr/0017-membership-and-admin.md):
+
+| Variable | Does |
+|---|---|
+| `ADMIN_EMAILS` | Comma-separated addresses that become admins on their first visit to `/admin` (they still need two-step verification) |
+| `BILLING_ENABLED` | Must be `1` before an admin can turn checkout on. Leave unset: there is no payment provider yet |
+
 ## Deployment
 
-Nothing deploys automatically. Production releases will go through a manually approved workflow (Phase 7, [ADR 0002](docs/adr/0002-hosting-and-environments.md)).
+Nothing deploys automatically. Releases go through manual workflows in
+`.github/workflows` ([ADR 0019](docs/adr/0019-release-pipeline-and-backups.md)):
+TEST, then PROD with owner approval. Until the accounts exist, each workflow
+ends with a "not configured yet" notice; run **Secrets check** to see what is
+missing.
+
+### Production environment
+
+In GitHub › Settings › Environments, create `production` and add yourself as
+a required reviewer. PROD and Rotate storage key wait for that approval.
+
+### Release secrets
+
+Repository secrets (Settings › Secrets and variables › Actions):
+
+| Secret | Used by |
+|---|---|
+| `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | PROD (Workers deploy), R2 endpoint |
+| `PROD_DATABASE_URL` | PROD (migrations), Backup, Rotate storage key |
+| `SMOKE_EMAIL`, `SMOKE_PASSWORD` | PROD smoke tests: a dedicated account with no real data |
+| `BACKUP_AGE_RECIPIENT` | Backup and PROD restore point: the `age` public key |
+| `BACKUP_AGE_KEY` | Restore test: the matching `age` private key. Keep an offline copy too |
+| `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` | Backup, restore test, PROD restore point |
+| `STORAGE_TOKEN_KEY`, `STORAGE_TOKEN_KEY_OLD` | Rotate storage key |
+| `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` | Android signing |
+| `PLAY_SERVICE_ACCOUNT_JSON` | Play internal track upload |
+| `APP_STORE_CONNECT_KEY_ID`, `APP_STORE_CONNECT_ISSUER_ID`, `APP_STORE_CONNECT_KEY_P8`, `MATCH_GIT_URL`, `MATCH_PASSWORD` | iOS signing and TestFlight |
+
+Repository variable: `PROD_URL` (PROD smoke tests and Monitor).
+
+Worker secrets (`wrangler secret put`) are listed in `web/wrangler.jsonc`;
+Phase 7 adds `ADMIN_EMAILS` and, during a key rotation,
+`STORAGE_TOKEN_KEY_OLD`.
+
+### Backups
+
+Create an `age` key pair (`age-keygen`), store the public key as
+`BACKUP_AGE_RECIPIENT` and the private key as `BACKUP_AGE_KEY`, and keep a copy
+of the private key offline: without it no backup can be restored. Backup runs
+daily; Restore test runs weekly and opens an issue if it fails or hasn't
+passed for 35 days.

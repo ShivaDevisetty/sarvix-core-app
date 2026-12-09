@@ -27,13 +27,14 @@ import {
   UpdateFileRequest,
   UpdateFolderRequest,
 } from "./files";
-import { CalendarInput, CalendarList, CalendarSchema, Event, EventInput, OccurrenceList } from "./calendar";
+import { CalendarInput, CalendarList, CalendarSchema, Event, EventInput, GoogleCalendarStatus, GoogleSyncResult, OccurrenceList, UpdateGoogleCalendar } from "./calendar";
 import { LocalDate } from "./common";
 import { HomeResponse } from "./home";
 import { Note, NoteInput, NoteList, NoteView } from "./notes";
 import { AppNotification, NotificationList, PushConfig, PushSubscriptionInput, SnoozeRequest } from "./notifications";
 import { RegionsResponse } from "./regions";
 import { SearchResponse } from "./search";
+import { SyncState } from "./sync";
 import { BulkTaskRequest, Task, TaskInput, TaskList, TaskView } from "./todo";
 import {
   BulkCreateVaultItems,
@@ -75,6 +76,7 @@ import {
   ViewKeyResponse,
 } from "./vault";
 import * as F from "./fitness";
+import * as M from "./membership";
 import * as J from "./journey";
 import * as T from "./travel";
 import { z } from "./zod";
@@ -227,6 +229,15 @@ op({ method: "post", path: "/api/v1/calendars", operationId: "createCalendar", s
 op({ method: "patch", path: "/api/v1/calendars/{id}", operationId: "updateCalendar", summary: "Rename, recolour, show or hide a calendar", tag: "calendar",
   request: { params: idParam, ...body(CalendarInput) }, responses: { 200: ok("Calendar", CalendarSchema) } });
 op({ method: "delete", path: "/api/v1/calendars/{id}", operationId: "deleteCalendar", summary: "Delete a calendar and its events", tag: "calendar", request: { params: idParam }, responses: noContent });
+// Google Calendar two-way sync (docs/adr/0018).
+op({ method: "get", path: "/api/v1/calendars/google", operationId: "getGoogleCalendar", summary: "Google Calendar connection and its calendars", tag: "calendar", responses: { 200: ok("Status", GoogleCalendarStatus) } });
+op({ method: "post", path: "/api/v1/calendars/google/connect", operationId: "connectGoogleCalendar", summary: "Start connecting Google Calendar; returns where to send the person", tag: "calendar",
+  responses: { 200: ok("Sign-in URL", z.object({ url: z.string() })) } });
+op({ method: "patch", path: "/api/v1/calendars/google", operationId: "updateGoogleCalendar", summary: "Choose calendars to import and what is copied to Google", tag: "calendar",
+  request: body(UpdateGoogleCalendar), responses: { 200: ok("Status", GoogleCalendarStatus) } });
+op({ method: "post", path: "/api/v1/calendars/google/sync", operationId: "syncGoogleCalendar", summary: "Sync with Google Calendar now", tag: "calendar", responses: { 200: ok("Result", GoogleSyncResult) } });
+op({ method: "delete", path: "/api/v1/calendars/google", operationId: "disconnectGoogleCalendar", summary: "Disconnect Google Calendar; removeCopies also deletes the Sarvix calendar in Google", tag: "calendar",
+  request: { query: z.object({ removeCopies: z.enum(["1"]).optional() }) }, responses: noContent });
 op({ method: "get", path: "/api/v1/events", operationId: "listOccurrences", summary: "Event occurrences overlapping [from, to)", tag: "calendar",
   request: { query: z.object({ from: LocalDate, to: LocalDate, calendarId: z.array(z.string()).optional(), q: z.string().optional() }) },
   responses: { 200: ok("Occurrences", OccurrenceList) } });
@@ -260,6 +271,11 @@ op({ method: "delete", path: "/api/v1/push/subscriptions", operationId: "removeP
 op({ method: "get", path: "/api/v1/home", operationId: "getHome", summary: "Home dashboard for today", tag: "home", responses: { 200: ok("Dashboard", HomeResponse) } });
 op({ method: "get", path: "/api/v1/search", operationId: "search", summary: "Search notes, tasks and events", tag: "search",
   request: { query: z.object({ q: z.string() }) }, responses: { 200: ok("Results", SearchResponse) } });
+
+// Offline sync (docs/adr/0006). Writes accept an Idempotency-Key header (a replay
+// returns the first response) and If-Match with the record's updatedAt (a stale
+// base gets 409 conflict). Creates accept an optional client-generated id.
+op({ method: "get", path: "/api/v1/sync", operationId: "getSyncState", summary: "Change counters per module", tag: "sync", responses: { 200: ok("Counters", SyncState) } });
 
 // ---------------------------------------------------------------------------
 // Phase 3: storage connection and My Files (docs/adr/0013). Uploads go
@@ -425,3 +441,26 @@ op({ method: "post", path: "/api/v1/journey/goals/{id}/to-task", operationId: "g
 op({ method: "get", path: "/api/v1/journey/prefs", operationId: "getJourneyPrefs", summary: "Realm appearance", tag: "journey", responses: { 200: ok("Prefs", J.JourneyPrefs) } });
 op({ method: "patch", path: "/api/v1/journey/prefs", operationId: "updateJourneyPrefs", summary: "Change the Realm appearance", tag: "journey", request: body(J.JourneyPrefs.partial()), responses: { 200: ok("Prefs", J.JourneyPrefs) } });
 op({ method: "get", path: "/api/v1/journey/export", operationId: "exportJourney", summary: "Everything in My Journey as JSON", tag: "journey", responses: { 200: { description: "Download" } } });
+
+// Membership (docs/adr/0017)
+registry.registerPath({ method: "get", path: "/api/v1/plans", operationId: "listPlans", summary: "Public plans for the membership preview (no sign-in)", tags: ["membership"], responses: { 200: ok("Plans", M.PublicPlans) } });
+op({ method: "get", path: "/api/v1/me/membership", operationId: "getMembership", summary: "Your plan, features, limits and usage", tag: "membership", responses: { 200: ok("Membership", M.MembershipStatus) } });
+op({ method: "post", path: "/api/v1/me/membership", operationId: "choosePlan", summary: "Choose a plan (only Free until checkout exists)", tag: "membership", request: body(M.ChoosePlanRequest), responses: { 200: ok("Membership", M.MembershipStatus) } });
+
+// Admin console (docs/adr/0017): admins with two-step verification only; never module data.
+const keyParam = z.object({ key: z.string() });
+op({ method: "get", path: "/api/v1/admin/dashboard", operationId: "adminDashboard", summary: "Account and plan counts", tag: "admin", responses: { 200: ok("Dashboard", M.AdminDashboard) } });
+op({ method: "get", path: "/api/v1/admin/users", operationId: "adminListUsers", summary: "Accounts (email, dates, plan, status)", tag: "admin", request: { query: z.object({ q: z.string().optional(), cursor: z.string().optional() }) }, responses: { 200: ok("Accounts", M.AdminUserList) } });
+op({ method: "put", path: "/api/v1/admin/users/{id}/membership", operationId: "adminGrantMembership", summary: "Grant a trial or complimentary membership", tag: "admin", request: { params: idParam, ...body(M.GrantMembership) }, responses: { 200: ok("Done", z.object({ ok: z.boolean() })) } });
+op({ method: "delete", path: "/api/v1/admin/users/{id}/membership", operationId: "adminRevokeMembership", summary: "Return an account to Free", tag: "admin", request: { params: idParam }, responses: noContent });
+op({ method: "delete", path: "/api/v1/admin/users/{id}/sessions", operationId: "adminRevokeSessions", summary: "Sign an account out everywhere", tag: "admin", request: { params: idParam }, responses: { 200: ok("Revoked", z.object({ revoked: z.int() })) } });
+op({ method: "put", path: "/api/v1/admin/users/{id}/status", operationId: "adminSetDisabled", summary: "Turn sign-in off or on", tag: "admin", request: { params: idParam, ...body(M.SetDisabled) }, responses: { 200: ok("Done", z.object({ ok: z.boolean() })) } });
+op({ method: "get", path: "/api/v1/admin/plans", operationId: "adminListPlans", summary: "Plans and entitlements", tag: "admin", responses: { 200: ok("Plans", z.object({ plans: z.array(M.AdminPlan) })) } });
+op({ method: "patch", path: "/api/v1/admin/plans/{key}", operationId: "adminUpdatePlan", summary: "Edit a plan", tag: "admin", request: { params: keyParam, ...body(M.PlanInput) }, responses: { 200: ok("Plan", M.AdminPlan) } });
+op({ method: "get", path: "/api/v1/admin/config", operationId: "adminGetConfig", summary: "Registration, checkout and announcement", tag: "admin", responses: { 200: ok("Config", M.AppConfigSchema) } });
+op({ method: "patch", path: "/api/v1/admin/config", operationId: "adminUpdateConfig", summary: "Change registration, checkout or announcement", tag: "admin", request: body(M.AppConfigInput), responses: { 200: ok("Config", M.AppConfigSchema) } });
+op({ method: "get", path: "/api/v1/admin/promotions", operationId: "adminListPromotions", summary: "Promotions (display only)", tag: "admin", responses: { 200: ok("Promotions", z.object({ promotions: z.array(M.PromotionSchema) })) } });
+op({ method: "post", path: "/api/v1/admin/promotions", operationId: "adminCreatePromotion", summary: "Add a promotion", tag: "admin", request: body(M.PromotionInput), responses: { 200: ok("Promotion", M.PromotionSchema) } });
+op({ method: "patch", path: "/api/v1/admin/promotions/{id}", operationId: "adminUpdatePromotion", summary: "Change a promotion", tag: "admin", request: { params: idParam, ...body(M.PromotionInput) }, responses: { 200: ok("Promotion", M.PromotionSchema) } });
+op({ method: "delete", path: "/api/v1/admin/promotions/{id}", operationId: "adminDeletePromotion", summary: "Remove a promotion", tag: "admin", request: { params: idParam }, responses: noContent });
+op({ method: "get", path: "/api/v1/admin/audit", operationId: "adminAuditLog", summary: "Every admin action, newest first", tag: "admin", request: { query: z.object({ cursor: z.string().optional() }) }, responses: { 200: ok("Audit log", z.object({ entries: z.array(M.AuditEntry), nextCursor: z.string().nullable() })) } });

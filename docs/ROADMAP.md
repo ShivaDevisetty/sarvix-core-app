@@ -278,6 +278,19 @@ The three tracks do not depend on each other and can run in parallel.
   - staged promotion and smoke tests
 - **Builds and operations:** Android and iOS builds, store submission, scheduled backups and restore tests.
 
+**Status (first delivery, [ADR 0006](adr/0006-offline-and-sync.md), [0017](adr/0017-membership-and-admin.md), [0018](adr/0018-calendar-sync-and-entry-points.md) and [0019](adr/0019-release-pipeline-and-backups.md)):**
+- **Done:**
+  - Offline reading and editing on web and phone: encrypted local store, outbox with idempotent replay, conflict choices, per-module change counters, pre-warming, Vault offline unlock, the Sync and offline screen, and a service worker for pages on the web.
+  - Google Calendar two-way sync on the server; Apple and other phone calendars on the phone.
+  - Links, app shortcuts, home-screen widgets, the Android Quick Settings tile and iOS App Intents.
+  - Plans and entitlements (failing closed), the plan preview, Settings › Membership on web and phone, and the `/admin` console.
+  - TEST, PROD, Android, iOS, backup, restore test, monitor, security audit, secrets check and key rotation workflows; seed data, Playwright and fastlane metadata.
+- **Waiting on accounts:** real deploys, R2 backups, Play and TestFlight uploads (Cloudflare, Neon, R2, Play Console, Apple Developer).
+- **Waiting on a decision:** pricing and a billing provider; checkout stays off.
+- **Needs a Mac:** the iOS widget extension target and an iOS build check.
+- **Waiting on Phase 4:** Cashflow's offline rules arrive with Cashflow.
+- **Playwright baselines:** commit the screenshots from the first TEST run (they must come from the Linux runner).
+
 ## Why this order
 
 - **Calendar first:** it is the single reminder layer for To-Do, Cashflow, My IDs, Vault, Fitness, Travel and My Journey, so it comes before all of them.

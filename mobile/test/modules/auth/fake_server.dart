@@ -9,6 +9,10 @@ import '../vault/fake_vault.dart';
 /// In-memory stand-in for the Sarvix API, matching the server's responses
 /// closely enough to drive the app's flows in widget tests.
 class FakeServer {
+  String membershipPlan = 'free';
+  String membershipSource = 'free';
+  String? membershipEndsAt;
+
   FakeServer({this.twoFactor = false, this.onboarded = false});
 
   final bool twoFactor;
@@ -18,6 +22,30 @@ class FakeServer {
   static const password = 'correct horse battery';
   static const totp = '123456';
   static const challengeCookie = 'better-auth.two_factor=challenge-xyz';
+
+  /// Every /api call fails as if the network were down.
+  bool offline = false;
+
+  /// The next write is applied but its answer is lost on the way back.
+  bool dropNextAnswer = false;
+
+  /// Change counters per module, as GET /api/v1/sync returns them.
+  final counters = <String, int>{};
+  final _applied = <String, http.Response>{};
+  int _clock = 0;
+  String stamp() => DateTime.utc(
+    2026,
+    12,
+    9,
+    10,
+  ).add(Duration(seconds: ++_clock)).toIso8601String();
+
+  /// Changes a note or task as another device would.
+  void editElsewhere(Map<String, Object?> record, Map<String, Object?> change) {
+    record
+      ..addAll(change)
+      ..['updatedAt'] = stamp();
+  }
 
   final vault = FakeVault();
   final life = FakeLife();
@@ -44,6 +72,24 @@ class FakeServer {
   }
 
   late final client = MockClient((request) async {
+    if (offline && request.url.path.startsWith('/api/')) {
+      throw http.ClientException('No connection', request.url);
+    }
+    final response = await _handle(request);
+    if (dropNextAnswer && request.method != 'GET') {
+      dropNextAnswer = false;
+      throw http.ClientException('Connection lost', request.url);
+    }
+    return response;
+  });
+
+  static const _modules = {
+    'notes': 'notes',
+    'tasks': 'todo',
+    'events': 'calendar',
+  };
+
+  Future<http.Response> _handle(http.Request request) async {
     requests.add(request);
     // Upload chunks are raw bytes; only JSON bodies are decoded.
     final isJson =
@@ -132,6 +178,33 @@ class FakeServer {
             },
           ],
         });
+      case ('GET', '/api/v1/me/membership'):
+        return json({
+          'plan': {
+            'key': membershipPlan,
+            'name': membershipPlan == 'free' ? 'Free' : 'Premium',
+            'description': '',
+            'prices': <Object>[],
+            'features': [
+              {'key': 'notes', 'label': 'Notes', 'included': true},
+              {
+                'key': 'vault',
+                'label': 'Vault',
+                'included': membershipPlan != 'limited',
+              },
+            ],
+            'limits': <Object>[],
+          },
+          'source': membershipSource,
+          'startsAt': null,
+          'endsAt': membershipEndsAt,
+          'usage': [
+            {'key': 'files.count', 'label': 'Files', 'used': 2, 'limit': null},
+          ],
+          'checkoutEnabled': false,
+          'billingHistory': <Object>[],
+          'announcement': null,
+        });
       case ('GET', '/api/v1/me'):
         if (!signedIn) {
           return json({
@@ -163,6 +236,28 @@ class FakeServer {
     }
     if (request.url.host == uploadHost) return _chunk(request);
     if (request.url.path.startsWith('/api/v1/') && signedIn) {
+      final seg = request.url.pathSegments.skip(2).toList();
+      if (request.method == 'GET' && seg.length == 1 && seg.first == 'sync') {
+        return json({'counters': counters, 'serverTime': stamp()});
+      }
+      final key = request.headers['idempotency-key'];
+      if (key != null && _applied.containsKey('$bearer:$key')) {
+        return _applied['$bearer:$key']!;
+      }
+      final record = seg.length == 2 && (seg[0] == 'notes' || seg[0] == 'tasks')
+          ? (seg[0] == 'notes' ? notes : tasks)
+                .where((r) => r['id'] == seg[1])
+                .firstOrNull
+          : null;
+      final ifMatch = request.headers['if-match'];
+      if (ifMatch != null && record != null && record['updatedAt'] != ifMatch) {
+        return json({
+          'error': {'code': 'conflict', 'message': 'Changed on another device'},
+        }, 409);
+      }
+      if (record != null && request.method == 'PATCH') {
+        record['updatedAt'] = stamp();
+      }
       final raw = _content(request);
       if (raw != null) return raw;
       final handled =
@@ -172,11 +267,19 @@ class FakeServer {
           vault.handle(request, body);
       if (handled != null) {
         final (status, data) = handled;
-        return status == 204 ? http.Response('', 204) : json(data, status);
+        final response = status == 204
+            ? http.Response('', 204)
+            : json(data, status);
+        if (request.method != 'GET' && status < 400) {
+          final module = _modules[seg.first] ?? seg.first;
+          counters[module] = (counters[module] ?? 0) + 1;
+        }
+        if (key != null) _applied['$bearer:$key'] = response;
+        return response;
       }
     }
     return json({'message': 'not found'}, 404);
-  });
+  }
 
   // --- Phase 2: an in-memory store for notes, tasks, events, notifications.
 
@@ -186,6 +289,7 @@ class FakeServer {
   final notes = <Map<String, Object?>>[];
   final tasks = <Map<String, Object?>>[];
   final events = <Map<String, Object?>>[];
+  final calendars = <Map<String, Object?>>[];
   final notifications = <Map<String, Object?>>[];
 
   Map<String, Object?> addNote(String title, {bool pinned = false}) {
@@ -228,6 +332,8 @@ class FakeServer {
       'recurrence': null,
       'completedAt': null,
       'deletedAt': null,
+      'createdAt': '2026-12-09T08:00:00.000Z',
+      'updatedAt': '2026-12-09T08:00:00.000Z',
     };
     tasks.add(task);
     return task;
@@ -276,8 +382,9 @@ class FakeServer {
   Map<String, Object?> _occurrence(Map<String, Object?> e) => {
     'key': '${e['id']}:${e['startDate']}',
     'eventId': e['id'],
-    'calendarId': 'c1',
+    'calendarId': e['calendarId'] ?? 'c1',
     'title': e['title'],
+    'managedBy': e['managedBy'],
     'location': e['location'],
     'color': 'blue',
     'allDay': e['allDay'],
@@ -379,7 +486,25 @@ class FakeServer {
             'tags': <Object?>[],
           },
         );
+      case ('GET', ['notes', final id]):
+        final note = find(notes, id);
+        return note == null
+            ? (
+                404,
+                {
+                  'error': {'code': 'not_found', 'message': 'Note not found'},
+                },
+              )
+            : (200, note);
       case ('POST', ['notes']):
+        if (body['id'] != null && notes.any((n) => n['id'] == body['id'])) {
+          return (
+            409,
+            {
+              'error': {'code': 'duplicate', 'message': 'This already exists'},
+            },
+          );
+        }
         final note = addNote((body['title'] as String?) ?? '');
         note.addAll(body);
         return (201, note);
@@ -430,6 +555,21 @@ class FakeServer {
           dueDate: body['dueDate'] as String?,
           parentId: body['parentId'] as String?,
         );
+        if (body['id'] case final String id) {
+          if (tasks.any((t) => t['id'] == id)) {
+            tasks.remove(task);
+            return (
+              409,
+              {
+                'error': {
+                  'code': 'duplicate',
+                  'message': 'This already exists',
+                },
+              },
+            );
+          }
+          task['id'] = id;
+        }
         return (201, _task(task));
       case ('GET', ['tasks', final id]):
         final task = find(tasks, id);
@@ -477,8 +617,44 @@ class FakeServer {
         };
         events.add(event);
         return (201, event);
+      case ('PUT', ['events', final id]):
+        final event = find(events, id);
+        if (event == null) {
+          return (
+            404,
+            {
+              'error': {'code': 'not_found', 'message': 'Event not found'},
+            },
+          );
+        }
+        event
+          ..remove('startTime')
+          ..remove('endTime')
+          ..addAll(body);
+        return (200, event);
       case ('DELETE', ['events', final id]):
+        if (find(events, id) == null) {
+          return (
+            404,
+            {
+              'error': {'code': 'not_found', 'message': 'Event not found'},
+            },
+          );
+        }
         events.removeWhere((e) => e['id'] == id);
+        return (204, null);
+      case ('POST', ['calendars']):
+        final calendar = {
+          'id': _id('cal'),
+          'isDefault': false,
+          'visible': true,
+          ...body,
+        };
+        calendars.add(calendar);
+        return (201, calendar);
+      case ('DELETE', ['calendars', final id]):
+        calendars.removeWhere((c) => c['id'] == id);
+        events.removeWhere((e) => e['calendarId'] == id);
         return (204, null);
       case ('GET', ['notifications']):
         return (200, {'notifications': notifications, 'unreadCount': unread});

@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { getAccount } from "@/modules/auth/server/account";
+import { PendingPlan } from "@/modules/membership/ui/membership";
 import { OnboardingForm } from "@/modules/settings/ui/preferences";
 
 export const metadata = { title: "Set up Sarvix" };
@@ -9,7 +10,12 @@ async function Onboarding() {
   const account = await getAccount();
   if (!account) redirect("/auth/sign-in");
   if (account.settings.onboardingCompleted) redirect("/home");
-  return <OnboardingForm name={account.user.name} settings={account.settings} />;
+  return (
+    <>
+      <PendingPlan />
+      <OnboardingForm name={account.user.name} settings={account.settings} />
+    </>
+  );
 }
 
 export default function OnboardingPage() {

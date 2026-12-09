@@ -17,6 +17,14 @@ export function registrationMode(): RegistrationMode {
   return process.env.APP_ENV === "production" ? "invite" : "open";
 }
 
+/** The admin console's choice (AppConfig) wins over REGISTRATION_MODE (docs/adr/0017). */
+export async function effectiveRegistrationMode(db: PrismaClient): Promise<RegistrationMode> {
+  const row = await db.appConfig.findUnique({ where: { key: "main" }, select: { registration: true } }).catch(() => null);
+  const value = row?.registration;
+  if (value === "open" || value === "invite" || value === "closed") return value;
+  return registrationMode();
+}
+
 export const hashInviteCode = (code: string) =>
   createHash("sha256").update(code.trim().toUpperCase()).digest("hex");
 

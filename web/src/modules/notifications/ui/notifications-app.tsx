@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { Alert, Button, Card, EmptyState, Field, Input } from "@/components/ui";
 import type { AppNotification } from "@/contract/notifications";
-import { api, messageOf } from "@/lib/api-client";
+import { api, messageOf, SERVICE_WORKER_URL } from "@/lib/api-client";
 import { type DisplayPrefs, formatInstant } from "@/lib/format";
 import { addDays, todayIn, zonedToUtc } from "@/lib/time";
 
@@ -163,7 +163,7 @@ function PushSettings({ initial }: { initial: { pushEnabled: boolean; quietHours
       if (!config.webPushPublicKey) return setDevice("unconfigured");
       const permission = await Notification.requestPermission();
       if (permission !== "granted") return setDevice(permission === "denied" ? "blocked" : "off");
-      const registration = await navigator.serviceWorker.register("/sw.js", { scope: "/" });
+      const registration = await navigator.serviceWorker.register(SERVICE_WORKER_URL, { scope: "/" });
       await navigator.serviceWorker.ready;
       const sub = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(config.webPushPublicKey) });
       await api("/api/v1/push/subscriptions", { method: "POST", body: { kind: "web", endpoint: sub.endpoint } });
