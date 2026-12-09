@@ -1,0 +1,2 @@
+# Copy to .dev.vars for `wrangler dev` / `pnpm preview`. Never commit .dev.vars.
+DATABASE_URL="postgresql://sarvix:sarvix@localhost:55432/sarvix?schema=public"

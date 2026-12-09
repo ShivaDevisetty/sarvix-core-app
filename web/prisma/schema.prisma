@@ -1,0 +1,24 @@
+// Sarvix Core database schema.
+// Conventions (docs/adr/0003, 0004):
+// - Every customer-owned table carries `userId` and every query filters by it.
+// - Money is stored as integer minor units (BigInt) plus an ISO 4217 code.
+// - Timestamps are UTC (timestamptz).
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// Account root. Authentication fields arrive in Phase 1.
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  @@map("users")
+}

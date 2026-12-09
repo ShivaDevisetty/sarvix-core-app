@@ -1,1 +1,47 @@
 # sarvix-core-app
+
+Sarvix Core: personal finances, plans, records and goals in one private app, on web (Next.js) and mobile (Flutter).
+
+- Plan: [docs/ROADMAP.md](docs/ROADMAP.md)
+- Requirements checklist: [docs/CAPABILITIES.md](docs/CAPABILITIES.md)
+- Architecture decisions: [docs/adr](docs/adr/README.md)
+
+## Layout
+
+| Path | What |
+|---|---|
+| `web/` | Next.js app and API (`/api/v1`), Prisma schema and migrations, Cloudflare Workers config |
+| `mobile/` | Flutter app ([setup](mobile/README.md)) |
+| `contract/` | Generated OpenAPI contract and test vectors shared by both platforms |
+| `design/tokens.json` | Design tokens for both platforms |
+| `modules.json` | Module registry used by CI |
+| `scripts/` | Generators and CI helper scripts |
+
+## Getting started (web)
+
+Requires Node 22 or later, pnpm 9 and Docker.
+
+```sh
+pnpm install
+docker compose up -d db              # Postgres on localhost:55432
+cp web/.env.example web/.env
+pnpm --filter web db:deploy          # apply migrations
+pnpm --filter web dev                # http://localhost:3000
+```
+
+Check: <http://localhost:3000/api/v1/health> returns `"database":"ok"`.
+
+## Everyday commands
+
+| Command | Does |
+|---|---|
+| `pnpm lint` / `pnpm typecheck` / `pnpm test` | Web checks plus pipeline script tests |
+| `pnpm --filter web db:migrate` | Create a migration after editing `web/prisma/schema.prisma` |
+| `pnpm --filter web contract` | Regenerate `contract/openapi.json` after changing `web/src/contract` |
+| `pnpm tokens` | Regenerate CSS and Dart tokens after editing `design/tokens.json` |
+| `pnpm modules:check` | Confirm every source file belongs to a module in `modules.json` |
+| `pnpm --filter web cf:build` | Cloudflare Workers build (Linux, WSL or CI only) |
+
+## Deployment
+
+Nothing deploys automatically. Production releases will go through a manually approved workflow (Phase 7, [ADR 0002](docs/adr/0002-hosting-and-environments.md)).

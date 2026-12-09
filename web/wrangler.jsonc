@@ -1,0 +1,28 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "sarvix-core",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "services": [
+    {
+      // Self-reference binding required by OpenNext; must match "name".
+      "binding": "WORKER_SELF_REFERENCE",
+      "service": "sarvix-core"
+    }
+  ],
+  // Deploys happen only from the PROD workflow, never on push (see docs/adr/0002).
+  "workers_dev": false,
+  "observability": {
+    "enabled": true
+  },
+  "vars": {
+    "APP_ENV": "production"
+  }
+  // Secrets (DATABASE_URL, AUTH_SECRET, ...) are set with `wrangler secret put`
+  // and never committed. Reminder cron triggers are added in Phase 2.
+}
