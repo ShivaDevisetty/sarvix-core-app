@@ -18,7 +18,8 @@
   },
   "pnpm": {
     "overrides": {
-      "vite>rolldown": "1.2.19"
+      "vite>rolldown": "1.2.19",
+      "@prisma/config>effect": "3.22.6"
     }
   }
 }

@@ -19,6 +19,18 @@ One repository, pnpm workspace:
 Feature code goes in `web/src/modules/<id>/` and `mobile/lib/modules/<id>/`,
 using the ids in `modules.json`, so CI can map changes to modules.
 
+## Dependency overrides
+
+- `@prisma/config>effect` is pinned to 3.22.6 because Prisma 7.10.1 pins
+  `effect` 3.20.0, which has a high-severity advisory (GHSA-7589-6fvf-x4pw).
+  Remove it once a Prisma release ships a patched `effect`.
+
+## Flutter version
+
+CI pins Flutter 3.50.2. From Flutter 3.47 the Material widgets live in the
+`material_ui` package; import `package:material_ui/material_ui.dart`, not
+`package:flutter/material.dart`.
+
 ## Notes for this development machine
 
 - Windows Application Control blocks the newest `rolldown` native binary

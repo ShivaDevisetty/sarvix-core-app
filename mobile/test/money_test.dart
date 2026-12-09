@@ -6,9 +6,9 @@ import 'package:sarvix_core/money/money.dart';
 
 /// Runs the same cases as web/src/lib/money.test.ts so both platforms agree.
 void main() {
-  final vectors =
-      jsonDecode(File('../contract/test-vectors/money.json').readAsStringSync())
-          as Map<String, Object?>;
+  final vectors = jsonDecode(
+    File('../contract/test-vectors/money.json').readAsStringSync(),
+  ) as Map<String, Object?>;
 
   List<Map<String, Object?>> cases(String key) =>
       (vectors[key]! as List<Object?>).cast<Map<String, Object?>>();

@@ -1,6 +1,7 @@
 # Sarvix Core mobile
 
-Flutter app for Android and iOS.
+Flutter app for Android and iOS. Requires Flutter 3.47 or later (CI uses
+3.50.2). Material widgets come from `package:material_ui/material_ui.dart`.
 
 ## First-time setup
 
