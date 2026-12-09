@@ -1,0 +1,26 @@
+import { timingSafeEqual } from "node:crypto";
+import { purgeExpired, runDueReminders } from "@/modules/notifications/server/reminders";
+import { apiError, json } from "@/server/api";
+import { requireDb } from "@/server/db";
+
+/**
+ * Called every minute by the Workers cron trigger (web/worker.ts) with
+ * `Authorization: Bearer $CRON_SECRET`. Outside production, with no secret
+ * set, it is open so `pnpm --filter web cron:dev` can drive it locally.
+ */
+function authorised(request: Request) {
+  const secret = process.env.CRON_SECRET;
+  if (!secret) return process.env.APP_ENV !== "production";
+  const given = Buffer.from(request.headers.get("authorization") ?? "");
+  const expected = Buffer.from(`Bearer ${secret}`);
+  return given.length === expected.length && timingSafeEqual(given, expected);
+}
+
+export async function POST(request: Request) {
+  if (!authorised(request)) return apiError(401, "unauthenticated", "Cron secret required");
+  const db = requireDb();
+  const reminders = await runDueReminders(db);
+  // Housekeeping once an hour is plenty.
+  const purged = new Date().getUTCMinutes() === 0 ? await purgeExpired(db) : null;
+  return json({ reminders, purged });
+}

@@ -1,0 +1,31 @@
+# Copy to .dev.vars for `wrangler dev` / `pnpm preview`. Never commit .dev.vars.
+DATABASE_URL="postgresql://sarvix:sarvix@localhost:55432/sarvix?schema=public"
+
+# Signing secret for sessions and tokens. Generate one with:
+#   node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
+BETTER_AUTH_SECRET=""
+BETTER_AUTH_URL="http://localhost:3000"
+# Extra origins allowed to call the API with cookies (comma separated).
+TRUSTED_ORIGINS=""
+
+# open | invite | closed. Defaults to open locally and invite in production.
+REGISTRATION_MODE="open"
+
+# Email. Without RESEND_API_KEY, emails are printed to the server log
+# (not allowed when APP_ENV=production).
+RESEND_API_KEY=""
+MAIL_FROM="Sarvix Core <no-reply@example.com>"
+
+# Reminders. The Workers cron trigger calls the reminder endpoint with this
+# secret; locally it may stay empty (run `pnpm --filter web cron:dev`).
+CRON_SECRET=""
+
+# Web push (optional). Generate with `pnpm --filter web push:keys`.
+VAPID_PUBLIC_KEY=""
+VAPID_PRIVATE_KEY=""
+VAPID_SUBJECT="mailto:admin@example.com"
+
+# Mobile push through Firebase Cloud Messaging (optional): the service
+# account JSON from Firebase console > Project settings > Service accounts,
+# on one line.
+FCM_SERVICE_ACCOUNT=""
