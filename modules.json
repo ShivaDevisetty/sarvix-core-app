@@ -27,7 +27,12 @@
       "mobile/.metadata",
       "mobile/.gitignore",
       ".gitleaks.toml",
-      "web/worker.ts"
+      "web/worker.ts",
+      "web/scripts/life-data.ts",
+      "web/src/modules/life/**",
+      "mobile/test/modules/life/**",
+      "web/src/server/records.ts",
+      "web/src/server/record-routes.ts"
     ]
   },
   "docsOnly": {
@@ -457,7 +462,8 @@
         "web/src/modules/fitness/**",
         "web/src/app/**/fitness/**",
         "mobile/lib/modules/fitness/**",
-        "mobile/test/modules/fitness/**"
+        "mobile/test/modules/fitness/**",
+        "contract/exercises.json"
       ],
       "dependsOn": [
         "auth",
@@ -476,13 +482,16 @@
         "web/src/modules/travel/**",
         "web/src/app/**/travel/**",
         "mobile/lib/modules/travel/**",
-        "mobile/test/modules/travel/**"
+        "mobile/test/modules/travel/**",
+        "contract/travel-checklists.json",
+        "contract/world-110m.json"
       ],
       "dependsOn": [
         "cashflow",
         "calendar",
         "files",
-        "ids"
+        "ids",
+        "journey"
       ],
       "platforms": [
         "web",
@@ -496,11 +505,15 @@
         "web/src/modules/journey/**",
         "web/src/app/**/journey/**",
         "mobile/lib/modules/journey/**",
-        "mobile/test/modules/journey/**"
+        "mobile/test/modules/journey/**",
+        "contract/realm.json",
+        "contract/realm.svg"
       ],
       "dependsOn": [
         "auth",
-        "files"
+        "files",
+        "todo",
+        "calendar"
       ],
       "platforms": [
         "web",

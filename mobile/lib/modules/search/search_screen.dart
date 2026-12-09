@@ -52,6 +52,13 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       ('note', 'Notes', Icons.description_outlined),
       ('task', 'Tasks', Icons.checklist),
       ('event', 'Events', Icons.event_outlined),
+      ('file', 'Files', Icons.folder_outlined),
+      ('trip', 'Trips', Icons.flight_takeoff),
+      ('place', 'Places', Icons.place_outlined),
+      ('milestone', 'Milestones', Icons.flag_outlined),
+      ('goal', 'Goals', Icons.track_changes),
+      ('health_report', 'Health reports', Icons.monitor_heart_outlined),
+      ('exercise', 'Exercises', Icons.fitness_center),
     ];
     return Scaffold(
       appBar: AppBar(
@@ -59,7 +66,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           key: const Key('search-field'),
           autofocus: true,
           decoration: const InputDecoration(
-            hintText: 'Search notes, tasks and events',
+            hintText: 'Search everything',
             border: InputBorder.none,
           ),
           onChanged: _changed,

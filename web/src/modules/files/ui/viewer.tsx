@@ -1,5 +1,6 @@
 "use client";
 
+import type { LinkModule } from "@/contract/files";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/icons";
@@ -9,7 +10,19 @@ import { api, messageOf } from "@/lib/api-client";
 import { viewerFor } from "../types";
 import { contentUrl, formatSize } from "./upload";
 
-const MODULE_LABEL = { note: "Note", task: "Task", event: "Event", vault: "Vault", id: "My IDs" } as const;
+const MODULE_LABEL: Record<LinkModule, string> = {
+  note: "Note",
+  task: "Task",
+  event: "Event",
+  vault: "Vault",
+  id: "My IDs",
+  workout: "Workout",
+  food_entry: "Meal",
+  body_entry: "Body",
+  health_report: "Health report",
+  trip: "Trip",
+  milestone: "Milestone",
+};
 const PROVIDER_LABEL = { google: "Google Drive", onedrive: "OneDrive", dev: "Development storage" } as const;
 
 /** Full-screen, read-only preview of a file with its details. */

@@ -74,6 +74,9 @@ import {
   ViewAuth,
   ViewKeyResponse,
 } from "./vault";
+import * as F from "./fitness";
+import * as J from "./journey";
+import * as T from "./travel";
 import { z } from "./zod";
 
 /**
@@ -349,3 +352,76 @@ op({ method: "delete", path: "/api/v1/ids/{id}", operationId: "deleteIdDocument"
 op({ method: "post", path: "/api/v1/ids/{id}/restore", operationId: "restoreIdDocument", summary: "Restore from Trash", tag: "ids", request: { params: idParam }, responses: { 200: ok("Document", IdDocument) } });
 op({ method: "post", path: "/api/v1/ids/{id}/reveal", operationId: "revealIdDocument", summary: "The document's protected details, with the view password (logged)", tag: "ids", request: { params: idParam, ...body(ViewAuth) }, responses: { 200: ok("Secret", RevealResponse) } });
 op({ method: "post", path: "/api/v1/ids/{id}/renew", operationId: "renewIdDocument", summary: "Add the renewed document; the old one is kept as history", tag: "ids", request: { params: idParam, ...body(RenewIdDocument) }, responses: { 201: ok("New document", IdDocument) } });
+
+// --- Phase 6: Fitness, Travel and My Journey (docs/adr/0015, 0016) ------------------
+
+const range = z.object({ from: LocalDate.optional(), to: LocalDate.optional(), q: z.string().optional(), limit: z.string().optional() });
+const pascal = (s: string) => s.replace(/(^|-)(\w)/g, (_m, _d, c: string) => c.toUpperCase());
+
+/** List, add, read, change (partial body) and delete for one record collection. */
+function collection(module: string, path: string, name: string, input: z.ZodObject, output: z.ZodObject, dated = false) {
+  const base = `/api/v1/${module}/${path}`;
+  const id = pascal(path);
+  const list = z.object({ items: z.array(output) }).openapi(`${pascal(module)}${id}List`);
+  op({ method: "get", path: base, operationId: `list${pascal(module)}${id}`, summary: `${name}s${dated ? " (?from=&to= by date)" : ""}`, tag: module, request: { query: range }, responses: { 200: ok(`${name}s`, list) } });
+  op({ method: "post", path: base, operationId: `create${pascal(module)}${id}`, summary: `Add a ${name.toLowerCase()}`, tag: module, request: body(input), responses: { 201: ok(name, output) } });
+  op({ method: "get", path: `${base}/{id}`, operationId: `get${pascal(module)}${id}`, summary: `One ${name.toLowerCase()}`, tag: module, request: { params: idParam }, responses: { 200: ok(name, output) } });
+  op({ method: "patch", path: `${base}/{id}`, operationId: `update${pascal(module)}${id}`, summary: `Change a ${name.toLowerCase()}; fields not sent stay as they are`, tag: module, request: { params: idParam, ...body(input.partial()) }, responses: { 200: ok(name, output) } });
+  op({ method: "delete", path: `${base}/{id}`, operationId: `delete${pascal(module)}${id}`, summary: `Delete a ${name.toLowerCase()}`, tag: module, request: { params: idParam }, responses: noContent });
+}
+
+collection("fitness", "exercises", "Custom exercise", F.ExerciseInput, F.Exercise);
+collection("fitness", "routines", "Routine", F.RoutineInput, F.Routine);
+collection("fitness", "workouts", "Workout", F.WorkoutInput, F.Workout, true);
+collection("fitness", "foods", "Food", F.FoodInput, F.Food);
+collection("fitness", "food-entries", "Food entry", F.FoodEntryInput, F.FoodEntry, true);
+collection("fitness", "meals", "Saved meal", F.SavedMealInput, F.SavedMeal);
+collection("fitness", "water", "Water entry", F.WaterInput, F.Water, true);
+collection("fitness", "diet-periods", "Diet period", F.DietPeriodInput, F.DietPeriod, true);
+collection("fitness", "activity", "Activity day", F.ActivityInput, F.Activity, true);
+collection("fitness", "body", "Body entry", F.BodyEntryInput, F.BodyEntry, true);
+collection("fitness", "reports", "Health report", F.HealthReportInput, F.HealthReport, true);
+
+op({ method: "get", path: "/api/v1/fitness/profile", operationId: "getFitnessProfile", summary: "Goals, targets, units and Fitness preferences", tag: "fitness", responses: { 200: ok("Profile", F.FitnessProfile) } });
+op({ method: "patch", path: "/api/v1/fitness/profile", operationId: "updateFitnessProfile", summary: "Change Fitness preferences", tag: "fitness", request: body(F.FitnessProfile.partial()), responses: { 200: ok("Profile", F.FitnessProfile) } });
+op({ method: "get", path: "/api/v1/fitness/plan", operationId: "getWeeklyPlan", summary: "The repeating weekly workout plan", tag: "fitness", responses: { 200: ok("Plan", F.WeeklyPlan) } });
+op({ method: "put", path: "/api/v1/fitness/plan", operationId: "setWeeklyPlan", summary: "Replace the weekly plan; planned sessions not yet started follow it", tag: "fitness", request: body(F.WeeklyPlan), responses: { 200: ok("Plan", F.WeeklyPlan) } });
+op({ method: "get", path: "/api/v1/fitness/overview", operationId: "getFitnessOverview", summary: "Today and the last seven days (creates planned sessions from the plan)", tag: "fitness", request: { query: z.object({ date: LocalDate.optional() }) }, responses: { 200: ok("Overview", F.FitnessOverview) } });
+op({ method: "get", path: "/api/v1/fitness/insights", operationId: "getFitnessInsights", summary: "Summaries, trends and records for a date range (up to 400 days)", tag: "fitness", request: { query: F.Range }, responses: { 200: ok("Insights", F.Insights) } });
+op({ method: "get", path: "/api/v1/fitness/library", operationId: "listExerciseLibrary", summary: "Built-in exercises plus your own", tag: "fitness", responses: { 200: ok("Exercises", z.object({ exercises: z.array(F.Exercise) }).openapi("ExerciseLibrary")) } });
+op({ method: "get", path: "/api/v1/fitness/foods/search", operationId: "searchFoods", summary: "Your foods, then Open Food Facts and USDA results", tag: "fitness", request: { query: z.object({ q: z.string() }) }, responses: { 200: ok("Foods", F.FoodSearch) } });
+op({ method: "get", path: "/api/v1/fitness/foods/barcode/{code}", operationId: "foodByBarcode", summary: "Look up a packaged food by its barcode", tag: "fitness", request: { params: z.object({ code: z.string() }) }, responses: { 200: ok("Food", F.Food), 404: notFound } });
+op({ method: "get", path: "/api/v1/fitness/foods/mine", operationId: "myFoods", summary: "My Foods, favourites and recent foods", tag: "fitness", responses: { 200: ok("Foods", z.object({ mine: z.array(F.Food), favorites: z.array(F.Food), recent: z.array(F.Food) }).openapi("MyFoods")) } });
+op({ method: "put", path: "/api/v1/fitness/foods/{id}/favorite", operationId: "favoriteFood", summary: "Add to favourites", tag: "fitness", request: { params: idParam }, responses: { 200: ok("Favourite", z.object({ favorite: z.boolean() })) } });
+op({ method: "delete", path: "/api/v1/fitness/foods/{id}/favorite", operationId: "unfavoriteFood", summary: "Remove from favourites", tag: "fitness", request: { params: idParam }, responses: { 200: ok("Favourite", z.object({ favorite: z.boolean() })) } });
+op({ method: "post", path: "/api/v1/fitness/food-entries/copy", operationId: "copyFoodEntries", summary: "Copy a meal or a whole day to another date", tag: "fitness", request: body(F.CopyEntriesRequest), responses: { 201: ok("Entries", z.object({ entries: z.array(F.FoodEntry) })) } });
+op({ method: "post", path: "/api/v1/fitness/meals/{id}/log", operationId: "logSavedMeal", summary: "Log a saved meal on a date", tag: "fitness", request: { params: idParam, ...body(F.LogMealRequest) }, responses: { 201: ok("Entries", z.object({ entries: z.array(F.FoodEntry) })) } });
+op({ method: "post", path: "/api/v1/fitness/health/sync", operationId: "syncHealthData", summary: "Read-only import from Apple Health or Health Connect", tag: "fitness", request: body(F.HealthSyncRequest), responses: { 200: ok("Imported", z.object({ days: z.int(), workouts: z.int(), body: z.int() })) } });
+op({ method: "get", path: "/api/v1/fitness/health/connections", operationId: "listHealthConnections", summary: "Devices that sync health data", tag: "fitness", responses: { 200: ok("Connections", F.HealthConnectionList) } });
+op({ method: "delete", path: "/api/v1/fitness/health/connections/{deviceId}", operationId: "disconnectHealth", summary: "Stop syncing (?purge=1 also deletes what it sent)", tag: "fitness",
+  request: { params: z.object({ deviceId: z.string() }), query: z.object({ purge: z.enum(["1"]).optional() }) }, responses: noContent });
+op({ method: "get", path: "/api/v1/fitness/export", operationId: "exportFitness", summary: "JSON of the chosen types (?types=), or CSV of one collection (?csv=)", tag: "fitness",
+  request: { query: z.object({ types: z.string().optional(), csv: z.string().optional() }) }, responses: { 200: { description: "Download" } } });
+op({ method: "delete", path: "/api/v1/fitness/data", operationId: "deleteFitnessData", summary: "Delete every record of the chosen types (?types=body,reports)", tag: "fitness", request: { query: z.object({ types: z.string() }) }, responses: noContent });
+
+collection("travel", "places", "Place", T.PlaceInput, T.Place);
+collection("travel", "trips", "Trip", T.TripInput, T.Trip, true);
+collection("travel", "expenses", "Expense", T.ExpenseInput, T.Expense, true);
+op({ method: "get", path: "/api/v1/travel/overview", operationId: "getTravelOverview", summary: "Places, trips by phase, counts and preferences", tag: "travel", responses: { 200: ok("Overview", T.TravelOverview) } });
+op({ method: "get", path: "/api/v1/travel/trips/{id}/summary", operationId: "getTripSummary", summary: "A trip with its places, expenses and budget", tag: "travel", request: { params: idParam }, responses: { 200: ok("Trip", T.TripDetail) } });
+op({ method: "post", path: "/api/v1/travel/trips/{id}/complete", operationId: "completeTrip", summary: "Mark completed; optionally mark places visited and add a My Journey milestone", tag: "travel", request: { params: idParam, ...body(T.CompleteTripRequest) }, responses: { 200: ok("Trip", T.Trip) } });
+op({ method: "get", path: "/api/v1/travel/parse-link", operationId: "parseMapLink", summary: "Coordinates and name from a Google or Apple Maps link", tag: "travel", request: { query: z.object({ url: z.string() }) }, responses: { 200: ok("Link", T.ParsedMapLink) } });
+op({ method: "get", path: "/api/v1/travel/prefs", operationId: "getTravelPrefs", summary: "Map app, filters and map view", tag: "travel", responses: { 200: ok("Prefs", T.TravelPrefs) } });
+op({ method: "patch", path: "/api/v1/travel/prefs", operationId: "updateTravelPrefs", summary: "Change Travel preferences", tag: "travel", request: body(T.TravelPrefs.partial()), responses: { 200: ok("Prefs", T.TravelPrefs) } });
+op({ method: "get", path: "/api/v1/travel/export", operationId: "exportTravel", summary: "Every place, trip and expense as JSON", tag: "travel", responses: { 200: { description: "Download" } } });
+
+collection("journey", "milestones", "Milestone", J.MilestoneInput, J.Milestone, true);
+collection("journey", "goals", "Goal", J.GoalInput, J.Goal);
+collection("journey", "chapters", "Chapter", J.ChapterInput, J.Chapter, true);
+collection("journey", "skills", "Skill", J.SkillInput, J.Skill);
+collection("journey", "reviews", "Annual review", J.ReviewInput, J.Review);
+op({ method: "get", path: "/api/v1/journey/overview", operationId: "getJourneyOverview", summary: "Milestones, goals, chapters and Realm landmark counts", tag: "journey", responses: { 200: ok("Overview", J.JourneyOverview) } });
+op({ method: "post", path: "/api/v1/journey/goals/{id}/to-task", operationId: "goalStepToTask", summary: "Make a To-Do task from a goal step", tag: "journey", request: { params: idParam, ...body(J.StepToTaskRequest) }, responses: { 201: ok("Task made", z.object({ goal: J.Goal, taskId: z.string() })) } });
+op({ method: "get", path: "/api/v1/journey/prefs", operationId: "getJourneyPrefs", summary: "Realm appearance", tag: "journey", responses: { 200: ok("Prefs", J.JourneyPrefs) } });
+op({ method: "patch", path: "/api/v1/journey/prefs", operationId: "updateJourneyPrefs", summary: "Change the Realm appearance", tag: "journey", request: body(J.JourneyPrefs.partial()), responses: { 200: ok("Prefs", J.JourneyPrefs) } });
+op({ method: "get", path: "/api/v1/journey/export", operationId: "exportJourney", summary: "Everything in My Journey as JSON", tag: "journey", responses: { 200: { description: "Download" } } });

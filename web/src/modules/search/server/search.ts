@@ -16,13 +16,16 @@ export function snippet(text: string, q: string, width = 120): string {
   return `${start > 0 ? "…" : ""}${plain.slice(start, start + width)}${start + width < plain.length ? "…" : ""}`;
 }
 
-/** Global search v1: notes, tasks, events and file names, newest first, 10 of each. */
+/**
+ * Global search: notes, tasks, events, file names, trips, places, milestones,
+ * goals, health report titles and your own exercises; newest first, 10 of each.
+ */
 export async function search(db: PrismaClient, userId: string, query: string): Promise<SearchHit[]> {
   const q = query.trim().slice(0, 100);
   if (q.length < 2) return [];
   const { timeZone } = await loadSettings(db, userId);
 
-  const [notes, tasks, events, files] = await Promise.all([
+  const [notes, tasks, events, files, trips, places, milestones, goals, reports, exercises] = await Promise.all([
     db.note.findMany({
       where: { userId, deletedAt: null, OR: [{ title: insensitive(q) }, { body: insensitive(q) }, { tags: { has: q.toLowerCase() } }] },
       orderBy: { updatedAt: "desc" },
@@ -43,6 +46,13 @@ export async function search(db: PrismaClient, userId: string, query: string): P
       orderBy: { updatedAt: "desc" },
       take: 10,
     }),
+    db.trip.findMany({ where: { userId, name: insensitive(q) }, orderBy: { startDate: "desc" }, take: 10 }),
+    db.place.findMany({ where: { userId, name: insensitive(q) }, orderBy: { updatedAt: "desc" }, take: 10 }),
+    db.milestone.findMany({ where: { userId, title: insensitive(q) }, orderBy: { updatedAt: "desc" }, take: 10 }),
+    db.goal.findMany({ where: { userId, title: insensitive(q) }, orderBy: { updatedAt: "desc" }, take: 10 }),
+    // Titles only: marker values and notes are not searched.
+    db.healthReport.findMany({ where: { userId, title: insensitive(q) }, orderBy: { date: "desc" }, take: 10 }),
+    db.fitnessExercise.findMany({ where: { userId, name: insensitive(q) }, orderBy: { updatedAt: "desc" }, take: 10 }),
   ]);
 
   return [
@@ -78,5 +88,11 @@ export async function search(db: PrismaClient, userId: string, query: string): P
       link: `/files?file=${f.id}`,
       date: utcToZoned(f.createdAt, timeZone).date,
     })),
+    ...trips.map((t) => ({ type: "trip" as const, id: t.id, title: t.name, snippet: t.status, link: `/travel/trips/${t.id}`, date: dbToDate(t.startDate) })),
+    ...places.map((p) => ({ type: "place" as const, id: p.id, title: p.name, snippet: p.status, link: "/travel", date: null })),
+    ...milestones.map((m) => ({ type: "milestone" as const, id: m.id, title: m.title, snippet: m.kind.replace(/_/g, " "), link: `/journey?milestone=${m.id}`, date: m.startDate ? dbToDate(m.startDate) : null })),
+    ...goals.map((g) => ({ type: "goal" as const, id: g.id, title: g.title, snippet: g.status.replace(/_/g, " "), link: "/journey", date: g.targetDate ? dbToDate(g.targetDate) : null })),
+    ...reports.map((r) => ({ type: "health_report" as const, id: r.id, title: r.title, snippet: "", link: `/fitness/reports?report=${r.id}`, date: dbToDate(r.date) })),
+    ...exercises.map((e) => ({ type: "exercise" as const, id: e.id, title: e.name, snippet: "Your exercise", link: "/fitness/plan", date: null })),
   ];
 }

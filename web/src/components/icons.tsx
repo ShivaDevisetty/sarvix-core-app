@@ -33,6 +33,14 @@ const paths = {
   eyeOff: "M3 3l18 18M10.6 6.1A9.8 9.8 0 0 1 12 6c5 0 9 6 9 6a16 16 0 0 1-2.6 3.2M6.6 7.6C4.2 9.2 3 12 3 12s4 6 9 6a8.6 8.6 0 0 0 4.4-1.2M10 10a3 3 0 0 0 4 4",
   cloud: "M7 18a4 4 0 0 1-.6-8A6 6 0 0 1 18 9a4.5 4.5 0 0 1-.5 9z",
   settings: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 12l2-1-2-4-2 1-2-1-1-2H10L9 5 7 6 5 5 3 9l2 1v4l-2 1 2 4 2-1 2 1 1 2h4l1-2 2-1 2 1 2-4-2-1z",
+  fitness: "M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12",
+  travel: "M2 16l20-8-8 12-2-6zM10 14l2 6",
+  journey: "M5 21V4M5 4h11l-2 4 2 4H5",
+  globe: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18",
+  play: "M7 5l12 7-12 7z",
+  pause: "M8 5v14M16 5v14",
+  barcode: "M4 6v12M7 6v12M10 6v12M14 6v12M16 6v12M20 6v12",
+  edit: "M4 20h4L19 9l-4-4L4 16zM14 6l4 4",
 } as const;
 
 export type IconName = keyof typeof paths;

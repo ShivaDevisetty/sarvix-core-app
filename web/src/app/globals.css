@@ -31,3 +31,25 @@ body {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Travel map statuses (validated with the dataviz palette checker, all pairs, both modes). */
+.travel-map {
+  --map-visited: #257de0;
+  --map-planned: #f47230;
+  --map-wishlist: #00b894;
+  --map-land: #dfe3e8;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) .travel-map {
+    --map-visited: #338ced;
+    --map-planned: #e76624;
+    --map-wishlist: #00a888;
+    --map-land: #2a313b;
+  }
+}
+:root[data-theme="dark"] .travel-map {
+  --map-visited: #338ced;
+  --map-planned: #e76624;
+  --map-wishlist: #00a888;
+  --map-land: #2a313b;
+}

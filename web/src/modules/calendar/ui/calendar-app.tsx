@@ -1,4 +1,5 @@
 "use client";
+import { MODULE_NAMES } from "@/lib/managed-events";
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -210,23 +211,25 @@ export function CalendarApp({ prefs, initialDate, initialEventId }: { prefs: Dis
   );
 }
 
-/** Vault and My IDs events are kept up to date by their module; the Calendar only shows them. */
+/** Events kept up to date by another module; the Calendar only shows them. */
 function ManagedEventDialog({ event, prefs, onClose }: { event: Event; prefs: DisplayPrefs; onClose: () => void }) {
-  const ids = event.managedBy === "ids";
-  const owner = ids ? "My IDs" : "the Vault";
+  const mod = MODULE_NAMES[event.managedBy ?? "vault"];
   return (
     <Dialog open title={event.title} onClose={onClose}>
       <div className="space-y-4">
-        <p>{formatDate(event.startDate, prefs)}</p>
+        <p>
+          {formatDate(event.startDate, prefs)}
+          {event.endDate !== event.startDate && <> – {formatDate(event.endDate, prefs)}</>}
+        </p>
         <p className="text-sm text-muted">
-          This event is kept up to date by {owner}. Change the date or reminders there; it opens after you unlock it.
+          This event is kept up to date by {mod.owner}. Change the date or reminders there{mod.locked ? "; it opens after you unlock it" : ""}.
         </p>
         <div className="flex justify-end gap-2">
           <Button variant="secondary" onClick={onClose}>
             Close
           </Button>
-          <a className="inline-flex min-h-11 items-center rounded-lg bg-primary px-4 text-sm font-medium text-on-primary hover:opacity-90" href={ids ? "/ids" : "/vault"}>
-            Open {ids ? "My IDs" : "Vault"}
+          <a className="inline-flex min-h-11 items-center rounded-lg bg-primary px-4 text-sm font-medium text-on-primary hover:opacity-90" href={mod.href}>
+            Open {mod.open}
           </a>
         </div>
       </div>

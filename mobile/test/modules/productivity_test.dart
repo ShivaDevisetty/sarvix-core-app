@@ -18,6 +18,8 @@ Future<FakeServer> signedIn(
 Future<void> openFromMenu(WidgetTester tester, String key) async {
   await tester.tap(find.text('Menu'));
   await tester.pumpAndSettle();
+  await tester.ensureVisible(find.byKey(Key(key)));
+  await tester.pumpAndSettle();
   await tester.tap(find.byKey(Key(key)));
   await tester.pumpAndSettle();
 }

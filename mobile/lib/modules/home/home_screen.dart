@@ -5,6 +5,7 @@ import '../../api/productivity.dart';
 import '../../theme/tokens.g.dart';
 import '../auth/auth_controller.dart';
 import '../calendar/calendar_screen.dart';
+import '../fitness/fitness_screen.dart';
 import '../notifications/notifications_screen.dart';
 import '../productivity/format.dart';
 import '../search/search_screen.dart';
@@ -164,6 +165,24 @@ class HomeScreen extends ConsumerWidget {
             ),
         ],
       ),
+      if (home.fitness case final f?)
+        _Panel(
+          key: const Key('home-fitness'),
+          title: 'Fitness today',
+          icon: Icons.fitness_center,
+          onOpen: () => openPage(context, ref, const FitnessScreen()),
+          children: [
+            Text(
+              'Steps ${f.steps == null ? '—' : _int(f.steps!)} of ${_int(f.stepGoal)}',
+            ),
+            Text('Calories ${_int(f.kcal)} of ${_int(f.kcalTarget)}'),
+            Text(
+              f.workoutName == null
+                  ? 'Rest day'
+                  : '${f.workoutName} · ${f.workoutStatus!.replaceAll('_', ' ')}',
+            ),
+          ],
+        ),
       _Panel(
         title: 'Pinned notes',
         icon: Icons.push_pin_outlined,
@@ -182,6 +201,12 @@ class HomeScreen extends ConsumerWidget {
     ];
   }
 }
+
+/// 12345 → "12,345".
+String _int(num v) => v.round().toString().replaceAllMapped(
+  RegExp(r'\B(?=(\d{3})+(?!\d))'),
+  (_) => ',',
+);
 
 class _Panel extends StatelessWidget {
   const _Panel({

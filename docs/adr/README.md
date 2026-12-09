@@ -20,3 +20,5 @@ sign-off) or **Superseded**.
 | [0012](0012-reminders-and-notifications.md) | Reminder engine, notifications and push | Accepted |
 | [0013](0013-my-files-and-storage.md) | My Files: providers, direct uploads, links and trash | Accepted |
 | [0014](0014-vault-and-my-ids.md) | Vault and My IDs: keys, reveal, quick unlock, managed events | Accepted (security review pending) |
+| [0015](0015-fitness-data-and-health-sync.md) | Fitness data, read-only health sync and food providers | Accepted |
+| [0016](0016-travel-map-and-budgets.md) | Travel map, location privacy and budgets before Cashflow | Accepted |

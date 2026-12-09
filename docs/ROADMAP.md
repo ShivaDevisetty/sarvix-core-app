@@ -243,6 +243,28 @@ A shared calculation test suite (rounding, currency precision, no double countin
 
 The three tracks do not depend on each other and can run in parallel.
 
+**Status (first delivery, [ADR 0015](adr/0015-fitness-data-and-health-sync.md) and [ADR 0016](adr/0016-travel-map-and-budgets.md)):**
+- **Done on web:**
+  - **Fitness:** overview with chosen tiles; weekly planner with routines, rest days, moving and swapping; a library of about 150 exercises plus your own; the active workout with previous numbers, rest and workout timers, and pause; workout history; nutrition by meal with targets, diet periods, water, food search across your foods, Open Food Facts and USDA, barcode scanning, quick add, recipes, saved meals, copying a meal or day, and meal planning; activity days; body entries with measurements and progress photos; blood, DEXA and other reports with markers, trends and due dates; insights with personal records, training volume and trends; reports; settings; export and delete.
+  - **Travel:** world map with visited, planned and wishlist countries and pins; places with map links; trips with destinations, itinerary, transport, reservations, checklists from templates, budget and expenses per currency with budget alerts, and links to My IDs documents and My Files; completing a trip; travel history; Calendar events.
+  - **My Journey:** the Living Realm with seven landmarks and dawn, day and twilight palettes; a timeline with chapters and filters; milestones of 17 kinds with certification expiry reminders; goals with steps that become To-Do tasks; skills; annual reviews; documents as attachments.
+  - **Shared:** Home fitness tile, global search, Calendar managed events, and per-module export.
+- **Done on Flutter:**
+  - **Fitness:** today's summary, the active workout with timers and adding exercises, food logging by search, barcode or quick add, water, body entries with BMI, and read-only health sync from Apple Health and Health Connect (choose types, sync, disconnect or delete synced data).
+  - **Travel:** the same world map with Recenter; places, including a place shared from a maps app; trips with budget, expenses and checklists; completing a trip.
+  - **My Journey:** the Realm, timeline, milestones and goals with steps that become tasks.
+- **Waiting on Cashflow (Phase 4):** currency conversion for trip budgets, linking expenses to Cashflow, group expenses and settling up.
+- **Later:**
+  - offline use (Phase 7);
+  - background health refresh;
+  - direct wearable connections;
+  - Google Maps as an alternative map.
+- **Web only for now (not yet in the app):**
+  - Fitness planning, health reports and insights;
+  - Travel itinerary and booking editing;
+  - My Journey chapters, skills and annual reviews.
+- **Before store release:** the HealthKit capability in Xcode and the store health-data declarations.
+
 ### Phase 7: Offline, integrations, membership and release (L)
 
 - **Offline:** encrypted local storage and sync queues across all modules. The design is fixed in Phase 0, built module by module, and hardened here.

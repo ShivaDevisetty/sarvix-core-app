@@ -2,7 +2,7 @@ import "server-only";
 import { Prisma, type PrismaClient } from "@/generated/prisma/client";
 import type { CalendarSchema, Event, EventInput, Occurrence } from "@/contract/calendar";
 import type { LocalDate } from "@/lib/time";
-import { managedBy, type ManagedSource } from "@/lib/managed-events";
+import { MODULE_NAMES, managedBy, type ManagedSource } from "@/lib/managed-events";
 import { lastOccurrence, occurrencesBetween, type Recurrence } from "@/lib/recurrence";
 import { addDays, dateToDb, dbToDate, daysBetween, utcToZoned, zonedToUtc } from "@/lib/time";
 import { syncReminders } from "@/modules/notifications/server/reminders";
@@ -148,7 +148,7 @@ async function ownEvent(db: PrismaClient, userId: string, id: string) {
 async function editableEvent(db: PrismaClient, userId: string, id: string) {
   const row = await ownEvent(db, userId, id);
   if (row.sourceType) {
-    const owner = managedBy(row.sourceType) === "ids" ? "My IDs" : "the Vault";
+    const owner = MODULE_NAMES[managedBy(row.sourceType) ?? "vault"].owner;
     throw new HttpError(409, "managed_event", `This event is kept up to date by ${owner}; change it there`);
   }
   return row;
@@ -166,7 +166,7 @@ export async function syncManagedEvent(
   db: PrismaClient,
   userId: string,
   source: { type: ManagedSource; id: string },
-  event: { title: string; date: LocalDate; reminderDays: number[]; color?: Event["color"] } | null,
+  event: { title: string; date: LocalDate; endDate?: LocalDate; reminderDays: number[]; color?: Event["color"] } | null,
 ) {
   const where = { sourceType_sourceId: { sourceType: source.type, sourceId: source.id } };
   const current = await db.event.findUnique({ where });
@@ -188,10 +188,10 @@ export async function syncManagedEvent(
     timeZone: current?.timeZone ?? settings.timeZone,
     startDate: dateToDb(event.date),
     startTime: null,
-    endDate: dateToDb(event.date),
+    endDate: dateToDb(event.endDate ?? event.date),
     endTime: null,
     startsAt: dateToDb(event.date),
-    endsAt: dateToDb(addDays(event.date, 1)),
+    endsAt: dateToDb(addDays(event.endDate ?? event.date, 1)),
     recurrence: Prisma.DbNull,
     recurrenceEnd: dateToDb(event.date),
     reminderMinutes: [...new Set(event.reminderDays)].map((d) => d * 1440).sort((a, b) => a - b),
@@ -334,4 +334,21 @@ export async function listOccurrences(
   }
   out.sort((a, b) => a.startDate.localeCompare(b.startDate) || Number(b.allDay) - Number(a.allDay) || a.startsAt.localeCompare(b.startsAt));
   return { from: range.from, to: range.to, timeZone, occurrences: out };
+}
+
+/**
+ * Keeps a set of managed events whose source ids share a prefix ("tripId:"),
+ * removing those whose items are gone.
+ */
+export async function syncManagedEventSet(
+  db: PrismaClient,
+  userId: string,
+  type: ManagedSource,
+  prefix: string,
+  items: Array<{ id: string; event: Parameters<typeof syncManagedEvent>[3] }>,
+) {
+  const keep = new Set(items.filter((i) => i.event).map((i) => `${prefix}${i.id}`));
+  const stale = await db.event.findMany({ where: { userId, sourceType: type, sourceId: { startsWith: prefix } }, select: { sourceId: true } });
+  for (const row of stale) if (row.sourceId && !keep.has(row.sourceId)) await syncManagedEvent(db, userId, { type, id: row.sourceId }, null);
+  for (const item of items) if (item.event) await syncManagedEvent(db, userId, { type, id: `${prefix}${item.id}` }, item.event);
 }

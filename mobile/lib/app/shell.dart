@@ -4,6 +4,10 @@ import 'package:material_ui/material_ui.dart';
 import '../modules/auth/auth_controller.dart';
 import '../modules/calendar/calendar_screen.dart';
 import '../modules/files/files_screen.dart';
+import '../modules/fitness/fitness_screen.dart';
+import '../modules/journey/journey_screen.dart';
+import '../modules/travel/share_intake.dart';
+import '../modules/travel/travel_screen.dart';
 import '../modules/ids/ids_screen.dart';
 import '../modules/home/home_screen.dart';
 import '../modules/notes/notes_screen.dart';
@@ -41,7 +45,9 @@ class _AppShellState extends State<AppShell> {
     ];
     return Scaffold(
       body: SafeArea(
-        child: IndexedStack(index: _tab, children: pages),
+        child: ShareIntake(
+          child: IndexedStack(index: _tab, children: pages),
+        ),
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,
@@ -99,12 +105,7 @@ class _ComingSoon extends StatelessWidget {
 class MenuScreen extends ConsumerWidget {
   const MenuScreen({super.key});
 
-  static const _modules = [
-    ('Wealth', 'Phase 4'),
-    ('Fitness', 'Phase 6'),
-    ('Travel', 'Phase 6'),
-    ('My Journey', 'Phase 6'),
-  ];
+  static const _modules = [('Wealth', 'Phase 4')];
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -138,6 +139,24 @@ class MenuScreen extends ConsumerWidget {
                   const FilesScreen(),
                 ),
                 ('menu-ids', Icons.badge_outlined, 'My IDs', const IdsScreen()),
+                (
+                  'menu-fitness',
+                  Icons.fitness_center,
+                  'Fitness',
+                  const FitnessScreen(),
+                ),
+                (
+                  'menu-travel',
+                  Icons.flight_takeoff,
+                  'Travel',
+                  const TravelScreen(),
+                ),
+                (
+                  'menu-journey',
+                  Icons.auto_stories_outlined,
+                  'My Journey',
+                  const JourneyScreen(),
+                ),
                 ('menu-search', Icons.search, 'Search', const SearchScreen()),
               ])
                 ListTile(

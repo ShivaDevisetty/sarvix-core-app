@@ -400,7 +400,19 @@ export async function fileContent(db: PrismaClient, userId: string, id: string, 
 
 // --- Folders ----------------------------------------------------------------
 
-const MODULE_FOLDERS: Record<LinkModule, string> = { note: "Notes", task: "To-Do", event: "Calendar", vault: "Vault", id: "My IDs" };
+const MODULE_FOLDERS: Record<LinkModule, string> = {
+  note: "Notes",
+  task: "To-Do",
+  event: "Calendar",
+  vault: "Vault",
+  id: "My IDs",
+  workout: "Fitness",
+  food_entry: "Fitness",
+  body_entry: "Fitness",
+  health_report: "Fitness",
+  trip: "Travel",
+  milestone: "My Journey",
+};
 
 /** Encrypted uploads: opaque bytes, whatever they were before encryption. */
 const PROTECTED_RULE = { mime: "application/octet-stream", category: "other" } as const;
@@ -502,6 +514,31 @@ async function describeRecord(db: PrismaClient, userId: string, module: LinkModu
     case "id": {
       const doc = await db.idDocument.findFirst({ where: { id: recordId, userId, deletedAt: null }, select: { id: true } });
       return doc ? { module, recordId, title: "ID document", href: `/ids?doc=${recordId}` } : null;
+    }
+    case "workout": {
+      const w = await db.workoutSession.findFirst({ where: { id: recordId, userId }, select: { data: true } });
+      return w ? { module, recordId, title: (w.data as { name?: string }).name ?? "Workout", href: `/fitness/workouts?session=${recordId}` } : null;
+    }
+    case "food_entry": {
+      const f = await db.foodEntry.findFirst({ where: { id: recordId, userId }, select: { data: true } });
+      return f ? { module, recordId, title: (f.data as { name?: string }).name ?? "Meal", href: "/fitness/nutrition" } : null;
+    }
+    // Body and health titles stay generic in file lists and search.
+    case "body_entry": {
+      const b = await db.bodyEntry.findFirst({ where: { id: recordId, userId }, select: { id: true } });
+      return b ? { module, recordId, title: "Progress photo", href: "/fitness/body" } : null;
+    }
+    case "health_report": {
+      const r = await db.healthReport.findFirst({ where: { id: recordId, userId }, select: { kind: true } });
+      return r ? { module, recordId, title: "Health report", href: `/fitness/reports?report=${recordId}` } : null;
+    }
+    case "trip": {
+      const t = await db.trip.findFirst({ where: { id: recordId, userId }, select: { name: true } });
+      return t ? { module, recordId, title: t.name, href: `/travel/trips/${recordId}` } : null;
+    }
+    case "milestone": {
+      const m = await db.milestone.findFirst({ where: { id: recordId, userId }, select: { title: true } });
+      return m ? { module, recordId, title: m.title, href: `/journey?milestone=${recordId}` } : null;
     }
   }
 }

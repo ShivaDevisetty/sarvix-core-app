@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
+import '../life/fake_life.dart';
 import '../vault/fake_vault.dart';
 
 /// In-memory stand-in for the Sarvix API, matching the server's responses
@@ -19,6 +20,7 @@ class FakeServer {
   static const challengeCookie = 'better-auth.two_factor=challenge-xyz';
 
   final vault = FakeVault();
+  final life = FakeLife();
   final validTokens = <String>{};
   final requests = <http.Request>[];
   int _issued = 0;
@@ -166,6 +168,7 @@ class FakeServer {
       final handled =
           _productivity(request, body) ??
           _files(request, body) ??
+          life.handle(request, body) ??
           vault.handle(request, body);
       if (handled != null) {
         final (status, data) = handled;

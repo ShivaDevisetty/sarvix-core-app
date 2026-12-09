@@ -134,6 +134,36 @@ export default async function HomePage() {
           )}
         </Panel>
 
+        {home.fitness && (
+          <Panel title="Fitness today" href="/fitness" icon="fitness">
+            <dl className="grid grid-cols-3 gap-3 text-sm">
+              <div>
+                <dt className="text-xs text-muted">Steps</dt>
+                <dd className="text-lg font-semibold tabular-nums">{home.fitness.steps?.toLocaleString() ?? "—"}</dd>
+                <dd className="text-xs text-muted">of {home.fitness.stepGoal.toLocaleString()}</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-muted">Calories</dt>
+                <dd className="text-lg font-semibold tabular-nums">{Math.round(home.fitness.kcal).toLocaleString()}</dd>
+                <dd className="text-xs text-muted">of {Math.round(home.fitness.kcalTarget).toLocaleString()}</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-muted">Workout</dt>
+                <dd className="font-semibold">
+                  {home.fitness.workout ? (
+                    <Link className="hover:underline" href={`/fitness/workouts?session=${home.fitness.workout.id}`}>
+                      {home.fitness.workout.name}
+                    </Link>
+                  ) : (
+                    "Rest day"
+                  )}
+                </dd>
+                {home.fitness.workout && <dd className="text-xs text-muted capitalize">{home.fitness.workout.status.replace("_", " ")}</dd>}
+              </div>
+            </dl>
+          </Panel>
+        )}
+
         <Panel title="Pinned notes" href="/notes" icon="pin">
           {home.pinnedNotes.length === 0 ? (
             <Empty>Pin a note to keep it here.</Empty>

@@ -13,6 +13,12 @@ const GROUPS: Array<{ type: SearchHit["type"]; label: string; icon: IconName }> 
   { type: "task", label: "Tasks", icon: "todo" },
   { type: "event", label: "Events", icon: "calendar" },
   { type: "file", label: "Files", icon: "file" },
+  { type: "trip", label: "Trips", icon: "travel" },
+  { type: "place", label: "Places", icon: "globe" },
+  { type: "milestone", label: "Milestones", icon: "journey" },
+  { type: "goal", label: "Goals", icon: "journey" },
+  { type: "health_report", label: "Health reports", icon: "fitness" },
+  { type: "exercise", label: "Exercises", icon: "fitness" },
 ];
 
 export function SearchApp({ prefs, initialQuery }: { prefs: DisplayPrefs; initialQuery: string }) {

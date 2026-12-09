@@ -15,6 +15,16 @@ export const HomeResponse = z
     pinnedNotes: z.array(Note),
     notifications: z.array(AppNotification).describe("Latest unread, up to 3"),
     unreadCount: z.int(),
+    fitness: z
+      .object({
+        steps: z.number().nullable(),
+        stepGoal: z.int(),
+        kcal: z.number(),
+        kcalTarget: z.number(),
+        workout: z.object({ id: z.string(), name: z.string(), status: z.string() }).nullable(),
+      })
+      .nullable()
+      .describe("Today's Fitness tiles; null when Fitness is hidden"),
   })
   .openapi("HomeResponse");
 

@@ -1,3 +1,4 @@
+import { MANAGED_MODULES } from "@/lib/managed-events";
 import { LocalDate, LocalTime, Recurrence } from "./common";
 import { z } from "./zod";
 
@@ -43,7 +44,7 @@ export const Event = z
     endTime: LocalTime.nullable(),
     recurrence: Recurrence.nullable(),
     reminderMinutes: z.array(z.int()),
-    managedBy: z.enum(["vault", "ids"]).nullable().describe("Read-only: kept up to date by this module"),
+    managedBy: z.enum(MANAGED_MODULES).nullable().describe("Read-only: kept up to date by this module"),
     createdAt: z.iso.datetime(),
     updatedAt: z.iso.datetime(),
   })
@@ -87,7 +88,7 @@ export const Occurrence = z
     startsAt: z.iso.datetime(),
     endsAt: z.iso.datetime(),
     recurring: z.boolean(),
-    managedBy: z.enum(["vault", "ids"]).nullable(),
+    managedBy: z.enum(MANAGED_MODULES).nullable(),
   })
   .openapi("Occurrence");
 

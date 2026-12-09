@@ -54,6 +54,29 @@ model User {
   vaultEvents      VaultEvent[]
   idDocuments      IdDocument[]
 
+  modulePrefs       ModulePrefs[]
+  exercises         FitnessExercise[]
+  routines          WorkoutRoutine[]
+  workouts          WorkoutSession[]
+  foods             Food[]
+  foodEntries       FoodEntry[]
+  savedMeals        SavedMeal[]
+  waterEntries      WaterEntry[]
+  dietPeriods       DietPeriod[]
+  activityDays      ActivityDay[]
+  bodyEntries       BodyEntry[]
+  healthReports     HealthReport[]
+  healthConnections HealthConnection[]
+
+  places        Place[]
+  trips         Trip[]
+  tripExpenses  TripExpense[]
+  milestones    Milestone[]
+  goals         Goal[]
+  lifeChapters  LifeChapter[]
+  skills        Skill[]
+  annualReviews AnnualReview[]
+
   @@map("users")
 }
 
@@ -583,4 +606,326 @@ model VaultEvent {
 
   @@index([userId, createdAt])
   @@map("vault_events")
+}
+
+// ---------------------------------------------------------------------------
+// Life modules (Phase 6, docs/adr/0015, 0016). Each record keeps its validated
+// body in `data`; the columns beside it are copies used for filters, sorting
+// and reminders, written from the same body on every save.
+// ---------------------------------------------------------------------------
+
+model ModulePrefs {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  module    String // fitness | fitness_plan | travel | journey
+  data      Json
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  @@unique([userId, module])
+  @@map("module_prefs")
+}
+
+model FitnessExercise {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  data      Json
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([userId, name])
+  @@map("fitness_exercises")
+}
+
+model WorkoutRoutine {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  data      Json
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([userId, name])
+  @@map("workout_routines")
+}
+
+model WorkoutSession {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date       DateTime @db.Date
+  status     String // planned | in_progress | paused | completed | skipped
+  routineId  String?
+  source     String   @default("manual")
+  externalId String?
+  data       Json
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @db.Timestamptz(3)
+
+  @@unique([userId, externalId])
+  @@index([userId, date])
+  @@map("workout_sessions")
+}
+
+/// Foods a person created (userId set, source "user") and a shared cache of
+/// public provider results (userId null, source "off" or "usda").
+model Food {
+  id         String   @id @default(cuid())
+  userId     String?
+  user       User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  source     String
+  externalId String?
+  barcode    String?
+  name       String
+  data       Json
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @db.Timestamptz(3)
+
+  @@unique([source, externalId])
+  @@index([userId, name])
+  @@index([barcode])
+  @@map("foods")
+}
+
+model FoodEntry {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date      DateTime @db.Date
+  foodId    String?
+  data      Json
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([userId, date])
+  @@map("food_entries")
+}
+
+model SavedMeal {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  data      Json
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([userId])
+  @@map("saved_meals")
+}
+
+model WaterEntry {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date      DateTime @db.Date
+  data      Json
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([userId, date])
+  @@map("water_entries")
+}
+
+model DietPeriod {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  startDate DateTime  @db.Date
+  endDate   DateTime? @db.Date
+  data      Json
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+
+  @@index([userId, startDate])
+  @@map("diet_periods")
+}
+
+/// One row per day per source (manual, apple_health, health_connect).
+model ActivityDay {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date      DateTime @db.Date
+  source    String
+  data      Json
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  @@unique([userId, date, source])
+  @@map("activity_days")
+}
+
+model BodyEntry {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date      DateTime @db.Date
+  source    String   @default("manual")
+  data      Json
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([userId, date])
+  @@map("body_entries")
+}
+
+model HealthReport {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind      String // dexa | blood | general | medical
+  title     String
+  date      DateTime  @db.Date
+  nextDue   DateTime? @db.Date
+  data      Json
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+
+  @@index([userId, date])
+  @@map("health_reports")
+}
+
+model HealthConnection {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  deviceId   String
+  platform   String // apple_health | health_connect
+  types      String[]  @default([])
+  connected  Boolean   @default(true)
+  lastSyncAt DateTime? @db.Timestamptz(3)
+  history    Json      @default("[]")
+  createdAt  DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime  @updatedAt @db.Timestamptz(3)
+
+  @@unique([userId, deviceId])
+  @@map("health_connections")
+}
+
+model Place {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  country   String   @db.Char(2)
+  status    String // visited | planned | wishlist
+  data      Json
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([userId, status])
+  @@map("places")
+}
+
+model Trip {
+  id          String    @id @default(cuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String
+  startDate   DateTime  @db.Date
+  endDate     DateTime  @db.Date
+  status      String // planning | booked | ongoing | completed | cancelled
+  completedAt DateTime? @db.Timestamptz(3)
+  milestoneId String?
+  data        Json
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @db.Timestamptz(3)
+
+  expenses TripExpense[]
+
+  @@index([userId, startDate])
+  @@map("trips")
+}
+
+model TripExpense {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tripId    String
+  trip      Trip     @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  date      DateTime @db.Date
+  data      Json
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([userId, tripId])
+  @@map("trip_expenses")
+}
+
+model Milestone {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind      String
+  status    String // past | present | future
+  title     String
+  startDate DateTime? @db.Date
+  data      Json
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+
+  @@index([userId, startDate])
+  @@map("milestones")
+}
+
+model Goal {
+  id          String    @id @default(cuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title       String
+  status      String // dream | planned | in_progress | done | dropped
+  targetDate  DateTime? @db.Date
+  completedAt DateTime? @db.Timestamptz(3)
+  milestoneId String?
+  reschedules Json      @default("[]")
+  data        Json
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @db.Timestamptz(3)
+
+  @@index([userId, status])
+  @@map("goals")
+}
+
+model LifeChapter {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  startDate DateTime @db.Date
+  data      Json
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([userId, startDate])
+  @@map("life_chapters")
+}
+
+model Skill {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  data      Json
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([userId])
+  @@map("skills")
+}
+
+model AnnualReview {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  year      Int
+  data      Json
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  @@unique([userId, year])
+  @@map("annual_reviews")
 }

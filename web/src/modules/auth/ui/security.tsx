@@ -238,6 +238,18 @@ export function DataCard() {
       <a href="/api/v1/me/export" download className="w-fit text-sm font-medium text-primary">
         Download my data (JSON)
       </a>
+      <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+        <span className="text-muted">By module:</span>
+        <a href="/api/v1/fitness/export" download className="font-medium text-primary">
+          Fitness
+        </a>
+        <a href="/api/v1/travel/export" download className="font-medium text-primary">
+          Travel
+        </a>
+        <a href="/api/v1/journey/export" download className="font-medium text-primary">
+          My Journey
+        </a>
+      </p>
       {!confirming ? (
         <Button variant="secondary" className="w-fit text-danger" onClick={() => setConfirming(true)}>
           Delete account…

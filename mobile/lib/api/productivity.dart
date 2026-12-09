@@ -288,6 +288,7 @@ class HomeData {
     required this.pinnedNotes,
     required this.notifications,
     required this.unreadCount,
+    this.fitness,
   });
 
   final String today;
@@ -299,6 +300,9 @@ class HomeData {
   final List<AppNotification> notifications;
   final int unreadCount;
 
+  /// Today's Fitness tiles; null when the server leaves them out.
+  final HomeFitness? fitness;
+
   factory HomeData.fromJson(Json j) => HomeData(
     today: j['today']! as String,
     events: _list(j['events'], Occurrence.fromJson),
@@ -308,7 +312,39 @@ class HomeData {
     pinnedNotes: _list(j['pinnedNotes'], Note.fromJson),
     notifications: _list(j['notifications'], AppNotification.fromJson),
     unreadCount: (j['unreadCount']! as num).toInt(),
+    fitness: j['fitness'] == null
+        ? null
+        : HomeFitness.fromJson(j['fitness']! as Json),
   );
+}
+
+class HomeFitness {
+  const HomeFitness({
+    required this.steps,
+    required this.stepGoal,
+    required this.kcal,
+    required this.kcalTarget,
+    required this.workoutName,
+    required this.workoutStatus,
+  });
+  final num? steps;
+  final int stepGoal;
+  final num kcal;
+  final num kcalTarget;
+  final String? workoutName;
+  final String? workoutStatus;
+
+  factory HomeFitness.fromJson(Json j) {
+    final w = j['workout'] as Json?;
+    return HomeFitness(
+      steps: j['steps'] as num?,
+      stepGoal: (j['stepGoal']! as num).toInt(),
+      kcal: j['kcal']! as num,
+      kcalTarget: j['kcalTarget']! as num,
+      workoutName: w?['name'] as String?,
+      workoutStatus: w?['status'] as String?,
+    );
+  }
 }
 
 class SearchHit {
@@ -320,7 +356,8 @@ class SearchHit {
     required this.date,
   });
 
-  /// `note`, `task` or `event`.
+  /// `note`, `task`, `event`, `file`, `trip`, `place`, `milestone`, `goal`,
+  /// `health_report` or `exercise`.
   final String type;
   final String id;
   final String title;

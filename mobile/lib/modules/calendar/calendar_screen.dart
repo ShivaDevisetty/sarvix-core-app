@@ -187,7 +187,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
               Text(
                 o.managedBy == null
                     ? 'Edit events on the web for now.'
-                    : 'Kept up to date by ${o.managedBy == 'ids' ? 'My IDs' : 'the Vault'}. Change it there.',
+                    : 'Kept up to date by ${managedOwner(o.managedBy!)}. Change it there.',
                 key: const Key('event-managed'),
                 style: TextStyle(
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -393,3 +393,12 @@ class _NewEventSheetState extends ConsumerState<_NewEventSheet> {
     );
   }
 }
+
+/// Who keeps a read-only Calendar event up to date (server `MODULE_NAMES`).
+String managedOwner(String module) => switch (module) {
+  'ids' => 'My IDs',
+  'fitness' => 'Fitness',
+  'travel' => 'Travel',
+  'journey' => 'My Journey',
+  _ => 'the Vault',
+};

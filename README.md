@@ -73,6 +73,19 @@ into `web/public/ocr` (not committed). Passkey quick unlock needs a browser
 with the WebAuthn PRF extension. The design still needs an external security
 review before release; see [ADR 0014](docs/adr/0014-vault-and-my-ids.md).
 
+Fitness food search uses Open Food Facts (no key) and USDA FoodData Central,
+which is skipped until `USDA_API_KEY` is set (a free key from
+api.data.gov). Set `OFF_CONTACT` to the operator's contact address: Open Food
+Facts asks apps to identify themselves, and only this address and the search
+words are sent, never anything about a user. Health sync reads Apple Health
+and Health Connect on the phone only; see
+[ADR 0015](docs/adr/0015-fitness-data-and-health-sync.md). The Travel world
+map and the My Journey realm are built from files in `contract/`; run
+`pnpm --filter web life:data` after changing their generator and
+`life:data:check` to confirm they match. Travel budgets stay in their own
+currencies until Cashflow arrives; see
+[ADR 0016](docs/adr/0016-travel-map-and-budgets.md).
+
 ## Deployment
 
 Nothing deploys automatically. Production releases will go through a manually approved workflow (Phase 7, [ADR 0002](docs/adr/0002-hosting-and-environments.md)).

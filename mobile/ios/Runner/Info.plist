@@ -67,10 +67,16 @@
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
 	<key>NSCameraUsageDescription</key>
-	<string>Sarvix uses the camera when you take a photo to attach to a note, task, My Files or an ID document, or to scan an ID.</string>
+	<string>Sarvix uses the camera when you take a photo to attach to a note, task, My Files or an ID document, to scan an ID, or to scan a food barcode.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Sarvix uses Face ID to unlock your Vault when you turn on quick unlock.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Sarvix opens your photo library when you choose a photo to upload to My Files.</string>
+	<key>NSHealthShareUsageDescription</key>
+	<string>Sarvix reads the health data you choose (such as steps, sleep, heart rate and weight) to show it in Fitness. It never writes to Apple Health.</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>Sarvix does not write to Apple Health.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Sarvix uses your location only when you tap Recenter on the Travel map. It is not stored.</string>
 </dict>
 </plist>
