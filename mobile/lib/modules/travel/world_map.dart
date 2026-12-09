@@ -49,8 +49,11 @@ Path parseMapPath(String d) {
 }
 
 final worldShapesProvider = FutureProvider<List<CountryShape>>((ref) async {
-  final raw =
-      jsonDecode(utf8.decode((await rootBundle.load('assets/world-110m.json')).buffer.asUint8List())) as Json;
+  final raw = jsonDecode(
+    utf8.decode(
+      (await rootBundle.load('assets/world-110m.json')).buffer.asUint8List(),
+    ),
+  ) as Json;
   return [
     for (final c in jsonList(raw['countries']))
       () {
@@ -163,10 +166,13 @@ class _WorldMapState extends ConsumerState<WorldMap> implements MapViewApi {
   void _show(Rect r) {
     if (_viewport.isEmpty) return;
     final base = _fit;
-    final k = (0.8 *
-            [_viewport.width / (r.width * base), _viewport.height / (r.height * base)]
-                .reduce((a, b) => a < b ? a : b))
-        .clamp(1.0, 40.0);
+    final k =
+        (0.8 *
+                [
+                  _viewport.width / (r.width * base),
+                  _viewport.height / (r.height * base),
+                ].reduce((a, b) => a < b ? a : b))
+            .clamp(1.0, 40.0);
     final c = r.center * base;
     final tx = _viewport.width / 2 - c.dx * k;
     final ty = _viewport.height / 2 - c.dy * k;
@@ -249,7 +255,11 @@ class _WorldMapState extends ConsumerState<WorldMap> implements MapViewApi {
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.circle, size: 12, color: statusColor(e.key, brightness)),
+                  Icon(
+                    Icons.circle,
+                    size: 12,
+                    color: statusColor(e.key, brightness),
+                  ),
                   const SizedBox(width: SarvixSpacing.xs),
                   Text(e.value),
                 ],
@@ -334,7 +344,9 @@ class _WorldMapState extends ConsumerState<WorldMap> implements MapViewApi {
                         ),
                       ),
                     ),
-                    AsyncError() => const Center(child: Text("The map couldn't load.")),
+                    AsyncError() => const Center(
+                      child: Text("The map couldn't load."),
+                    ),
                     _ => const Center(child: CircularProgressIndicator()),
                   };
                 },
@@ -389,7 +401,8 @@ class _MapPainter extends CustomPainter {
       final status = byCountry[s.id];
       canvas.drawPath(
         s.path,
-        Paint()..color = status == null ? land : statusColor(status, brightness),
+        Paint()
+          ..color = status == null ? land : statusColor(status, brightness),
       );
       canvas.drawPath(s.path, stroke);
     }
@@ -407,7 +420,11 @@ class _MapPainter extends CustomPainter {
     }
     if (me case (final x, final y)) {
       canvas.drawCircle(Offset(x, y), 8 * px, Paint()..color = border);
-      canvas.drawCircle(Offset(x, y), 6 * px, Paint()..color = const Color(0xFF1F2937));
+      canvas.drawCircle(
+        Offset(x, y),
+        6 * px,
+        Paint()..color = const Color(0xFF1F2937),
+      );
     }
   }
 

@@ -32,7 +32,11 @@ const healthTypes = [
 
 /// What one read returns, shaped like the server's HealthSyncRequest.
 class HealthBatch {
-  const HealthBatch({this.days = const [], this.body = const [], this.workouts = const []});
+  const HealthBatch({
+    this.days = const [],
+    this.body = const [],
+    this.workouts = const [],
+  });
   final List<Json> days;
   final List<Json> body;
   final List<Json> workouts;
@@ -56,11 +60,17 @@ class NoHealthAdapter implements HealthAdapter {
   @override
   Future<bool> authorize(Set<String> types) async => false;
   @override
-  Future<HealthBatch> read(Set<String> types, DateTime from, DateTime to) async => const HealthBatch();
+  Future<HealthBatch> read(
+    Set<String> types,
+    DateTime from,
+    DateTime to,
+  ) async => const HealthBatch();
 }
 
 final healthAdapterProvider = Provider<HealthAdapter>(
-  (ref) => Platform.isIOS || Platform.isAndroid ? DeviceHealthAdapter() : const NoHealthAdapter(),
+  (ref) => Platform.isIOS || Platform.isAndroid
+      ? DeviceHealthAdapter()
+      : const NoHealthAdapter(),
 );
 
 /// A random id for this phone, kept on the phone, so the server can tell its
@@ -71,14 +81,21 @@ final healthDeviceIdProvider = FutureProvider<String>((ref) async {
   final existing = await storage.read(key: key);
   if (existing != null) return existing;
   final r = math.Random.secure();
-  final id = List.generate(16, (_) => r.nextInt(256).toRadixString(16).padLeft(2, '0')).join();
+  final id = List.generate(
+    16,
+    (_) => r.nextInt(256).toRadixString(16).padLeft(2, '0'),
+  ).join();
   await storage.write(key: key, value: id);
   return id;
 });
 
 /// Reads the last [days] days from the phone and sends them to the server.
 /// Returns the server's counts (days, workouts, body).
-Future<Json> syncHealth(WidgetRef ref, Set<String> types, {int days = 30}) async {
+Future<Json> syncHealth(
+  WidgetRef ref,
+  Set<String> types, {
+  int days = 30,
+}) async {
   final adapter = ref.read(healthAdapterProvider);
   final platform = adapter.platform;
   if (platform == null) throw StateError('No health store on this device');
@@ -114,13 +131,24 @@ class DeviceHealthAdapter implements HealthAdapter {
 
   List<HealthDataType> _typesFor(String t) => switch (t) {
     'steps' => [HealthDataType.STEPS],
-    'distance' => [_ios ? HealthDataType.DISTANCE_WALKING_RUNNING : HealthDataType.DISTANCE_DELTA],
+    'distance' => [
+      _ios
+          ? HealthDataType.DISTANCE_WALKING_RUNNING
+          : HealthDataType.DISTANCE_DELTA,
+    ],
     'active_energy' => [HealthDataType.ACTIVE_ENERGY_BURNED],
     'resting_energy' => [HealthDataType.BASAL_ENERGY_BURNED],
-    'exercise_minutes' => [if (_ios) HealthDataType.EXERCISE_TIME, HealthDataType.WORKOUT],
+    'exercise_minutes' => [
+      if (_ios) HealthDataType.EXERCISE_TIME,
+      HealthDataType.WORKOUT,
+    ],
     'heart_rate' => [HealthDataType.HEART_RATE],
     'resting_heart_rate' => [HealthDataType.RESTING_HEART_RATE],
-    'hrv' => [_ios ? HealthDataType.HEART_RATE_VARIABILITY_SDNN : HealthDataType.HEART_RATE_VARIABILITY_RMSSD],
+    'hrv' => [
+      _ios
+          ? HealthDataType.HEART_RATE_VARIABILITY_SDNN
+          : HealthDataType.HEART_RATE_VARIABILITY_RMSSD,
+    ],
     'sleep' => [
       _ios ? HealthDataType.SLEEP_ASLEEP : HealthDataType.SLEEP_SESSION,
       HealthDataType.SLEEP_DEEP,
@@ -136,7 +164,9 @@ class DeviceHealthAdapter implements HealthAdapter {
   };
 
   List<HealthDataType> _all(Set<String> types) =>
-      {for (final t in types) ..._typesFor(t)}.where(_health.isDataTypeAvailable).toList();
+      {for (final t in types) ..._typesFor(t)}
+          .where(_health.isDataTypeAvailable)
+          .toList();
 
   @override
   Future<bool> authorize(Set<String> types) async {
@@ -153,10 +183,18 @@ class DeviceHealthAdapter implements HealthAdapter {
   }
 
   @override
-  Future<HealthBatch> read(Set<String> types, DateTime from, DateTime to) async {
+  Future<HealthBatch> read(
+    Set<String> types,
+    DateTime from,
+    DateTime to,
+  ) async {
     await _ready();
     final points = _health.removeDuplicates(
-      await _health.getHealthDataFromTypes(types: _all(types), startTime: from, endTime: to),
+      await _health.getHealthDataFromTypes(
+        types: _all(types),
+        startTime: from,
+        endTime: to,
+      ),
     );
     final days = <String, _Day>{};
     final body = <String, Json>{};
@@ -175,7 +213,8 @@ class DeviceHealthAdapter implements HealthAdapter {
       switch (p.type) {
         case HealthDataType.STEPS:
           d.add('steps', n);
-        case HealthDataType.DISTANCE_WALKING_RUNNING || HealthDataType.DISTANCE_DELTA:
+        case HealthDataType.DISTANCE_WALKING_RUNNING ||
+            HealthDataType.DISTANCE_DELTA:
           d.add('walkM', n);
         case HealthDataType.ACTIVE_ENERGY_BURNED:
           d.add('activeKcal', n);
@@ -187,7 +226,8 @@ class DeviceHealthAdapter implements HealthAdapter {
           d.mean('heartRate', n);
         case HealthDataType.RESTING_HEART_RATE:
           d.mean('restingHr', n);
-        case HealthDataType.HEART_RATE_VARIABILITY_SDNN || HealthDataType.HEART_RATE_VARIABILITY_RMSSD:
+        case HealthDataType.HEART_RATE_VARIABILITY_SDNN ||
+            HealthDataType.HEART_RATE_VARIABILITY_RMSSD:
           d.mean('hrv', n);
         case HealthDataType.BLOOD_OXYGEN:
           d.mean('spo2', n <= 1 ? n * 100 : n);
@@ -205,9 +245,11 @@ class DeviceHealthAdapter implements HealthAdapter {
         case HealthDataType.SLEEP_AWAKE:
           day(p.dateTo).stage('awake', minutes);
         case HealthDataType.WEIGHT:
-          (body[ymd(p.dateFrom)] ??= {'date': ymd(p.dateFrom)})['weightKg'] = _round(n, 2);
+          (body[ymd(p.dateFrom)] ??= {'date': ymd(p.dateFrom)})['weightKg'] =
+              _round(n, 2);
         case HealthDataType.BODY_FAT_PERCENTAGE:
-          (body[ymd(p.dateFrom)] ??= {'date': ymd(p.dateFrom)})['bodyFatPct'] = _round(n <= 1 ? n * 100 : n, 1);
+          (body[ymd(p.dateFrom)] ??= {'date': ymd(p.dateFrom)})['bodyFatPct'] =
+              _round(n <= 1 ? n * 100 : n, 1);
         default:
           break;
       }
@@ -234,7 +276,9 @@ class DeviceHealthAdapter implements HealthAdapter {
     return {
       'externalId': p.uuid,
       'date': ymd(p.dateFrom),
-      'name': name.isEmpty ? 'Workout' : name[0].toUpperCase() + name.substring(1),
+      'name': name.isEmpty
+          ? 'Workout'
+          : name[0].toUpperCase() + name.substring(1),
       'cardio': cardio,
       'startedAt': p.dateFrom.toUtc().toIso8601String(),
       'endedAt': p.dateTo.toUtc().toIso8601String(),
@@ -266,14 +310,23 @@ class _Day {
   static const _ints = {'steps', 'heartRate', 'restingHr'};
 
   Json toJson(String date) {
-    Object out(String k, double v) => _ints.contains(k) ? v.round() : _round(v, 1);
+    Object out(String k, double v) =>
+        _ints.contains(k) ? v.round() : _round(v, 1);
     return {
       'date': date,
       for (final e in _sum.entries) e.key: out(e.key, e.value),
       for (final e in _mean.entries) e.key: out(e.key, e.value.$1 / e.value.$2),
-      if (_stages.isNotEmpty) 'sleepStages': {for (final e in _stages.entries) e.key: _round(e.value, 1)},
+      if (_stages.isNotEmpty)
+        'sleepStages': {
+          for (final e in _stages.entries) e.key: _round(e.value, 1),
+        },
       if (!_sum.containsKey('sleepMin') && _stages.isNotEmpty)
-        'sleepMin': _round(_stages.entries.where((e) => e.key != 'awake').fold(0.0, (a, e) => a + e.value), 1),
+        'sleepMin': _round(
+          _stages.entries
+              .where((e) => e.key != 'awake')
+              .fold(0.0, (a, e) => a + e.value),
+          1,
+        ),
     };
   }
 }

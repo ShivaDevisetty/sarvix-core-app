@@ -12,7 +12,12 @@ import 'logic.dart';
 /// Find a food (your foods, Open Food Facts, USDA), scan its barcode, or
 /// quick-add calories, then log a portion to [meal] on [date].
 class AddFoodScreen extends ConsumerStatefulWidget {
-  const AddFoodScreen({super.key, required this.date, required this.meal, required this.mealName});
+  const AddFoodScreen({
+    super.key,
+    required this.date,
+    required this.meal,
+    required this.mealName,
+  });
   final String date;
   final String meal;
   final String mealName;
@@ -39,7 +44,10 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
   void _changed(String q) {
     _debounce?.cancel();
     if (q.trim().length < 2) return setState(() => _foods = null);
-    _debounce = Timer(const Duration(milliseconds: 350), () => _search(q.trim()));
+    _debounce = Timer(
+      const Duration(milliseconds: 350),
+      () => _search(q.trim()),
+    );
   }
 
   Future<void> _search(String q) async {
@@ -70,7 +78,10 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        if (food == null) _note = 'No food found for barcode $code. Search by name or quick add.';
+        if (food == null) {
+          _note =
+              'No food found for barcode $code. Search by name or quick add.';
+        }
       });
       if (food != null) await _portion(food);
     } catch (e) {
@@ -85,7 +96,8 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
     final logged = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
-      builder: (_) => PortionSheet(food: food, date: widget.date, meal: widget.meal),
+      builder: (_) =>
+          PortionSheet(food: food, date: widget.date, meal: widget.meal),
     );
     if (logged == true && mounted) Navigator.of(context).pop(true);
   }
@@ -102,7 +114,9 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final failed = _sources.where((s) => s['ok'] == false).map((s) => s['source'] == 'off' ? 'Open Food Facts' : 'USDA');
+    final failed = _sources
+        .where((s) => s['ok'] == false)
+        .map((s) => s['source'] == 'off' ? 'Open Food Facts' : 'USDA');
     return Scaffold(
       appBar: AppBar(title: Text('Add to ${widget.mealName}')),
       body: ListView(
@@ -112,7 +126,10 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
             key: const Key('food-search'),
             controller: _query,
             autofocus: true,
-            decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search foods'),
+            decoration: const InputDecoration(
+              prefixIcon: Icon(Icons.search),
+              hintText: 'Search foods',
+            ),
             onChanged: _changed,
           ),
           const SizedBox(height: SarvixSpacing.sm),
@@ -134,11 +151,22 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
             ],
           ),
           if (_busy) const LinearProgressIndicator(),
-          if (_note != null) Padding(padding: const EdgeInsets.only(top: SarvixSpacing.sm), child: Text(_note!)),
+          if (_note != null)
+            Padding(
+              padding: const EdgeInsets.only(top: SarvixSpacing.sm),
+              child: Text(_note!),
+            ),
           if (failed.isNotEmpty)
-            Text('${failed.join(' and ')} didn\'t answer; showing what we have.', style: theme.textTheme.bodySmall),
+            Text(
+              '${failed.join(' and ')} didn\'t answer; showing what we have.',
+              style: theme.textTheme.bodySmall,
+            ),
           if (_foods case final foods?) ...[
-            if (foods.isEmpty) const Padding(padding: EdgeInsets.all(SarvixSpacing.lg), child: Text('No foods found.')),
+            if (foods.isEmpty)
+              const Padding(
+                padding: EdgeInsets.all(SarvixSpacing.lg),
+                child: Text('No foods found.'),
+              ),
             for (final f in foods)
               ListTile(
                 contentPadding: EdgeInsets.zero,
@@ -161,7 +189,12 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
 
 /// Choose how much; the nutrients shown are what gets logged.
 class PortionSheet extends ConsumerStatefulWidget {
-  const PortionSheet({super.key, required this.food, required this.date, required this.meal});
+  const PortionSheet({
+    super.key,
+    required this.food,
+    required this.date,
+    required this.meal,
+  });
   final Json food;
   final String date;
   final String meal;
@@ -174,7 +207,9 @@ class _PortionSheetState extends ConsumerState<PortionSheet> {
   late final List<Json> _servings = jsonList(widget.food['servings']);
   late String _unit = _servings.isEmpty ? 'g' : 'serving';
   late Json? _serving = _servings.firstOrNull;
-  late final _qty = TextEditingController(text: _servings.isEmpty ? '100' : '1');
+  late final _qty = TextEditingController(
+    text: _servings.isEmpty ? '100' : '1',
+  );
 
   @override
   void dispose() {
@@ -190,8 +225,12 @@ class _PortionSheetState extends ConsumerState<PortionSheet> {
   @override
   Widget build(BuildContext context) {
     final q = _quantity;
-    final grams = q == null ? null : toGrams(q, _unit, _serving?['grams'] as num?);
-    final n = grams == null ? null : scaleNutrients(widget.food['per100']! as Json, grams);
+    final grams = q == null
+        ? null
+        : toGrams(q, _unit, _serving?['grams'] as num?);
+    final n = grams == null
+        ? null
+        : scaleNutrients(widget.food['per100']! as Json, grams);
     return Padding(
       padding: EdgeInsets.only(
         left: SarvixSpacing.lg,
@@ -203,14 +242,19 @@ class _PortionSheetState extends ConsumerState<PortionSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(str(widget.food, 'name'), style: Theme.of(context).textTheme.titleLarge),
+          Text(
+            str(widget.food, 'name'),
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
           Row(
             children: [
               Expanded(
                 child: TextField(
                   key: const Key('portion-qty'),
                   controller: _qty,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
                   decoration: const InputDecoration(labelText: 'Amount'),
                   onChanged: (_) => setState(() {}),
                 ),
@@ -218,20 +262,35 @@ class _PortionSheetState extends ConsumerState<PortionSheet> {
               const SizedBox(width: SarvixSpacing.sm),
               Expanded(
                 child: DropdownButtonFormField<String>(
-                  initialValue: _unit == 'serving' ? 'serving:${_serving?['label']}' : _unit,
+                  initialValue: _unit == 'serving'
+                      ? 'serving:${_serving?['label']}'
+                      : _unit,
                   isExpanded: true,
                   decoration: const InputDecoration(labelText: 'Unit'),
                   items: [
-                    for (final s in _servings) DropdownMenuItem(value: 'serving:${s['label']}', child: Text('${s['label']} (${trimNum(s['grams']! as num)} g)')),
-                    DropdownMenuItem(value: 'g', child: Text(widget.food['liquid'] == true ? 'ml' : 'g')),
+                    for (final s in _servings)
+                      DropdownMenuItem(
+                        value: 'serving:${s['label']}',
+                        child: Text(
+                          '${s['label']} (${trimNum(s['grams']! as num)} g)',
+                        ),
+                      ),
+                    DropdownMenuItem(
+                      value: 'g',
+                      child: Text(widget.food['liquid'] == true ? 'ml' : 'g'),
+                    ),
                     const DropdownMenuItem(value: 'oz', child: Text('oz')),
                   ],
                   onChanged: (v) => setState(() {
                     if (v!.startsWith('serving:')) {
                       _unit = 'serving';
-                      _serving = _servings.firstWhere((s) => 'serving:${s['label']}' == v);
+                      _serving = _servings.firstWhere(
+                        (s) => 'serving:${s['label']}' == v,
+                      );
                     } else {
-                      _unit = v == 'g' && widget.food['liquid'] == true ? 'ml' : v;
+                      _unit = v == 'g' && widget.food['liquid'] == true
+                          ? 'ml'
+                          : v;
                     }
                   }),
                 ),
@@ -258,7 +317,8 @@ class _PortionSheetState extends ConsumerState<PortionSheet> {
                         'name': str(widget.food, 'name'),
                         'quantity': q,
                         'unit': _unit,
-                        if (_unit == 'serving') 'servingLabel': _serving?['label'],
+                        if (_unit == 'serving')
+                          'servingLabel': _serving?['label'],
                         'grams': roundJs(grams!),
                         'nutrients': n,
                       });
@@ -287,7 +347,9 @@ class QuickAddSheet extends ConsumerStatefulWidget {
 
 class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
   final _name = TextEditingController(text: 'Quick add');
-  final _fields = {for (final k in nutrientKeys.take(4)) k: TextEditingController()};
+  final _fields = {
+    for (final k in nutrientKeys.take(4)) k: TextEditingController(),
+  };
 
   @override
   void dispose() {
@@ -311,25 +373,37 @@ class _QuickAddSheetState extends ConsumerState<QuickAddSheet> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text('Quick add', style: Theme.of(context).textTheme.titleLarge),
-        TextField(controller: _name, decoration: const InputDecoration(labelText: 'Name')),
+        TextField(
+          controller: _name,
+          decoration: const InputDecoration(labelText: 'Name'),
+        ),
         for (final e in _fields.entries)
           TextField(
             key: Key('quick-${e.key}'),
             controller: e.value,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: InputDecoration(labelText: e.key == 'kcal' ? 'Calories (kcal)' : '${e.key[0].toUpperCase()}${e.key.substring(1)} (g)'),
+            decoration: InputDecoration(
+              labelText: e.key == 'kcal'
+                  ? 'Calories (kcal)'
+                  : '${e.key[0].toUpperCase()}${e.key.substring(1)} (g)',
+            ),
           ),
         const SizedBox(height: SarvixSpacing.lg),
         FilledButton(
           key: const Key('quick-log'),
           onPressed: () async {
-            final values = {for (final e in _fields.entries) e.key: double.tryParse(e.value.text.replaceAll(',', '.')) ?? 0};
+            final values = {
+              for (final e in _fields.entries)
+                e.key: double.tryParse(e.value.text.replaceAll(',', '.')) ?? 0,
+            };
             if (values['kcal']! <= 0) return;
             try {
               await ref.read(lifeApiProvider).addFoodEntry({
                 'date': widget.date,
                 'meal': widget.meal,
-                'name': _name.text.trim().isEmpty ? 'Quick add' : _name.text.trim(),
+                'name': _name.text.trim().isEmpty
+                    ? 'Quick add'
+                    : _name.text.trim(),
                 'quantity': 1,
                 'unit': 'serving',
                 'grams': 0,

@@ -68,7 +68,12 @@ class TripScreen extends ConsumerWidget {
 
 /// Saves a change to the trip, then reloads it (which also undoes the change
 /// on screen if the server refused it).
-Future<void> _patch(WidgetRef ref, BuildContext context, String id, Json patch) async {
+Future<void> _patch(
+  WidgetRef ref,
+  BuildContext context,
+  String id,
+  Json patch,
+) async {
   try {
     await ref.read(lifeApiProvider).updateTrip(id, patch);
   } catch (e) {
@@ -104,7 +109,9 @@ class _Overview extends ConsumerWidget {
         const SizedBox(height: SarvixSpacing.md),
         Text('Destinations', style: theme.textTheme.titleMedium),
         if (places.isEmpty)
-          const Text('No destinations yet. Add them on the web or from a place.'),
+          const Text(
+            'No destinations yet. Add them on the web or from a place.',
+          ),
         for (final p in places)
           ListTile(
             contentPadding: EdgeInsets.zero,
@@ -133,7 +140,10 @@ class _Overview extends ConsumerWidget {
           for (final day in itinerary) ...[
             Padding(
               padding: const EdgeInsets.only(top: SarvixSpacing.sm),
-              child: Text(friendlyDate(str(day, 'date')), style: theme.textTheme.titleSmall),
+              child: Text(
+                friendlyDate(str(day, 'date')),
+                style: theme.textTheme.titleSmall,
+              ),
             ),
             for (final item in jsonList(day['items']))
               Text('${item['time'] ?? ''} ${str(item, 'title')}'.trim()),
@@ -145,10 +155,13 @@ class _Overview extends ConsumerWidget {
           for (final t in transport)
             ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: Icon(t['kind'] == 'flight' ? Icons.flight : Icons.train_outlined),
+              leading: Icon(
+                t['kind'] == 'flight' ? Icons.flight : Icons.train_outlined,
+              ),
               title: Text('${str(t, 'from')} → ${str(t, 'to')}'),
               subtitle: Text(
-                '${friendlyDate(str(t, 'departDate'))} ${t['departTime'] ?? ''} ${str(t, 'carrier')} ${str(t, 'number')}'.trim(),
+                '${friendlyDate(str(t, 'departDate'))} ${t['departTime'] ?? ''} ${str(t, 'carrier')} ${str(t, 'number')}'
+                    .trim(),
               ),
             ),
           for (final r in reservations)
@@ -173,10 +186,18 @@ class _Overview extends ConsumerWidget {
               context: context,
               builder: (c) => AlertDialog(
                 title: const Text('Delete this trip?'),
-                content: const Text('Its expenses go too. Places stay on your map.'),
+                content: const Text(
+                  'Its expenses go too. Places stay on your map.',
+                ),
                 actions: [
-                  TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
-                  FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Delete')),
+                  TextButton(
+                    onPressed: () => Navigator.pop(c, false),
+                    child: const Text('Cancel'),
+                  ),
+                  FilledButton(
+                    onPressed: () => Navigator.pop(c, true),
+                    child: const Text('Delete'),
+                  ),
                 ],
               ),
             );
@@ -190,7 +211,12 @@ class _Overview extends ConsumerWidget {
     );
   }
 
-  Future<void> _complete(BuildContext context, WidgetRef ref, String id, int placeCount) async {
+  Future<void> _complete(
+    BuildContext context,
+    WidgetRef ref,
+    String id,
+    int placeCount,
+  ) async {
     var markVisited = placeCount > 0;
     var addMilestone = true;
     final go = await showDialog<bool>(
@@ -205,7 +231,11 @@ class _Overview extends ConsumerWidget {
                 CheckboxListTile(
                   value: markVisited,
                   onChanged: (v) => set(() => markVisited = v!),
-                  title: Text(placeCount == 1 ? 'Mark its place as visited' : 'Mark its $placeCount places as visited'),
+                  title: Text(
+                    placeCount == 1
+                        ? 'Mark its place as visited'
+                        : 'Mark its $placeCount places as visited',
+                  ),
                 ),
               CheckboxListTile(
                 value: addMilestone,
@@ -215,7 +245,10 @@ class _Overview extends ConsumerWidget {
             ],
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+            TextButton(
+              onPressed: () => Navigator.pop(c, false),
+              child: const Text('Cancel'),
+            ),
             FilledButton(
               key: const Key('trip-complete-confirm'),
               onPressed: () => Navigator.pop(c, true),
@@ -227,12 +260,14 @@ class _Overview extends ConsumerWidget {
     );
     if (go != true) return;
     try {
-      await ref.read(lifeApiProvider).completeTrip(
-        id,
-        today: ymd(DateTime.now()),
-        markVisited: markVisited,
-        addMilestone: addMilestone,
-      );
+      await ref
+          .read(lifeApiProvider)
+          .completeTrip(
+            id,
+            today: ymd(DateTime.now()),
+            markVisited: markVisited,
+            addMilestone: addMilestone,
+          );
     } catch (e) {
       if (context.mounted) showError(context, e);
     }
@@ -267,7 +302,13 @@ class _Budget extends ConsumerWidget {
         ),
         if (b['progress'] case final num p) ...[
           const SizedBox(height: SarvixSpacing.md),
-          Text('Budget used: ${trimNum(p)}%${b['alert'] == 'over' ? ' · over budget' : b['alert'] == 'near' ? ' · nearly there' : ''}'),
+          Text(
+            'Budget used: ${trimNum(p)}%${b['alert'] == 'over'
+                ? ' · over budget'
+                : b['alert'] == 'near'
+                ? ' · nearly there'
+                : ''}',
+          ),
           const SizedBox(height: SarvixSpacing.xs),
           LinearProgressIndicator(value: (p / 100).clamp(0, 1).toDouble()),
         ],
@@ -302,7 +343,9 @@ class _Budget extends ConsumerWidget {
                   isScrollControlled: true,
                   builder: (_) => ExpenseSheet(trip: trip),
                 );
-                if (added == true) ref.invalidate(tripProvider(trip['id']! as String));
+                if (added == true) {
+                  ref.invalidate(tripProvider(trip['id']! as String));
+                }
               },
             ),
             const SizedBox(width: SarvixSpacing.sm),
@@ -318,7 +361,11 @@ class _Budget extends ConsumerWidget {
         for (final e in expenses)
           ListTile(
             contentPadding: EdgeInsets.zero,
-            title: Text(str(e, 'description').isEmpty ? _cap(str(e, 'category')) : str(e, 'description')),
+            title: Text(
+              str(e, 'description').isEmpty
+                  ? _cap(str(e, 'category'))
+                  : str(e, 'description'),
+            ),
             subtitle: Text(
               '${friendlyDate(str(e, 'date'))} · ${_cap(str(e, 'category'))}${e['personalShare'] != null ? ' · your share ${money(e['personalShare']! as num, str(e, 'currency'))}' : ''}',
             ),
@@ -332,10 +379,19 @@ class _Budget extends ConsumerWidget {
     );
   }
 
-  Future<void> _setBudget(BuildContext context, WidgetRef ref, Json trip) async {
+  Future<void> _setBudget(
+    BuildContext context,
+    WidgetRef ref,
+    Json trip,
+  ) async {
     final currency = str(trip, 'currency');
     final ctrl = TextEditingController(
-      text: trip['budget'] == null ? '' : money(trip['budget']! as num, currency).replaceAll(RegExp(r'[^\d.]'), ''),
+      text: trip['budget'] == null
+          ? ''
+          : money(
+              trip['budget']! as num,
+              currency,
+            ).replaceAll(RegExp(r'[^\d.]'), ''),
     );
     final value = await showDialog<String>(
       context: context,
@@ -344,11 +400,19 @@ class _Budget extends ConsumerWidget {
         content: TextField(
           controller: ctrl,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: const InputDecoration(hintText: 'Leave empty for no budget'),
+          decoration: const InputDecoration(
+            hintText: 'Leave empty for no budget',
+          ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(c, ctrl.text), child: const Text('Save')),
+          TextButton(
+            onPressed: () => Navigator.pop(c),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(c, ctrl.text),
+            child: const Text('Save'),
+          ),
         ],
       ),
     );
@@ -400,10 +464,14 @@ class _ExpenseSheetState extends ConsumerState<ExpenseSheet> {
     if (_share.text.trim().isNotEmpty) {
       share = parseMinor(_share.text, _currency);
       if (share == null) {
-        return setState(() => _error = 'Enter your share as a number, or leave it empty.');
+        return setState(
+          () => _error = 'Enter your share as a number, or leave it empty.',
+        );
       }
       if (share > amount) {
-        return setState(() => _error = "Your share can't be more than the amount.");
+        return setState(
+          () => _error = "Your share can't be more than the amount.",
+        );
       }
     }
     try {
@@ -418,7 +486,11 @@ class _ExpenseSheetState extends ConsumerState<ExpenseSheet> {
       });
       if (mounted) Navigator.of(context).pop(true);
     } catch (e) {
-      if (mounted) setState(() => _error = e is Exception ? "Couldn't add it. Try again." : '$e');
+      if (mounted) {
+        setState(
+          () => _error = e is Exception ? "Couldn't add it. Try again." : '$e',
+        );
+      }
     }
   }
 
@@ -436,14 +508,20 @@ class _ExpenseSheetState extends ConsumerState<ExpenseSheet> {
         children: [
           Text('Add expense', style: Theme.of(context).textTheme.titleLarge),
           if (_error != null)
-            Text(_error!, key: const Key('expense-error'), style: TextStyle(color: Theme.of(context).colorScheme.error)),
+            Text(
+              _error!,
+              key: const Key('expense-error'),
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
           Row(
             children: [
               Expanded(
                 child: TextField(
                   key: const Key('expense-amount'),
                   controller: _amount,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
                   decoration: const InputDecoration(labelText: 'Amount'),
                 ),
               ),
@@ -472,11 +550,16 @@ class _ExpenseSheetState extends ConsumerState<ExpenseSheet> {
             initialValue: _category,
             decoration: const InputDecoration(labelText: 'Category'),
             items: [
-              for (final c in _categories) DropdownMenuItem(value: c, child: Text(_cap(c))),
+              for (final c in _categories)
+                DropdownMenuItem(value: c, child: Text(_cap(c))),
             ],
             onChanged: (v) => setState(() => _category = v!),
           ),
-          DateField(label: 'Date', value: _date, onChanged: (v) => setState(() => _date = v!)),
+          DateField(
+            label: 'Date',
+            value: _date,
+            onChanged: (v) => setState(() => _date = v!),
+          ),
           TextField(
             key: const Key('expense-share'),
             controller: _share,
@@ -487,14 +570,19 @@ class _ExpenseSheetState extends ConsumerState<ExpenseSheet> {
             ),
           ),
           const SizedBox(height: SarvixSpacing.lg),
-          FilledButton(key: const Key('expense-save'), onPressed: _add, child: const Text('Add')),
+          FilledButton(
+            key: const Key('expense-save'),
+            onPressed: _add,
+            child: const Text('Add'),
+          ),
         ],
       ),
     ),
   );
 }
 
-final _templates = (jsonDecode(checklistTemplatesJson) as List<Object?>).cast<Json>();
+final _templates = (jsonDecode(checklistTemplatesJson) as List<Object?>)
+    .cast<Json>();
 
 class _Checklists extends ConsumerWidget {
   const _Checklists({required this.detail});
@@ -505,8 +593,12 @@ class _Checklists extends ConsumerWidget {
     final trip = detail['trip']! as Json;
     final id = trip['id']! as String;
     final lists = jsonList(trip['checklists']);
-    Future<void> save(List<Json> next) => _patch(ref, context, id, {'checklists': next});
-    final done = lists.expand((l) => jsonList(l['items'])).where((i) => i['done'] == true).length;
+    Future<void> save(List<Json> next) =>
+        _patch(ref, context, id, {'checklists': next});
+    final done = lists
+        .expand((l) => jsonList(l['items']))
+        .where((i) => i['done'] == true)
+        .length;
     final total = lists.expand((l) => jsonList(l['items'])).length;
     return ListView(
       padding: const EdgeInsets.all(SarvixSpacing.lg),
@@ -549,8 +641,14 @@ class _Checklists extends ConsumerWidget {
                     'id': _newId(),
                     'name': str(t, 'name'),
                     'items': [
-                      for (final text in (t['items']! as List<Object?>).cast<String>())
-                        {'id': _newId(), 'text': text, 'done': false, 'group': ''},
+                      for (final text
+                          in (t['items']! as List<Object?>).cast<String>())
+                        {
+                          'id': _newId(),
+                          'text': text,
+                          'done': false,
+                          'group': '',
+                        },
                     ],
                   },
                 ]),

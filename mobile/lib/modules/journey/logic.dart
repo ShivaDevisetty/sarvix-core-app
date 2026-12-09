@@ -84,9 +84,9 @@ String paletteFor(String appearance, DateTime now) {
 /// just replaced is never replaced again.
 String themedSvg(String svg, Map<String, String> palette) {
   if (palette.isEmpty) return svg;
-  final re = RegExp(palette.keys.map(RegExp.escape).join('|'), caseSensitive: false);
-  return svg.replaceAllMapped(
-    re,
-    (m) => palette[m[0]!.toLowerCase()] ?? m[0]!,
+  final re = RegExp(
+    palette.keys.map(RegExp.escape).join('|'),
+    caseSensitive: false,
   );
+  return svg.replaceAllMapped(re, (m) => palette[m[0]!.toLowerCase()] ?? m[0]!);
 }

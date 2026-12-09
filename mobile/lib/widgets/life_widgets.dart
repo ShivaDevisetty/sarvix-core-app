@@ -6,7 +6,12 @@ import '../theme/tokens.g.dart';
 
 /// Small labelled number used across Fitness, Travel and My Journey.
 class StatTile extends StatelessWidget {
-  const StatTile({super.key, required this.label, required this.value, this.note});
+  const StatTile({
+    super.key,
+    required this.label,
+    required this.value,
+    this.note,
+  });
   final String label;
   final String value;
   final String? note;

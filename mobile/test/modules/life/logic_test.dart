@@ -23,7 +23,11 @@ void main() {
     test('units to grams', () {
       for (final c in _cases(v, 'toGrams')) {
         expect(
-          toGrams(c['quantity']! as num, c['unit']! as String, c['servingGrams'] as num?),
+          toGrams(
+            c['quantity']! as num,
+            c['unit']! as String,
+            c['servingGrams'] as num?,
+          ),
           closeTo((c['grams']! as num).toDouble(), 0.001),
           reason: '$c',
         );
@@ -32,16 +36,25 @@ void main() {
 
     test('nutrients scale to a portion', () {
       for (final c in _cases(v, 'scale')) {
-        final out = scaleNutrients(c['per100']! as Map<String, Object?>, c['grams']! as num);
+        final out = scaleNutrients(
+          c['per100']! as Map<String, Object?>,
+          c['grams']! as num,
+        );
         (c['out']! as Map<String, Object?>).forEach((k, want) {
-          expect(out[k], closeTo((want! as num).toDouble(), 1e-9), reason: '$k in $c');
+          expect(
+            out[k],
+            closeTo((want! as num).toDouble(), 1e-9),
+            reason: '$k in $c',
+          );
         });
       }
     });
 
     test('nutrients add up', () {
       final c = v['sum']! as Map<String, Object?>;
-      final out = sumNutrients((c['items']! as List<Object?>).cast<Map<String, Object?>>());
+      final out = sumNutrients(
+        (c['items']! as List<Object?>).cast<Map<String, Object?>>(),
+      );
       (c['out']! as Map<String, Object?>).forEach((k, want) {
         expect(out[k], closeTo((want! as num).toDouble(), 1e-9), reason: k);
       });
@@ -49,7 +62,11 @@ void main() {
 
     test('BMI and estimated one-rep max', () {
       for (final c in _cases(v, 'bmi')) {
-        expect(bmi(c['weightKg'] as num?, c['heightCm'] as num?), c['bmi'], reason: '$c');
+        expect(
+          bmi(c['weightKg'] as num?, c['heightCm'] as num?),
+          c['bmi'],
+          reason: '$c',
+        );
       }
       for (final c in _cases(v, 'e1rm')) {
         expect(
@@ -88,7 +105,11 @@ void main() {
 
   test('journey goal progress', () {
     for (final c in _cases(_vectors('journey'), 'goalProgress')) {
-      expect(goalProgress(c['goal']! as Map<String, Object?>), c['out'], reason: '$c');
+      expect(
+        goalProgress(c['goal']! as Map<String, Object?>),
+        c['out'],
+        reason: '$c',
+      );
     }
   });
 

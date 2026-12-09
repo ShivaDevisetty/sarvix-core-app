@@ -30,7 +30,8 @@ class LifeApi {
 
   // --- Fitness ----------------------------------------------------------------
 
-  Future<Json> fitnessOverview() => _api.call('GET', '/api/v1/fitness/overview');
+  Future<Json> fitnessOverview() =>
+      _api.call('GET', '/api/v1/fitness/overview');
 
   Future<Json> profile() => _api.call('GET', '/api/v1/fitness/profile');
 
@@ -66,7 +67,10 @@ class LifeApi {
 
   /// Your foods, then the cache, then Open Food Facts and USDA.
   Future<(List<Json>, List<Json>)> searchFoods(String q) async {
-    final r = await _api.call('GET', '/api/v1/fitness/foods/search${_q({'q': q})}');
+    final r = await _api.call(
+      'GET',
+      '/api/v1/fitness/foods/search${_q({'q': q})}',
+    );
     return (jsonList(r['foods']), jsonList(r['sources']));
   }
 
@@ -92,15 +96,20 @@ class LifeApi {
       _api.call('POST', '/api/v1/fitness/health/sync', body: body);
 
   Future<List<Json>> healthConnections() async => jsonList(
-    (await _api.call('GET', '/api/v1/fitness/health/connections'))['connections'],
+    (await _api.call(
+      'GET',
+      '/api/v1/fitness/health/connections',
+    ))['connections'],
   );
 
   /// Disconnects a device; with [purge] its synced data is deleted too.
-  Future<void> disconnectHealth(String deviceId, {bool purge = false}) =>
-      _api.call(
-        'DELETE',
-        '/api/v1/fitness/health/connections/${Uri.encodeComponent(deviceId)}${purge ? '?purge=1' : ''}',
-      );
+  Future<void> disconnectHealth(
+    String deviceId, {
+    bool purge = false,
+  }) => _api.call(
+    'DELETE',
+    '/api/v1/fitness/health/connections/${Uri.encodeComponent(deviceId)}${purge ? '?purge=1' : ''}',
+  );
 
   // --- Travel -----------------------------------------------------------------
 

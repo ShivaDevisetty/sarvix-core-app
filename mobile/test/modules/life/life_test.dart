@@ -21,7 +21,11 @@ class FakeHealth implements HealthAdapter {
   }
 
   @override
-  Future<HealthBatch> read(Set<String> types, DateTime from, DateTime to) async => const HealthBatch(
+  Future<HealthBatch> read(
+    Set<String> types,
+    DateTime from,
+    DateTime to,
+  ) async => const HealthBatch(
     days: [
       {'date': '2026-12-09', 'steps': 9100, 'sleepMin': 430},
     ],
@@ -84,7 +88,9 @@ void main() {
   testWidgets('logs a food by search and by barcode', (tester) async {
     final server = await lifeApp(
       tester,
-      overrides: [barcodeScanProvider.overrideWithValue((_) async => '3017620422003')],
+      overrides: [
+        barcodeScanProvider.overrideWithValue((_) async => '3017620422003'),
+      ],
     );
     await openMenuItem(tester, 'menu-fitness');
     await tester.tap(find.text('Food'));
@@ -155,7 +161,10 @@ void main() {
     expect(find.byKey(const Key('rest-timer')), findsOneWidget);
     expect(find.textContaining('estimated 1RM 76 kg'), findsOneWidget);
     await tester.pump(const Duration(milliseconds: 700));
-    final set = ((server.life.workouts.single['exercises']! as List).single as Map)['sets'] as List;
+    final set =
+        ((server.life.workouts.single['exercises']! as List).single
+                as Map)['sets']
+            as List;
     expect(set.single, containsPair('reps', 8));
     expect(set.single, containsPair('done', true));
 
@@ -166,7 +175,10 @@ void main() {
 
   testWidgets('syncs health data from the phone', (tester) async {
     final health = FakeHealth();
-    final server = await lifeApp(tester, overrides: [healthAdapterProvider.overrideWithValue(health)]);
+    final server = await lifeApp(
+      tester,
+      overrides: [healthAdapterProvider.overrideWithValue(health)],
+    );
     await openMenuItem(tester, 'menu-fitness');
     await tester.tap(find.text('Health'));
     await tester.pumpAndSettle();
@@ -178,12 +190,21 @@ void main() {
     expect(sent['deviceId'], 'device-1');
     expect(sent['platform'], 'health_connect');
     expect((sent['days']! as List).single, containsPair('steps', 9100));
-    expect(find.text('Synced 1 days, 0 workouts and 1 body entries.'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('Disconnect'), 200, scrollable: find.byType(Scrollable).last);
+    expect(
+      find.text('Synced 1 days, 0 workouts and 1 body entries.'),
+      findsOneWidget,
+    );
+    await tester.scrollUntilVisible(
+      find.text('Disconnect'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
     expect(find.textContaining('Last sync'), findsOneWidget);
   });
 
-  testWidgets('creates a trip, fills a checklist and adds an expense', (tester) async {
+  testWidgets('creates a trip, fills a checklist and adds an expense', (
+    tester,
+  ) async {
     final server = await lifeApp(tester);
     await openMenuItem(tester, 'menu-travel');
     await tester.tap(find.byKey(const Key('travel-new-trip')));
@@ -199,7 +220,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Passport or ID'));
     await tester.pumpAndSettle();
-    final items = ((server.life.trips.single['checklists']! as List).single as Map)['items'] as List;
+    final items =
+        ((server.life.trips.single['checklists']! as List).single
+                as Map)['items']
+            as List;
     expect(items.first, containsPair('done', true));
     expect(find.textContaining('1 of '), findsOneWidget);
 
@@ -211,7 +235,10 @@ void main() {
     await tester.enterText(find.byKey(const Key('expense-share')), '50');
     await tester.tap(find.byKey(const Key('expense-save')));
     await tester.pumpAndSettle();
-    expect(find.text("Your share can't be more than the amount."), findsOneWidget);
+    expect(
+      find.text("Your share can't be more than the amount."),
+      findsOneWidget,
+    );
     await tester.enterText(find.byKey(const Key('expense-share')), '20');
     await tester.enterText(find.byKey(const Key('expense-what')), 'Dinner');
     await tester.tap(find.byKey(const Key('expense-save')));
@@ -221,10 +248,15 @@ void main() {
     expect(find.text('Dinner'), findsOneWidget);
   });
 
-  testWidgets('a maps link shared into the app becomes a place', (tester) async {
+  testWidgets('a maps link shared into the app becomes a place', (
+    tester,
+  ) async {
     final shares = StreamController<String>();
     addTearDown(shares.close);
-    final server = await lifeApp(tester, overrides: [sharedTextProvider.overrideWithValue(shares.stream)]);
+    final server = await lifeApp(
+      tester,
+      overrides: [sharedTextProvider.overrideWithValue(shares.stream)],
+    );
     shares.add(
       'Eiffel Tower https://www.google.com/maps/place/Eiffel+Tower/@48.8583701,2.2944813,17z',
     );
@@ -237,34 +269,52 @@ void main() {
     expect(place['lat'], 48.8583701);
   });
 
-  testWidgets('adds a milestone, opens it from the Realm, and turns a goal step into a task', (tester) async {
-    final server = await lifeApp(tester, seed: (s) => s.life.addMilestone('Graduated', 'education'));
-    await openMenuItem(tester, 'menu-journey');
+  testWidgets(
+    'adds a milestone, opens it from the Realm, and turns a goal step into a task',
+    (tester) async {
+      final server = await lifeApp(
+        tester,
+        seed: (s) => s.life.addMilestone('Graduated', 'education'),
+      );
+      await openMenuItem(tester, 'menu-journey');
 
-    await tapVisible(tester, find.byKey(const Key('realm-academy')));
-    expect(find.text('Graduated'), findsWidgets);
-    await tester.tap(find.text('Graduated').last);
-    await tester.pumpAndSettle();
-    expect(find.text('Milestone'), findsOneWidget);
-    await tester.tapAt(const Offset(10, 10));
-    await tester.pumpAndSettle();
+      await tapVisible(tester, find.byKey(const Key('realm-academy')));
+      expect(find.text('Graduated'), findsWidgets);
+      await tester.tap(find.text('Graduated').last);
+      await tester.pumpAndSettle();
+      expect(find.text('Milestone'), findsOneWidget);
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const Key('journey-add-milestone')));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byKey(const Key('milestone-title')), 'First marathon');
-    await tapVisible(tester, find.byKey(const Key('milestone-save')));
-    expect(server.life.milestones.map((m) => m['title']), contains('First marathon'));
+      await tester.tap(find.byKey(const Key('journey-add-milestone')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('milestone-title')),
+        'First marathon',
+      );
+      await tapVisible(tester, find.byKey(const Key('milestone-save')));
+      expect(
+        server.life.milestones.map((m) => m['title']),
+        contains('First marathon'),
+      );
 
-    await tester.tap(find.byKey(const Key('journey-new-goal')));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byKey(const Key('goal-title')), 'Learn Portuguese');
-    await tapVisible(tester, find.byKey(const Key('goal-step')));
-    await tester.enterText(find.byKey(const Key('goal-step')), 'Book a course');
-    await tapVisible(tester, find.byKey(const Key('goal-step-add')));
-    final make = find.textContaining('Make a task');
-    await tapVisible(tester, make);
-    expect(server.life.tasksMade, hasLength(1));
-    expect(server.life.goals.single['title'], 'Learn Portuguese');
-    expect(find.text('Task'), findsOneWidget);
-  });
+      await tester.tap(find.byKey(const Key('journey-new-goal')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('goal-title')),
+        'Learn Portuguese',
+      );
+      await tapVisible(tester, find.byKey(const Key('goal-step')));
+      await tester.enterText(
+        find.byKey(const Key('goal-step')),
+        'Book a course',
+      );
+      await tapVisible(tester, find.byKey(const Key('goal-step-add')));
+      final make = find.textContaining('Make a task');
+      await tapVisible(tester, make);
+      expect(server.life.tasksMade, hasLength(1));
+      expect(server.life.goals.single['title'], 'Learn Portuguese');
+      expect(find.text('Task'), findsOneWidget);
+    },
+  );
 }

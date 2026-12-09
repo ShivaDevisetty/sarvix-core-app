@@ -69,9 +69,9 @@ class _TravelScreenState extends ConsumerState<TravelScreen> {
           );
           if (id == null || !context.mounted) return;
           ref.invalidate(travelOverviewProvider);
-          await Navigator.of(context).push(
-            MaterialPageRoute<void>(builder: (_) => TripScreen(id: id)),
-          );
+          await Navigator.of(
+            context,
+          ).push(MaterialPageRoute<void>(builder: (_) => TripScreen(id: id)));
           ref.invalidate(travelOverviewProvider);
         },
       ),
@@ -93,7 +93,9 @@ class _TravelScreenState extends ConsumerState<TravelScreen> {
     final shown = places.where((p) => _filters.contains(p['status'])).toList();
     Future<void> openTrip(Json t) async {
       await Navigator.of(context).push(
-        MaterialPageRoute<void>(builder: (_) => TripScreen(id: t['id']! as String)),
+        MaterialPageRoute<void>(
+          builder: (_) => TripScreen(id: t['id']! as String),
+        ),
       );
       ref.invalidate(travelOverviewProvider);
     }
@@ -108,7 +110,10 @@ class _TravelScreenState extends ConsumerState<TravelScreen> {
       children: [
         StatGrid(
           tiles: [
-            StatTile(label: 'Countries visited', value: '${stats['countries']}'),
+            StatTile(
+              label: 'Countries visited',
+              value: '${stats['countries']}',
+            ),
             StatTile(label: 'Cities visited', value: '${stats['cities']}'),
             StatTile(label: 'Trips completed', value: '${stats['trips']}'),
             StatTile(label: 'On the wishlist', value: '${stats['wishlist']}'),
@@ -206,9 +211,7 @@ class _PlaceList extends StatelessWidget {
           ListTile(
             leading: Icon(Icons.place, color: statusColor(str(p, 'status'), b)),
             title: Text(str(p, 'name')),
-            subtitle: Text(
-              '${statusLabels[p['status']]} · ${str(p, 'kind')}',
-            ),
+            subtitle: Text('${statusLabels[p['status']]} · ${str(p, 'kind')}'),
             onTap: () => onOpen(p),
           ),
       ],
@@ -353,7 +356,9 @@ class _PlaceSheetState extends ConsumerState<PlaceSheet> {
             if (names.isNotEmpty)
               DropdownButtonFormField<String>(
                 key: const Key('place-country'),
-                initialValue: names.containsKey(_p['country']) ? _p['country'] as String : null,
+                initialValue: names.containsKey(_p['country'])
+                    ? _p['country'] as String
+                    : null,
                 isExpanded: true,
                 decoration: const InputDecoration(labelText: 'Country'),
                 items: [
@@ -395,7 +400,9 @@ class _PlaceSheetState extends ConsumerState<PlaceSheet> {
                             await ref
                                 .read(lifeApiProvider)
                                 .deletePlace(_p['id']! as String);
-                            if (context.mounted) Navigator.of(context).pop(true);
+                            if (context.mounted) {
+                              Navigator.of(context).pop(true);
+                            }
                           },
                     child: const Text('Delete'),
                   ),
@@ -469,7 +476,10 @@ class _NewTripSheetState extends ConsumerState<NewTripSheet> {
       children: [
         Text('New trip', style: Theme.of(context).textTheme.titleLarge),
         if (_error != null)
-          Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+          Text(
+            _error!,
+            style: TextStyle(color: Theme.of(context).colorScheme.error),
+          ),
         TextField(
           key: const Key('trip-name'),
           controller: _name,
@@ -484,7 +494,11 @@ class _NewTripSheetState extends ConsumerState<NewTripSheet> {
             if (_end.compareTo(_start) < 0) _end = _start;
           }),
         ),
-        DateField(label: 'Ends', value: _end, onChanged: (v) => setState(() => _end = v!)),
+        DateField(
+          label: 'Ends',
+          value: _end,
+          onChanged: (v) => setState(() => _end = v!),
+        ),
         DropdownButtonFormField<String>(
           initialValue: _currency,
           decoration: const InputDecoration(labelText: 'Budget currency'),

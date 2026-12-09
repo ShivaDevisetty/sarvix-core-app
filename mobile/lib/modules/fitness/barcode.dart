@@ -7,9 +7,10 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 typedef BarcodeScan = Future<String?> Function(BuildContext context);
 
 final barcodeScanProvider = Provider<BarcodeScan>(
-  (ref) => (context) => Navigator.of(context).push<String>(
-    MaterialPageRoute(builder: (_) => const _ScannerPage()),
-  ),
+  (ref) =>
+      (context) => Navigator.of(
+        context,
+      ).push<String>(MaterialPageRoute(builder: (_) => const _ScannerPage())),
 );
 
 class _ScannerPage extends StatefulWidget {
@@ -21,7 +22,12 @@ class _ScannerPage extends StatefulWidget {
 
 class _ScannerPageState extends State<_ScannerPage> {
   final _controller = MobileScannerController(
-    formats: const [BarcodeFormat.ean13, BarcodeFormat.ean8, BarcodeFormat.upcA, BarcodeFormat.upcE],
+    formats: const [
+      BarcodeFormat.ean13,
+      BarcodeFormat.ean8,
+      BarcodeFormat.upcA,
+      BarcodeFormat.upcE,
+    ],
   );
   bool _done = false;
 
@@ -37,7 +43,10 @@ class _ScannerPageState extends State<_ScannerPage> {
     body: MobileScanner(
       controller: _controller,
       onDetect: (capture) {
-        final code = capture.barcodes.map((b) => b.rawValue).whereType<String>().firstOrNull;
+        final code = capture.barcodes
+            .map((b) => b.rawValue)
+            .whereType<String>()
+            .firstOrNull;
         if (code == null || _done) return;
         _done = true;
         Navigator.of(context).pop(code);
@@ -45,7 +54,9 @@ class _ScannerPageState extends State<_ScannerPage> {
       errorBuilder: (context, error) => const Center(
         child: Padding(
           padding: EdgeInsets.all(24),
-          child: Text("The camera isn't available. Allow camera access in Settings, or search by name."),
+          child: Text(
+            "The camera isn't available. Allow camera access in Settings, or search by name.",
+          ),
         ),
       ),
     ),

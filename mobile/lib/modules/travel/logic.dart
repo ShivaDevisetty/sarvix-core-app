@@ -48,7 +48,9 @@ double? _num(String? v) => v == null ? null : double.tryParse(v);
 bool _valid(double? lat, double? lng) =>
     lat != null && lng != null && lat.abs() <= 90 && lng.abs() <= 180;
 
-final _pairRe = RegExp(r'^\s*(-?\d{1,2}(?:\.\d+)?)\s*,\s*(-?\d{1,3}(?:\.\d+)?)\s*$');
+final _pairRe = RegExp(
+  r'^\s*(-?\d{1,2}(?:\.\d+)?)\s*,\s*(-?\d{1,3}(?:\.\d+)?)\s*$',
+);
 
 (double?, double?) _pair(String? s) {
   final m = s == null ? null : _pairRe.firstMatch(s);
@@ -81,7 +83,8 @@ ParsedLink parseMapLink(String raw) {
   double? lng;
 
   // Google: !3dLAT!4dLNG is the place itself; @LAT,LNG is the viewport centre.
-  final bang = RegExp(r'!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)').firstMatch(text);
+  final bang = RegExp(r'!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)')
+      .firstMatch(text);
   final at = RegExp(r'@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)').firstMatch(text);
   if (bang != null) {
     (lat, lng) = (_num(bang[1]), _num(bang[2]));
@@ -89,7 +92,15 @@ ParsedLink parseMapLink(String raw) {
     (lat, lng) = (_num(at[1]), _num(at[2]));
   }
   final params = url.queryParameters;
-  for (final key in ['ll', 'q', 'query', 'destination', 'daddr', 'sll', 'center']) {
+  for (final key in [
+    'll',
+    'q',
+    'query',
+    'destination',
+    'daddr',
+    'sll',
+    'center',
+  ]) {
     if (_valid(lat, lng)) break;
     (lat, lng) = _pair(params[key]);
   }

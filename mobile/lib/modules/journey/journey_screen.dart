@@ -87,19 +87,44 @@ class _Body extends ConsumerWidget {
     final counts = o['counts']! as Json;
     final milestones = jsonList(o['milestones']);
     final goals = jsonList(o['goals']);
-    final active = goals.where((g) => g['status'] != 'done' && g['status'] != 'dropped');
+    final active = goals.where(
+      (g) => g['status'] != 'done' && g['status'] != 'dropped',
+    );
     final appearance = str(o['prefs']! as Json, 'appearance', 'auto');
     final timeline = [...milestones]
-      ..sort((a, b) => str(b, 'startDate', '0000').compareTo(str(a, 'startDate', '0000')));
+      ..sort(
+        (a, b) =>
+            str(b, 'startDate', '0000').compareTo(str(a, 'startDate', '0000')),
+      );
     return ListView(
-      padding: const EdgeInsets.fromLTRB(SarvixSpacing.lg, SarvixSpacing.lg, SarvixSpacing.lg, 96),
+      padding: const EdgeInsets.fromLTRB(
+        SarvixSpacing.lg,
+        SarvixSpacing.lg,
+        SarvixSpacing.lg,
+        96,
+      ),
       children: [
         StatGrid(
           tiles: [
-            StatTile(label: 'Behind you', value: '${counts['past']}', note: 'past milestones'),
-            StatTile(label: 'Now', value: '${counts['present']}', note: 'ongoing'),
-            StatTile(label: 'Ahead', value: '${counts['future']}', note: 'planned'),
-            StatTile(label: 'Goals done', value: '${counts['done']} of ${counts['goals']}'),
+            StatTile(
+              label: 'Behind you',
+              value: '${counts['past']}',
+              note: 'past milestones',
+            ),
+            StatTile(
+              label: 'Now',
+              value: '${counts['present']}',
+              note: 'ongoing',
+            ),
+            StatTile(
+              label: 'Ahead',
+              value: '${counts['future']}',
+              note: 'planned',
+            ),
+            StatTile(
+              label: 'Goals done',
+              value: '${counts['done']} of ${counts['goals']}',
+            ),
           ],
         ),
         const SizedBox(height: SarvixSpacing.lg),
@@ -151,7 +176,13 @@ class _Body extends ConsumerWidget {
     );
   }
 
-  void _landmark(BuildContext context, WidgetRef ref, String id, List<Json> milestones, List<Json> goals) {
+  void _landmark(
+    BuildContext context,
+    WidgetRef ref,
+    String id,
+    List<Json> milestones,
+    List<Json> goals,
+  ) {
     final l = jsonList(_realm['landmarks']).firstWhere((x) => x['id'] == id);
     final here = milestones.where((m) => landmarkOf(m) == id).toList();
     showModalBottomSheet<void>(
@@ -183,7 +214,12 @@ class _Body extends ConsumerWidget {
 /// The Living Realm: an original illustrated island (contract/realm.svg).
 /// Each landmark is a button with a count badge, so it reads without colour.
 class Realm extends ConsumerWidget {
-  const Realm({super.key, required this.counts, required this.palette, required this.onSelect});
+  const Realm({
+    super.key,
+    required this.counts,
+    required this.palette,
+    required this.onSelect,
+  });
   final Map<String, num> counts;
   final String palette;
   final ValueChanged<String> onSelect;
@@ -193,7 +229,9 @@ class Realm extends ConsumerWidget {
     final svg = ref.watch(realmSvgProvider).value;
     final w = (_realm['width']! as num).toDouble();
     final h = (_realm['height']! as num).toDouble();
-    final colours = ((_realm['palettes']! as Json)[palette] as Json? ?? const {}).cast<String, String>();
+    final colours =
+        ((_realm['palettes']! as Json)[palette] as Json? ?? const {})
+            .cast<String, String>();
     final theme = Theme.of(context);
     return AspectRatio(
       aspectRatio: w / h,
@@ -207,7 +245,12 @@ class Realm extends ConsumerWidget {
                 Positioned.fill(
                   child: svg == null
                       ? ColoredBox(color: theme.colorScheme.surfaceContainerLow)
-                      : ExcludeSemantics(child: SvgPicture.string(themedSvg(svg, colours), fit: BoxFit.fill)),
+                      : ExcludeSemantics(
+                          child: SvgPicture.string(
+                            themedSvg(svg, colours),
+                            fit: BoxFit.fill,
+                          ),
+                        ),
                 ),
                 for (final l in jsonList(_realm['landmarks']))
                   Positioned(
@@ -217,7 +260,8 @@ class Realm extends ConsumerWidget {
                     child: Center(
                       child: Semantics(
                         button: true,
-                        label: '${l['name']}: ${counts[l['id']] ?? 0} milestones. ${l['text']}',
+                        label:
+                            '${l['name']}: ${counts[l['id']] ?? 0} milestones. ${l['text']}',
                         excludeSemantics: true,
                         child: ActionChip(
                           key: Key('realm-${l['id']}'),
@@ -248,7 +292,11 @@ class MilestoneSheet extends ConsumerStatefulWidget {
 }
 
 class _MilestoneSheetState extends ConsumerState<MilestoneSheet> {
-  late final Json _m = {'kind': 'achievement', 'status': 'past', ...widget.milestone};
+  late final Json _m = {
+    'kind': 'achievement',
+    'status': 'past',
+    ...widget.milestone,
+  };
   late final _title = TextEditingController(text: str(_m, 'title'));
   late final _org = TextEditingController(text: str(_m, 'organisation'));
   late final _place = TextEditingController(text: str(_m, 'location'));
@@ -266,7 +314,9 @@ class _MilestoneSheetState extends ConsumerState<MilestoneSheet> {
   }
 
   Future<void> _save() async {
-    if (_title.text.trim().isEmpty) return setState(() => _error = 'Give it a title.');
+    if (_title.text.trim().isEmpty) {
+      return setState(() => _error = 'Give it a title.');
+    }
     final body = {
       'kind': _m['kind'],
       'title': _title.text.trim(),
@@ -306,14 +356,24 @@ class _MilestoneSheetState extends ConsumerState<MilestoneSheet> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(_editing ? 'Milestone' : 'Add milestone', style: Theme.of(context).textTheme.titleLarge),
-          if (_error != null) Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+          Text(
+            _editing ? 'Milestone' : 'Add milestone',
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+          if (_error != null)
+            Text(
+              _error!,
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
           DropdownButtonFormField<String>(
             key: const Key('milestone-kind'),
             initialValue: str(_m, 'kind'),
             isExpanded: true,
             decoration: const InputDecoration(labelText: 'Kind'),
-            items: [for (final (k, l) in milestoneKinds) DropdownMenuItem(value: k, child: Text(l))],
+            items: [
+              for (final (k, l) in milestoneKinds)
+                DropdownMenuItem(value: k, child: Text(l)),
+            ],
             onChanged: (v) => setState(() => _m['kind'] = v),
           ),
           TextField(
@@ -343,8 +403,14 @@ class _MilestoneSheetState extends ConsumerState<MilestoneSheet> {
             clearable: true,
             onChanged: (v) => setState(() => _m['endDate'] = v),
           ),
-          TextField(controller: _org, decoration: const InputDecoration(labelText: 'Organisation')),
-          TextField(controller: _place, decoration: const InputDecoration(labelText: 'Where')),
+          TextField(
+            controller: _org,
+            decoration: const InputDecoration(labelText: 'Organisation'),
+          ),
+          TextField(
+            controller: _place,
+            decoration: const InputDecoration(labelText: 'Where'),
+          ),
           if (_m['kind'] == 'certification') ...[
             DateField(
               label: 'Expires',
@@ -371,13 +437,19 @@ class _MilestoneSheetState extends ConsumerState<MilestoneSheet> {
               if (_editing)
                 TextButton(
                   onPressed: () async {
-                    await ref.read(lifeApiProvider).deleteMilestone(_m['id']! as String);
+                    await ref
+                        .read(lifeApiProvider)
+                        .deleteMilestone(_m['id']! as String);
                     if (context.mounted) Navigator.of(context).pop(true);
                   },
                   child: const Text('Delete'),
                 ),
               const Spacer(),
-              FilledButton(key: const Key('milestone-save'), onPressed: _save, child: const Text('Save')),
+              FilledButton(
+                key: const Key('milestone-save'),
+                onPressed: _save,
+                child: const Text('Save'),
+              ),
             ],
           ),
         ],
@@ -396,7 +468,12 @@ class GoalSheet extends ConsumerStatefulWidget {
 }
 
 class _GoalSheetState extends ConsumerState<GoalSheet> {
-  late Json _g = {'category': 'personal', 'status': 'planned', 'steps': <Json>[], ...widget.goal};
+  late Json _g = {
+    'category': 'personal',
+    'status': 'planned',
+    'steps': <Json>[],
+    ...widget.goal,
+  };
   late final _title = TextEditingController(text: str(_g, 'title'));
   final _step = TextEditingController();
   int _seq = 0;
@@ -424,7 +501,9 @@ class _GoalSheetState extends ConsumerState<GoalSheet> {
     if (_title.text.trim().isEmpty) return false;
     try {
       final api = ref.read(lifeApiProvider);
-      final g = _saved ? await api.updateGoal(_g['id']! as String, _body) : await api.createGoal(_body);
+      final g = _saved
+          ? await api.updateGoal(_g['id']! as String, _body)
+          : await api.createGoal(_body);
       if (mounted) setState(() => _g = g);
       return true;
     } catch (e) {
@@ -436,7 +515,9 @@ class _GoalSheetState extends ConsumerState<GoalSheet> {
   Future<void> _toTask(Json step) async {
     if (!await _save()) return;
     try {
-      final g = await ref.read(lifeApiProvider).goalStepToTask(_g['id']! as String, step['id']! as String);
+      final g = await ref
+          .read(lifeApiProvider)
+          .goalStepToTask(_g['id']! as String, step['id']! as String);
       if (mounted) setState(() => _g = g);
     } catch (e) {
       if (mounted) showError(context, e);
@@ -455,7 +536,10 @@ class _GoalSheetState extends ConsumerState<GoalSheet> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(_saved ? 'Goal' : 'New goal', style: Theme.of(context).textTheme.titleLarge),
+          Text(
+            _saved ? 'Goal' : 'New goal',
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
           TextField(
             key: const Key('goal-title'),
             controller: _title,
@@ -464,7 +548,10 @@ class _GoalSheetState extends ConsumerState<GoalSheet> {
           DropdownButtonFormField<String>(
             initialValue: str(_g, 'category'),
             decoration: const InputDecoration(labelText: 'Area'),
-            items: [for (final (k, l) in goalCategories) DropdownMenuItem(value: k, child: Text(l))],
+            items: [
+              for (final (k, l) in goalCategories)
+                DropdownMenuItem(value: k, child: Text(l)),
+            ],
             onChanged: (v) => setState(() => _g['category'] = v),
           ),
           DropdownButtonFormField<String>(
@@ -473,7 +560,10 @@ class _GoalSheetState extends ConsumerState<GoalSheet> {
             items: const [
               DropdownMenuItem(value: 'dream', child: Text('Dream')),
               DropdownMenuItem(value: 'planned', child: Text('Planned')),
-              DropdownMenuItem(value: 'in_progress', child: Text('In progress')),
+              DropdownMenuItem(
+                value: 'in_progress',
+                child: Text('In progress'),
+              ),
               DropdownMenuItem(value: 'done', child: Text('Done')),
               DropdownMenuItem(value: 'dropped', child: Text('Dropped')),
             ],
@@ -486,7 +576,10 @@ class _GoalSheetState extends ConsumerState<GoalSheet> {
             onChanged: (v) => setState(() => _g['targetDate'] = v),
           ),
           const SizedBox(height: SarvixSpacing.md),
-          Text('Steps · ${goalProgress(_g)}%', style: Theme.of(context).textTheme.titleSmall),
+          Text(
+            'Steps · ${goalProgress(_g)}%',
+            style: Theme.of(context).textTheme.titleSmall,
+          ),
           for (final s in _steps)
             CheckboxListTile(
               contentPadding: EdgeInsets.zero,
@@ -494,7 +587,10 @@ class _GoalSheetState extends ConsumerState<GoalSheet> {
               value: s['done'] == true,
               title: Text(str(s, 'text')),
               onChanged: (v) => setState(
-                () => _g['steps'] = [for (final x in _steps) x['id'] == s['id'] ? {...x, 'done': v} : x],
+                () => _g['steps'] = [
+                  for (final x in _steps)
+                    x['id'] == s['id'] ? {...x, 'done': v} : x,
+                ],
               ),
               secondary: s['taskId'] != null
                   ? const Chip(label: Text('Task'))
@@ -521,7 +617,12 @@ class _GoalSheetState extends ConsumerState<GoalSheet> {
                   setState(() {
                     _g['steps'] = [
                       ..._steps,
-                      {'id': 's${DateTime.now().millisecondsSinceEpoch}${_seq++}', 'text': text, 'done': false},
+                      {
+                        'id':
+                            's${DateTime.now().millisecondsSinceEpoch}${_seq++}',
+                        'text': text,
+                        'done': false,
+                      },
                     ];
                     _step.clear();
                   });
@@ -534,7 +635,9 @@ class _GoalSheetState extends ConsumerState<GoalSheet> {
           FilledButton(
             key: const Key('goal-save'),
             onPressed: () async {
-              if (await _save() && context.mounted) Navigator.of(context).pop(true);
+              if (await _save() && context.mounted) {
+                Navigator.of(context).pop(true);
+              }
             },
             child: const Text('Save'),
           ),

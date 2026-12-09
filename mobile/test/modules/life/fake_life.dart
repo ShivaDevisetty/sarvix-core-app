@@ -37,7 +37,13 @@ class FakeLife {
       'source': 'usda',
       'attribution': 'USDA FoodData Central',
       'liquid': false,
-      'per100': {'kcal': 389, 'protein': 16.9, 'carbs': 66.3, 'fat': 6.9, 'fiber': 10.6},
+      'per100': {
+        'kcal': 389,
+        'protein': 16.9,
+        'carbs': 66.3,
+        'fat': 6.9,
+        'fiber': 10.6,
+      },
       'servings': [
         {'label': 'cup', 'grams': 80},
       ],
@@ -51,7 +57,13 @@ class FakeLife {
       'source': 'off',
       'attribution': 'Open Food Facts (ODbL)',
       'liquid': false,
-      'per100': {'kcal': 539, 'protein': 6.3, 'carbs': 57.5, 'fat': 30.9, 'fiber': 0},
+      'per100': {
+        'kcal': 539,
+        'protein': 6.3,
+        'carbs': 57.5,
+        'fat': 30.9,
+        'fiber': 0,
+      },
       'servings': [
         {'label': 'portion', 'grams': 15},
       ],
@@ -70,7 +82,11 @@ class FakeLife {
   final goals = <Json>[];
   final tasksMade = <String>[];
 
-  Json addWorkout(String name, {String status = 'planned', List<Json> exercises = const []}) {
+  Json addWorkout(
+    String name, {
+    String status = 'planned',
+    List<Json> exercises = const [],
+  }) {
     final w = {
       'id': _id('w'),
       'date': today,
@@ -102,12 +118,18 @@ class FakeLife {
   }
 
   Json _nutrients(Iterable<Json> entries) => sumNutrients(
-    entries.where((e) => e['planned'] != true).map((e) => e['nutrients']! as Json),
+    entries
+        .where((e) => e['planned'] != true)
+        .map((e) => e['nutrients']! as Json),
   );
 
   Json _day(String date) {
-    final waterMl = water.where((w) => w['date'] == date).fold<num>(0, (a, w) => a + (w['ml']! as num));
-    final weight = body.where((b) => b['date'] == date && b['weightKg'] != null).lastOrNull;
+    final waterMl = water
+        .where((w) => w['date'] == date)
+        .fold<num>(0, (a, w) => a + (w['ml']! as num));
+    final weight = body
+        .where((b) => b['date'] == date && b['weightKg'] != null)
+        .lastOrNull;
     return {
       'date': date,
       'steps': date == today ? 4200 : null,
@@ -115,7 +137,14 @@ class FakeLife {
       'weightKg': weight?['weightKg'],
       'waterMl': waterMl,
       'intake': _nutrients(foodEntries.where((e) => e['date'] == date)),
-      'targets': {'kcal': 2200, 'protein': 120, 'carbs': 250, 'fat': 70, 'fiber': 30, 'waterMl': 2500},
+      'targets': {
+        'kcal': 2200,
+        'protein': 120,
+        'carbs': 250,
+        'fat': 70,
+        'fiber': 30,
+        'waterMl': 2500,
+      },
     };
   }
 
@@ -123,7 +152,9 @@ class FakeLife {
     final cur = trip['currency']! as String;
     final mine = expenses.where((e) => e['tripId'] == trip['id']);
     num share(Json e) => (e['personalShare'] ?? e['amount'])! as num;
-    final spent = mine.where((e) => e['currency'] == cur).fold<num>(0, (a, e) => a + share(e));
+    final spent = mine
+        .where((e) => e['currency'] == cur)
+        .fold<num>(0, (a, e) => a + share(e));
     final other = <String, num>{};
     for (final e in mine.where((e) => e['currency'] != cur)) {
       other[e['currency']! as String] = (other[e['currency']] ?? 0) + share(e);
@@ -135,7 +166,9 @@ class FakeLife {
       'spent': spent,
       'remaining': budget == null ? null : budget - spent,
       'dailyAllowance': null,
-      'progress': budget == null || budget == 0 ? null : (spent / budget * 100).round(),
+      'progress': budget == null || budget == 0
+          ? null
+          : (spent / budget * 100).round(),
       'alert': null,
       'byCategory': const [],
       'otherCurrencies': [
@@ -147,15 +180,19 @@ class FakeLife {
   (int, Object?)? handle(http.Request request, Json body) {
     final seg = request.url.pathSegments.skip(2).toList();
     final q = request.url.queryParameters;
-    Json? find(List<Json> list, String id) => list.where((e) => e['id'] == id).firstOrNull;
+    Json? find(List<Json> list, String id) =>
+        list.where((e) => e['id'] == id).firstOrNull;
     bool inRange(Json e) =>
-        (q['from'] == null || (e['date']! as String).compareTo(q['from']!) >= 0) &&
+        (q['from'] == null ||
+            (e['date']! as String).compareTo(q['from']!) >= 0) &&
         (q['to'] == null || (e['date']! as String).compareTo(q['to']!) <= 0);
 
     switch ((request.method, seg)) {
       // --- Fitness
       case ('GET', ['fitness', 'overview']):
-        final t = workouts.where((w) => w['date'] == today && w['status'] != 'skipped').firstOrNull;
+        final t = workouts
+            .where((w) => w['date'] == today && w['status'] != 'skipped')
+            .firstOrNull;
         return (
           200,
           {
@@ -195,7 +232,11 @@ class FakeLife {
         return (
           200,
           {
-            'foods': foods.where((f) => (f['name']! as String).toLowerCase().contains(term)).toList(),
+            'foods': foods
+                .where(
+                  (f) => (f['name']! as String).toLowerCase().contains(term),
+                )
+                .toList(),
             'sources': [
               {'source': 'usda', 'ok': true},
               {'source': 'off', 'ok': true},
@@ -221,7 +262,10 @@ class FakeLife {
           'connected': true,
           'lastSyncAt': '2026-12-09T08:00:00.000Z',
           'history': [
-            {'at': '2026-12-09T08:00:00.000Z', 'days': (body['days']! as List).length},
+            {
+              'at': '2026-12-09T08:00:00.000Z',
+              'days': (body['days']! as List).length,
+            },
           ],
         });
         for (final b in (body['body']! as List).cast<Json>()) {
@@ -241,12 +285,15 @@ class FakeLife {
         for (final c in connections.where((c) => c['deviceId'] == id)) {
           c['connected'] = false;
         }
-        if (q['purge'] == '1') this.body.removeWhere((b) => b['source'] != 'manual');
+        if (q['purge'] == '1') {
+          this.body.removeWhere((b) => b['source'] != 'manual');
+        }
         return (204, null);
 
       // --- Travel
       case ('GET', ['travel', 'overview']):
-        List<Json> by(String s) => trips.where((t) => t['status'] == s).toList();
+        List<Json> by(String s) =>
+            trips.where((t) => t['status'] == s).toList();
         return (
           200,
           {
@@ -255,8 +302,14 @@ class FakeLife {
             'current': by('ongoing'),
             'past': by('completed'),
             'stats': {
-              'countries': places.where((p) => p['kind'] == 'country' && p['status'] == 'visited').length,
-              'cities': places.where((p) => p['kind'] == 'city' && p['status'] == 'visited').length,
+              'countries': places
+                  .where(
+                    (p) => p['kind'] == 'country' && p['status'] == 'visited',
+                  )
+                  .length,
+              'cities': places
+                  .where((p) => p['kind'] == 'city' && p['status'] == 'visited')
+                  .length,
               'trips': by('completed').length,
               'wishlist': places.where((p) => p['status'] == 'wishlist').length,
             },
@@ -264,7 +317,12 @@ class FakeLife {
           },
         );
       case ('POST', ['travel', 'places']):
-        final p = {'id': _id('p'), 'kind': 'country', 'links': const [], ...body};
+        final p = {
+          'id': _id('p'),
+          'kind': 'country',
+          'links': const [],
+          ...body,
+        };
         places.add(p);
         return (201, p);
       case ('PATCH', ['travel', 'places', final id]):
@@ -297,7 +355,9 @@ class FakeLife {
             'trip': t,
             'expenses': expenses.where((e) => e['tripId'] == id).toList(),
             'budget': _budget(t),
-            'places': places.where((p) => (t['placeIds']! as List).contains(p['id'])).toList(),
+            'places': places
+                .where((p) => (t['placeIds']! as List).contains(p['id']))
+                .toList(),
           },
         );
       case ('PATCH', ['travel', 'trips', final id]):
@@ -324,7 +384,16 @@ class FakeLife {
       case ('GET', ['journey', 'overview']):
         int count(String s) => milestones.where((m) => m['status'] == s).length;
         final landmarks = <String, int>{
-          for (final l in ['academy', 'guild', 'arena', 'harbour', 'treasury', 'hearth', 'observatory']) l: 0,
+          for (final l in [
+            'academy',
+            'guild',
+            'arena',
+            'harbour',
+            'treasury',
+            'hearth',
+            'observatory',
+          ])
+            l: 0,
         };
         for (final m in milestones) {
           landmarks[landmarkOf(m)] = landmarks[landmarkOf(m)]! + 1;

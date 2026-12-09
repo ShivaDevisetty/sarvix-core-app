@@ -10,12 +10,18 @@ import '../productivity/format.dart';
 import 'exercises.g.dart';
 import 'logic.dart';
 
-final exerciseLibrary = (jsonDecode(exerciseLibraryJson) as List<Object?>).cast<Json>();
+final exerciseLibrary = (jsonDecode(exerciseLibraryJson) as List<Object?>)
+    .cast<Json>();
 
 /// The active workout: sets with the last time's numbers, a workout clock,
 /// pause, and a rest timer after each set. Changes save as you go.
 class WorkoutScreen extends ConsumerStatefulWidget {
-  const WorkoutScreen({super.key, required this.workout, this.restSec = 90, this.clock});
+  const WorkoutScreen({
+    super.key,
+    required this.workout,
+    this.restSec = 90,
+    this.clock,
+  });
   final Json workout;
   final int restSec;
 
@@ -62,13 +68,18 @@ class _WorkoutScreenState extends ConsumerState<WorkoutScreen> {
   Future<void> _loadPrevious() async {
     try {
       final today = str(_w, 'date');
-      final past = await ref.read(lifeApiProvider).workouts(from: addDaysYmd(today, -120), to: today);
+      final past = await ref
+          .read(lifeApiProvider)
+          .workouts(from: addDaysYmd(today, -120), to: today);
       past.sort((a, b) => str(b, 'date').compareTo(str(a, 'date')));
       final found = <String, List<Json>>{};
       for (final w in past) {
         if (w['id'] == _id || w['status'] != 'completed') continue;
         for (final e in jsonList(w['exercises'])) {
-          found.putIfAbsent(e['exerciseId']! as String, () => jsonList(e['sets']).where((s) => s['done'] == true).toList());
+          found.putIfAbsent(
+            e['exerciseId']! as String,
+            () => jsonList(e['sets']).where((s) => s['done'] == true).toList(),
+          );
         }
       }
       if (mounted) setState(() => _previous = found);
@@ -79,7 +90,10 @@ class _WorkoutScreenState extends ConsumerState<WorkoutScreen> {
 
   Future<void> _flush([Json? extra]) async {
     try {
-      final saved = await ref.read(lifeApiProvider).updateWorkout(_id, {'exercises': _exercises, ...?extra});
+      final saved = await ref.read(lifeApiProvider).updateWorkout(_id, {
+        'exercises': _exercises,
+        ...?extra,
+      });
       if (mounted && extra != null) setState(() => _w = saved);
     } catch (e) {
       if (mounted) showError(context, e);
@@ -105,13 +119,21 @@ class _WorkoutScreenState extends ConsumerState<WorkoutScreen> {
           : e,
   ]);
 
-  Future<void> _start() => _flush({'status': 'in_progress', 'startedAt': _now().toUtc().toIso8601String()});
+  Future<void> _start() => _flush({
+    'status': 'in_progress',
+    'startedAt': _now().toUtc().toIso8601String(),
+  });
 
   Future<void> _pause() async {
     if (_w['status'] == 'paused') {
-      final extra = _pausedAt == null ? 0 : _now().difference(_pausedAt!).inSeconds;
+      final extra = _pausedAt == null
+          ? 0
+          : _now().difference(_pausedAt!).inSeconds;
       _pausedAt = null;
-      await _flush({'status': 'in_progress', 'pausedSec': ((_w['pausedSec'] as num?) ?? 0).toInt() + extra});
+      await _flush({
+        'status': 'in_progress',
+        'pausedSec': ((_w['pausedSec'] as num?) ?? 0).toInt() + extra,
+      });
     } else {
       _pausedAt = _now();
       await _flush({'status': 'paused'});
@@ -120,7 +142,9 @@ class _WorkoutScreenState extends ConsumerState<WorkoutScreen> {
 
   Future<void> _finish() async {
     _save?.cancel();
-    final extra = _pausedAt == null ? 0 : _now().difference(_pausedAt!).inSeconds;
+    final extra = _pausedAt == null
+        ? 0
+        : _now().difference(_pausedAt!).inSeconds;
     await _flush({
       'status': 'completed',
       'endedAt': _now().toUtc().toIso8601String(),
@@ -130,10 +154,13 @@ class _WorkoutScreenState extends ConsumerState<WorkoutScreen> {
   }
 
   int get _elapsed {
-    final started = _w['startedAt'] == null ? null : DateTime.parse(_w['startedAt']! as String);
+    final started = _w['startedAt'] == null
+        ? null
+        : DateTime.parse(_w['startedAt']! as String);
     if (started == null) return 0;
     final end = _pausedAt ?? _now();
-    return end.difference(started).inSeconds - ((_w['pausedSec'] as num?) ?? 0).toInt();
+    return end.difference(started).inSeconds -
+        ((_w['pausedSec'] as num?) ?? 0).toInt();
   }
 
   Future<void> _addExercise() async {
@@ -162,7 +189,9 @@ class _WorkoutScreenState extends ConsumerState<WorkoutScreen> {
     final theme = Theme.of(context);
     final status = str(_w, 'status');
     final live = status == 'in_progress' || status == 'paused';
-    final restLeft = _restUntil == null ? 0 : _restUntil!.difference(_now()).inSeconds;
+    final restLeft = _restUntil == null
+        ? 0
+        : _restUntil!.difference(_now()).inSeconds;
     return Scaffold(
       appBar: AppBar(
         title: Text(str(_w, 'name')),
@@ -182,8 +211,16 @@ class _WorkoutScreenState extends ConsumerState<WorkoutScreen> {
           child: status == 'completed'
               ? const Text('Workout done.', textAlign: TextAlign.center)
               : live
-              ? FilledButton(key: const Key('workout-finish'), onPressed: _finish, child: const Text('Finish workout'))
-              : FilledButton(key: const Key('workout-start'), onPressed: _start, child: const Text('Start workout')),
+              ? FilledButton(
+                  key: const Key('workout-finish'),
+                  onPressed: _finish,
+                  child: const Text('Finish workout'),
+                )
+              : FilledButton(
+                  key: const Key('workout-start'),
+                  onPressed: _start,
+                  child: const Text('Start workout'),
+                ),
         ),
       ),
       body: ListView(
@@ -196,7 +233,8 @@ class _WorkoutScreenState extends ConsumerState<WorkoutScreen> {
               style: theme.textTheme.displaySmall,
               textAlign: TextAlign.center,
             ),
-          if (status == 'paused') const Text('Paused', textAlign: TextAlign.center),
+          if (status == 'paused')
+            const Text('Paused', textAlign: TextAlign.center),
           if (restLeft > 0)
             Card(
               key: const Key('rest-timer'),
@@ -204,19 +242,26 @@ class _WorkoutScreenState extends ConsumerState<WorkoutScreen> {
               child: ListTile(
                 leading: const Icon(Icons.timer_outlined),
                 title: Text('Rest ${formatClock(restLeft)}'),
-                trailing: TextButton(onPressed: () => setState(() => _restUntil = null), child: const Text('Skip')),
+                trailing: TextButton(
+                  onPressed: () => setState(() => _restUntil = null),
+                  child: const Text('Skip'),
+                ),
               ),
             ),
           for (final (ei, e) in _exercises.indexed) ...[
             const SizedBox(height: SarvixSpacing.md),
             Text(str(e, 'name'), style: theme.textTheme.titleMedium),
-            if (_previous[e['exerciseId']] case final prev? when prev.isNotEmpty)
+            if (_previous[e['exerciseId']] case final prev?
+                when prev.isNotEmpty)
               Text(
                 'Last time: ${prev.map((s) => '${s['reps'] ?? '–'} × ${s['weightKg'] == null ? 'bodyweight' : '${trimNum(s['weightKg']! as num)} kg'}').join(', ')}',
                 style: theme.textTheme.bodySmall,
               ),
             if (_best(e) case final best? when best > 0)
-              Text('Best set: estimated 1RM ${trimNum(best)} kg', style: theme.textTheme.bodySmall),
+              Text(
+                'Best set: estimated 1RM ${trimNum(best)} kg',
+                style: theme.textTheme.bodySmall,
+              ),
             for (final (si, s) in jsonList(e['sets']).indexed)
               Row(
                 children: [
@@ -245,8 +290,12 @@ class _WorkoutScreenState extends ConsumerState<WorkoutScreen> {
                     onChanged: (v) {
                       _setField(ei, si, 'done', v);
                       if (v == true) {
-                        final rest = ((e['restSec'] as num?) ?? widget.restSec).toInt();
-                        setState(() => _restUntil = _now().add(Duration(seconds: rest)));
+                        final rest = ((e['restSec'] as num?) ?? widget.restSec)
+                            .toInt();
+                        setState(
+                          () =>
+                              _restUntil = _now().add(Duration(seconds: rest)),
+                        );
                       }
                     },
                   ),
@@ -265,7 +314,11 @@ class _WorkoutScreenState extends ConsumerState<WorkoutScreen> {
                             ...x,
                             'sets': [
                               ...sets,
-                              {'reps': last?['reps'], 'weightKg': last?['weightKg'], 'done': false},
+                              {
+                                'reps': last?['reps'],
+                                'weightKg': last?['weightKg'],
+                                'done': false,
+                              },
                             ],
                           }
                         : x,
@@ -299,7 +352,13 @@ class _WorkoutScreenState extends ConsumerState<WorkoutScreen> {
 }
 
 class _NumberField extends StatefulWidget {
-  const _NumberField({super.key, required this.label, required this.value, required this.onChanged, this.integer = false});
+  const _NumberField({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.onChanged,
+    this.integer = false,
+  });
   final String label;
   final num? value;
   final bool integer;
@@ -310,7 +369,9 @@ class _NumberField extends StatefulWidget {
 }
 
 class _NumberFieldState extends State<_NumberField> {
-  late final _c = TextEditingController(text: widget.value == null ? '' : trimNum(widget.value!));
+  late final _c = TextEditingController(
+    text: widget.value == null ? '' : trimNum(widget.value!),
+  );
 
   @override
   void dispose() {
@@ -325,7 +386,13 @@ class _NumberFieldState extends State<_NumberField> {
     decoration: InputDecoration(labelText: widget.label, isDense: true),
     onChanged: (t) {
       final v = num.tryParse(t.replaceAll(',', '.'));
-      widget.onChanged(v == null ? null : widget.integer ? v.round() : v);
+      widget.onChanged(
+        v == null
+            ? null
+            : widget.integer
+            ? v.round()
+            : v,
+      );
     },
   );
 }
@@ -355,7 +422,10 @@ class _ExercisePickerState extends State<_ExercisePicker> {
             child: TextField(
               key: const Key('exercise-search'),
               autofocus: true,
-              decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Find an exercise'),
+              decoration: const InputDecoration(
+                prefixIcon: Icon(Icons.search),
+                hintText: 'Find an exercise',
+              ),
               onChanged: (v) => setState(() => _q = v),
             ),
           ),
@@ -365,7 +435,11 @@ class _ExercisePickerState extends State<_ExercisePicker> {
                 for (final e in shown)
                   ListTile(
                     title: Text(str(e, 'name')),
-                    subtitle: Text((e['muscles']! as List<Object?>).join(', ').replaceAll('_', ' ')),
+                    subtitle: Text(
+                      (e['muscles']! as List<Object?>)
+                          .join(', ')
+                          .replaceAll('_', ' '),
+                    ),
                     onTap: () => Navigator.of(context).pop(e),
                   ),
               ],
