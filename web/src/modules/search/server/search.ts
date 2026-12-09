@@ -39,7 +39,7 @@ export async function search(db: PrismaClient, userId: string, query: string): P
       take: 10,
     }),
     db.storedFile.findMany({
-      where: { userId, deletedAt: null, hidden: false, status: { not: "uploading" }, name: insensitive(q) },
+      where: { userId, deletedAt: null, hidden: false, protected: false, status: { not: "uploading" }, name: insensitive(q) },
       orderBy: { updatedAt: "desc" },
       take: 10,
     }),

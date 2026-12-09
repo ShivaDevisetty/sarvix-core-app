@@ -43,6 +43,7 @@ export const Event = z
     endTime: LocalTime.nullable(),
     recurrence: Recurrence.nullable(),
     reminderMinutes: z.array(z.int()),
+    managedBy: z.enum(["vault", "ids"]).nullable().describe("Read-only: kept up to date by this module"),
     createdAt: z.iso.datetime(),
     updatedAt: z.iso.datetime(),
   })
@@ -86,6 +87,7 @@ export const Occurrence = z
     startsAt: z.iso.datetime(),
     endsAt: z.iso.datetime(),
     recurring: z.boolean(),
+    managedBy: z.enum(["vault", "ids"]).nullable(),
   })
   .openapi("Occurrence");
 

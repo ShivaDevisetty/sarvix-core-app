@@ -230,7 +230,10 @@ A shared calculation test suite (rounding, currency precision, no double countin
 - **My IDs:** country templates, masking and reveal behind authentication, expiry reminders through Calendar, encrypted attachments, optional OCR.
 - **External security review** before release. The spec says zero-knowledge must not be advertised until it is independently validated.
 
-**Suggested cut:** imports from other password managers and the passkey unlock (WebAuthn PRF) follow the first release.
+**Status (first delivery, [ADR 0014](adr/0014-vault-and-my-ids.md)):**
+- Done on web: Vault setup with master and view passwords, recovery kit and new recovery keys, unlock with lockout, passkey quick unlock (WebAuthn PRF), 16 item categories, collections, tags, favourites, archive and trash, review dates in the Calendar, password history, generator, security check (weak, reused, breached, no two-step, old), encrypted attachments, encrypted backups and restore, imports from Bitwarden, 1Password, KeePass, browsers and CSV, activity history and settings. My IDs: dashboard, 13 document types with templates for 15 countries, masking and reveal, renewals with history, related documents, expiry events and reminders, encrypted attachments, ID scanning (Tesseract.js, MRZ parser), masked or full CSV export.
+- Done on Flutter: Vault setup, unlock, PIN and biometric quick unlock, items with reveal and copy, editor and generator, settings; My IDs list, details, editor with renewal and on-device scanning (ML Kit); screenshot blocking and lock when hidden; Calendar shows managed events read-only.
+- Still needed before release: the **external security review**. Imports and attachment viewing stay on the web for now.
 
 ### Phase 6: Life modules (XL, three independent tracks)
 

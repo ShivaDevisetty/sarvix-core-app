@@ -9,13 +9,13 @@ const READY: Array<{ name: string; href: string; icon: IconName; text: string }>
   { name: "To-Do", href: "/todo", icon: "todo", text: "My Day, lists and reminders" },
   { name: "Calendar", href: "/calendar", icon: "calendar", text: "Events and repeats" },
   { name: "Notifications", href: "/notifications", icon: "bell", text: "Reminders and alerts" },
+  { name: "My IDs", href: "/ids", icon: "id", text: "Passports, licences and expiry reminders" },
   { name: "My Files", href: "/files", icon: "folder", text: "Documents in your own Drive or OneDrive" },
   { name: "Search", href: "/search", icon: "search", text: "Notes, tasks, events and files" },
 ];
 
 const MODULES = [
   { name: "Wealth", phase: "Phase 4" },
-  { name: "My IDs", phase: "Phase 5" },
   { name: "Fitness", phase: "Phase 6" },
   { name: "Travel", phase: "Phase 6" },
   { name: "My Journey", phase: "Phase 6" },

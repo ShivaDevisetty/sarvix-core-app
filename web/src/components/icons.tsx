@@ -5,6 +5,7 @@ const paths = {
   notes: "M6 3h9l4 4v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zm2 7h8M8 14h8M8 18h5",
   cashflow: "M3 7h18v12H3zM3 11h18M7 15h3",
   vault: "M5 10V8a7 7 0 0 1 14 0v2M4 10h16v11H4zM12 14v3",
+  id: "M3 5h18v14H3zM7 10a2 2 0 1 0 4 0a2 2 0 1 0-4 0M5.5 16a3.5 3.5 0 0 1 7 0M14 9h5M14 12h5M14 15h3",
   menu: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z",
   todo: "M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2",
   calendar: "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4",

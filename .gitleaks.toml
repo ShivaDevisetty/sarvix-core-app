@@ -6,10 +6,13 @@ title = "Sarvix Core gitleaks config"
 useDefault = true
 
 [allowlist]
-description = "Lock files: package versions and sha256 checksums only"
+description = "Lock files (checksums only) and the Vault test vectors"
 paths = [
   '''(^|/)pubspec\.lock$''',
   '''(^|/)pnpm-lock\.yaml$''',
+  # Fixed keys derived from made-up passwords by web/scripts/vault-vectors.ts,
+  # so web and Flutter can check their crypto against each other.
+  '''(^|/)contract/test-vectors/vault\.json$''',
 ]
 # A PEM wrapper around a key generated at runtime in a test
 # (push.test.ts builds it from crypto.subtle output), not a stored key.

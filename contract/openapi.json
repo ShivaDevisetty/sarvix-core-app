@@ -1368,6 +1368,17 @@
           },
           "recurring": {
             "type": "boolean"
+          },
+          "managedBy": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "vault",
+              "ids",
+              null
+            ]
           }
         },
         "required": [
@@ -1382,7 +1393,8 @@
           "endDate",
           "startsAt",
           "endsAt",
-          "recurring"
+          "recurring",
+          "managedBy"
         ]
       },
       "Event": {
@@ -1465,6 +1477,18 @@
               "type": "integer"
             }
           },
+          "managedBy": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "vault",
+              "ids",
+              null
+            ],
+            "description": "Read-only: kept up to date by this module"
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time"
@@ -1489,6 +1513,7 @@
           "endTime",
           "recurrence",
           "reminderMinutes",
+          "managedBy",
           "createdAt",
           "updatedAt"
         ]
@@ -2216,7 +2241,9 @@
             "enum": [
               "note",
               "task",
-              "event"
+              "event",
+              "vault",
+              "id"
             ]
           },
           "recordId": {
@@ -2372,7 +2399,9 @@
             "enum": [
               "note",
               "task",
-              "event"
+              "event",
+              "vault",
+              "id"
             ]
           },
           "recordId": {
@@ -2510,7 +2539,9 @@
             "enum": [
               "note",
               "task",
-              "event"
+              "event",
+              "vault",
+              "id"
             ]
           },
           "recordId": {
@@ -2521,6 +2552,1811 @@
           "fileId",
           "module",
           "recordId"
+        ],
+        "additionalProperties": false
+      },
+      "VaultStatus": {
+        "type": "object",
+        "properties": {
+          "exists": {
+            "type": "boolean"
+          },
+          "kdf": {
+            "$ref": "#/components/schemas/KdfParams"
+          },
+          "saltMaster": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "saltView": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "recoveryConfirmed": {
+            "type": "boolean"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/VaultSettings"
+          },
+          "lastBackupAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "lockedUntil": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Too many wrong passwords; try again after this"
+          }
+        },
+        "required": [
+          "exists",
+          "kdf",
+          "saltMaster",
+          "saltView",
+          "recoveryConfirmed",
+          "settings",
+          "lastBackupAt",
+          "lockedUntil"
+        ]
+      },
+      "KdfParams": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "properties": {
+          "alg": {
+            "type": "string",
+            "enum": [
+              "argon2id"
+            ]
+          },
+          "memoryKiB": {
+            "type": "integer",
+            "minimum": 19456,
+            "maximum": 1048576
+          },
+          "iterations": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10
+          },
+          "parallelism": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4
+          }
+        },
+        "required": [
+          "alg",
+          "memoryKiB",
+          "iterations",
+          "parallelism"
+        ]
+      },
+      "VaultSettings": {
+        "type": "object",
+        "properties": {
+          "autoLockMinutes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 60
+          },
+          "clipboardSeconds": {
+            "type": "integer",
+            "minimum": 10,
+            "maximum": 120
+          },
+          "historyKeep": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 20,
+            "description": "Previous passwords kept per item (at least 2)"
+          },
+          "backupReminderDays": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 365,
+            "description": "0 turns backup reminders off"
+          },
+          "idWarningDays": {
+            "type": "integer",
+            "minimum": 7,
+            "maximum": 365,
+            "description": "My IDs counts a document as expiring this many days ahead"
+          }
+        },
+        "required": [
+          "autoLockMinutes",
+          "clipboardSeconds",
+          "historyKeep",
+          "backupReminderDays",
+          "idWarningDays"
+        ]
+      },
+      "VaultSetupRequest": {
+        "type": "object",
+        "properties": {
+          "kdf": {
+            "$ref": "#/components/schemas/KdfParams"
+          },
+          "saltMaster": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{22}$"
+          },
+          "saltView": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{22}$"
+          },
+          "authMaster": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "authView": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "authRecovery": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "browseKeyByMaster": {
+            "type": "string",
+            "maxLength": 2000000,
+            "pattern": "^sxv1\\.[A-Za-z0-9_-]{16}\\.[A-Za-z0-9_-]+$",
+            "example": "sxv1.AAAAAAAAAAAAAAAA.c2VjcmV0"
+          },
+          "secretKeyByView": {
+            "type": "string",
+            "maxLength": 2000000,
+            "pattern": "^sxv1\\.[A-Za-z0-9_-]{16}\\.[A-Za-z0-9_-]+$",
+            "example": "sxv1.AAAAAAAAAAAAAAAA.c2VjcmV0"
+          },
+          "browseKeyByRecovery": {
+            "type": "string",
+            "maxLength": 2000000,
+            "pattern": "^sxv1\\.[A-Za-z0-9_-]{16}\\.[A-Za-z0-9_-]+$",
+            "example": "sxv1.AAAAAAAAAAAAAAAA.c2VjcmV0"
+          },
+          "secretKeyByRecovery": {
+            "type": "string",
+            "maxLength": 2000000,
+            "pattern": "^sxv1\\.[A-Za-z0-9_-]{16}\\.[A-Za-z0-9_-]+$",
+            "example": "sxv1.AAAAAAAAAAAAAAAA.c2VjcmV0"
+          }
+        },
+        "required": [
+          "kdf",
+          "saltMaster",
+          "saltView",
+          "authMaster",
+          "authView",
+          "authRecovery",
+          "browseKeyByMaster",
+          "secretKeyByView",
+          "browseKeyByRecovery",
+          "secretKeyByRecovery"
+        ],
+        "additionalProperties": false
+      },
+      "ResetVaultRequest": {
+        "type": "object",
+        "properties": {
+          "confirm": {
+            "type": "string",
+            "enum": [
+              "DELETE MY VAULT"
+            ]
+          }
+        },
+        "required": [
+          "confirm"
+        ],
+        "additionalProperties": false
+      },
+      "UnlockResponse": {
+        "type": "object",
+        "properties": {
+          "browseKeyByMaster": {
+            "type": "string",
+            "maxLength": 2000000,
+            "pattern": "^sxv1\\.[A-Za-z0-9_-]{16}\\.[A-Za-z0-9_-]+$",
+            "example": "sxv1.AAAAAAAAAAAAAAAA.c2VjcmV0"
+          }
+        },
+        "required": [
+          "browseKeyByMaster"
+        ]
+      },
+      "MasterAuth": {
+        "type": "object",
+        "properties": {
+          "authMaster": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        },
+        "required": [
+          "authMaster"
+        ],
+        "additionalProperties": false
+      },
+      "ViewKeyResponse": {
+        "type": "object",
+        "properties": {
+          "secretKeyByView": {
+            "type": "string",
+            "maxLength": 2000000,
+            "pattern": "^sxv1\\.[A-Za-z0-9_-]{16}\\.[A-Za-z0-9_-]+$",
+            "example": "sxv1.AAAAAAAAAAAAAAAA.c2VjcmV0"
+          }
+        },
+        "required": [
+          "secretKeyByView"
+        ]
+      },
+      "ViewAuth": {
+        "type": "object",
+        "properties": {
+          "authView": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        },
+        "required": [
+          "authView"
+        ],
+        "additionalProperties": false
+      },
+      "ChangeMasterRequest": {
+        "type": "object",
+        "properties": {
+          "authMaster": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "kdf": {
+            "$ref": "#/components/schemas/KdfParams"
+          },
+          "saltMaster": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{22}$"
+          },
+          "newAuthMaster": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "probe": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "description": "The new password derived with the other password's salt, so the server can refuse a match"
+          },
+          "browseKeyByMaster": {
+            "type": "string",
+            "maxLength": 2000000,
+            "pattern": "^sxv1\\.[A-Za-z0-9_-]{16}\\.[A-Za-z0-9_-]+$",
+            "example": "sxv1.AAAAAAAAAAAAAAAA.c2VjcmV0"
+          }
+        },
+        "required": [
+          "authMaster",
+          "kdf",
+          "saltMaster",
+          "newAuthMaster",
+          "probe",
+          "browseKeyByMaster"
+        ],
+        "additionalProperties": false
+      },
+      "ChangeViewRequest": {
+        "type": "object",
+        "properties": {
+          "authView": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "saltView": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{22}$"
+          },
+          "newAuthView": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "probe": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "description": "The new password derived with the other password's salt, so the server can refuse a match"
+          },
+          "secretKeyByView": {
+            "type": "string",
+            "maxLength": 2000000,
+            "pattern": "^sxv1\\.[A-Za-z0-9_-]{16}\\.[A-Za-z0-9_-]+$",
+            "example": "sxv1.AAAAAAAAAAAAAAAA.c2VjcmV0"
+          }
+        },
+        "required": [
+          "authView",
+          "saltView",
+          "newAuthView",
+          "probe",
+          "secretKeyByView"
+        ],
+        "additionalProperties": false
+      },
+      "RecoveryWraps": {
+        "type": "object",
+        "properties": {
+          "browseKeyByRecovery": {
+            "type": "string",
+            "maxLength": 2000000,
+            "pattern": "^sxv1\\.[A-Za-z0-9_-]{16}\\.[A-Za-z0-9_-]+$",
+            "example": "sxv1.AAAAAAAAAAAAAAAA.c2VjcmV0"
+          },
+          "secretKeyByRecovery": {
+            "type": "string",
+            "maxLength": 2000000,
+            "pattern": "^sxv1\\.[A-Za-z0-9_-]{16}\\.[A-Za-z0-9_-]+$",
+            "example": "sxv1.AAAAAAAAAAAAAAAA.c2VjcmV0"
+          }
+        },
+        "required": [
+          "browseKeyByRecovery",
+          "secretKeyByRecovery"
+        ]
+      },
+      "RecoverRequest": {
+        "type": "object",
+        "properties": {
+          "authRecovery": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "kdf": {
+            "$ref": "#/components/schemas/KdfParams"
+          },
+          "saltMaster": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{22}$"
+          },
+          "saltView": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{22}$"
+          },
+          "authMaster": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "authView": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "browseKeyByMaster": {
+            "type": "string",
+            "maxLength": 2000000,
+            "pattern": "^sxv1\\.[A-Za-z0-9_-]{16}\\.[A-Za-z0-9_-]+$",
+            "example": "sxv1.AAAAAAAAAAAAAAAA.c2VjcmV0"
+          },
+          "secretKeyByView": {
+            "type": "string",
+            "maxLength": 2000000,
+            "pattern": "^sxv1\\.[A-Za-z0-9_-]{16}\\.[A-Za-z0-9_-]+$",
+            "example": "sxv1.AAAAAAAAAAAAAAAA.c2VjcmV0"
+          }
+        },
+        "required": [
+          "authRecovery",
+          "kdf",
+          "saltMaster",
+          "saltView",
+          "authMaster",
+          "authView",
+          "browseKeyByMaster",
+          "secretKeyByView"
+        ],
+        "additionalProperties": false
+      },
+      "ReplaceRecoveryRequest": {
+        "type": "object",
+        "properties": {
+          "authView": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "authRecovery": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "browseKeyByRecovery": {
+            "type": "string",
+            "maxLength": 2000000,
+            "pattern": "^sxv1\\.[A-Za-z0-9_-]{16}\\.[A-Za-z0-9_-]+$",
+            "example": "sxv1.AAAAAAAAAAAAAAAA.c2VjcmV0"
+          },
+          "secretKeyByRecovery": {
+            "type": "string",
+            "maxLength": 2000000,
+            "pattern": "^sxv1\\.[A-Za-z0-9_-]{16}\\.[A-Za-z0-9_-]+$",
+            "example": "sxv1.AAAAAAAAAAAAAAAA.c2VjcmV0"
+          }
+        },
+        "required": [
+          "authView",
+          "authRecovery",
+          "browseKeyByRecovery",
+          "secretKeyByRecovery"
+        ],
+        "additionalProperties": false
+      },
+      "VaultItemList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VaultItem"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "VaultItem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "login",
+              "email",
+              "social",
+              "banking",
+              "card",
+              "note",
+              "wifi",
+              "api_key",
+              "ssh_key",
+              "database",
+              "cloud",
+              "license",
+              "recovery_codes",
+              "shopping",
+              "work",
+              "custom"
+            ]
+          },
+          "collectionId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "favorite": {
+            "type": "boolean"
+          },
+          "archived": {
+            "type": "boolean"
+          },
+          "browseBlob": {
+            "type": "string",
+            "maxLength": 2000000,
+            "pattern": "^sxv1\\.[A-Za-z0-9_-]{16}\\.[A-Za-z0-9_-]+$",
+            "example": "sxv1.AAAAAAAAAAAAAAAA.c2VjcmV0",
+            "description": "Title, username, URL, tags… (browse key)"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "reviewAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "example": "2026-12-09"
+          },
+          "reviewEveryDays": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "passwordChangedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "lastOpenedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "deletedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "category",
+          "collectionId",
+          "favorite",
+          "archived",
+          "browseBlob",
+          "version",
+          "reviewAt",
+          "reviewEveryDays",
+          "passwordChangedAt",
+          "lastOpenedAt",
+          "deletedAt",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "CreateVaultItem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Generated on the device (UUID)"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "login",
+              "email",
+              "social",
+              "banking",
+              "card",
+              "note",
+              "wifi",
+              "api_key",
+              "ssh_key",
+              "database",
+              "cloud",
+              "license",
+              "recovery_codes",
+              "shopping",
+              "work",
+              "custom"
+            ]
+          },
+          "collectionId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "favorite": {
+            "type": "boolean"
+          },
+          "browseBlob": {
+            "type": "string",
+            "maxLength": 2000000,
+            "pattern": "^sxv1\\.[A-Za-z0-9_-]{16}\\.[A-Za-z0-9_-]+$",
+            "example": "sxv1.AAAAAAAAAAAAAAAA.c2VjcmV0"
+          },
+          "secretBlob": {
+            "type": "string",
+            "maxLength": 2000000,
+            "pattern": "^sxv1\\.[A-Za-z0-9_-]{16}\\.[A-Za-z0-9_-]+$",
+            "example": "sxv1.AAAAAAAAAAAAAAAA.c2VjcmV0",
+            "description": "Passwords, history, secret fields (secret key)"
+          },
+          "reviewAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "example": "2026-12-09"
+          },
+          "reviewEveryDays": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 3650
+          },
+          "authView": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "description": "Writing secrets needs the view password"
+          }
+        },
+        "required": [
+          "id",
+          "category",
+          "browseBlob",
+          "secretBlob",
+          "authView"
+        ],
+        "additionalProperties": false
+      },
+      "BulkCreateVaultItems": {
+        "type": "object",
+        "properties": {
+          "authView": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "description": "Generated on the device (UUID)"
+                },
+                "category": {
+                  "type": "string",
+                  "enum": [
+                    "login",
+                    "email",
+                    "social",
+                    "banking",
+                    "card",
+                    "note",
+                    "wifi",
+                    "api_key",
+                    "ssh_key",
+                    "database",
+                    "cloud",
+                    "license",
+                    "recovery_codes",
+                    "shopping",
+                    "work",
+                    "custom"
+                  ]
+                },
+                "collectionId": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "favorite": {
+                  "type": "boolean"
+                },
+                "browseBlob": {
+                  "type": "string",
+                  "maxLength": 2000000,
+                  "pattern": "^sxv1\\.[A-Za-z0-9_-]{16}\\.[A-Za-z0-9_-]+$",
+                  "example": "sxv1.AAAAAAAAAAAAAAAA.c2VjcmV0"
+                },
+                "secretBlob": {
+                  "type": "string",
+                  "maxLength": 2000000,
+                  "pattern": "^sxv1\\.[A-Za-z0-9_-]{16}\\.[A-Za-z0-9_-]+$",
+                  "example": "sxv1.AAAAAAAAAAAAAAAA.c2VjcmV0",
+                  "description": "Passwords, history, secret fields (secret key)"
+                },
+                "reviewAt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                  "example": "2026-12-09"
+                },
+                "reviewEveryDays": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 1,
+                  "maximum": 3650
+                }
+              },
+              "required": [
+                "id",
+                "category",
+                "browseBlob",
+                "secretBlob"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 500
+          }
+        },
+        "required": [
+          "authView",
+          "items"
+        ],
+        "additionalProperties": false
+      },
+      "UpdateVaultItem": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "description": "The version this change is based on; 409 if the item changed since"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "login",
+              "email",
+              "social",
+              "banking",
+              "card",
+              "note",
+              "wifi",
+              "api_key",
+              "ssh_key",
+              "database",
+              "cloud",
+              "license",
+              "recovery_codes",
+              "shopping",
+              "work",
+              "custom"
+            ]
+          },
+          "collectionId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "favorite": {
+            "type": "boolean"
+          },
+          "archived": {
+            "type": "boolean"
+          },
+          "browseBlob": {
+            "type": "string",
+            "maxLength": 2000000,
+            "pattern": "^sxv1\\.[A-Za-z0-9_-]{16}\\.[A-Za-z0-9_-]+$",
+            "example": "sxv1.AAAAAAAAAAAAAAAA.c2VjcmV0"
+          },
+          "secretBlob": {
+            "type": "string",
+            "maxLength": 2000000,
+            "pattern": "^sxv1\\.[A-Za-z0-9_-]{16}\\.[A-Za-z0-9_-]+$",
+            "example": "sxv1.AAAAAAAAAAAAAAAA.c2VjcmV0"
+          },
+          "passwordChanged": {
+            "type": "boolean"
+          },
+          "reviewAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "example": "2026-12-09"
+          },
+          "reviewEveryDays": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 3650
+          },
+          "authView": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "description": "Required when secretBlob is sent"
+          }
+        },
+        "required": [
+          "version"
+        ],
+        "additionalProperties": false
+      },
+      "RevealResponse": {
+        "type": "object",
+        "properties": {
+          "secretKeyByView": {
+            "type": "string",
+            "maxLength": 2000000,
+            "pattern": "^sxv1\\.[A-Za-z0-9_-]{16}\\.[A-Za-z0-9_-]+$",
+            "example": "sxv1.AAAAAAAAAAAAAAAA.c2VjcmV0"
+          },
+          "secretBlob": {
+            "type": "string",
+            "maxLength": 2000000,
+            "pattern": "^sxv1\\.[A-Za-z0-9_-]{16}\\.[A-Za-z0-9_-]+$",
+            "example": "sxv1.AAAAAAAAAAAAAAAA.c2VjcmV0"
+          }
+        },
+        "required": [
+          "secretKeyByView",
+          "secretBlob"
+        ]
+      },
+      "RevealAllSecrets": {
+        "type": "object",
+        "properties": {
+          "secretKeyByView": {
+            "type": "string",
+            "maxLength": 2000000,
+            "pattern": "^sxv1\\.[A-Za-z0-9_-]{16}\\.[A-Za-z0-9_-]+$",
+            "example": "sxv1.AAAAAAAAAAAAAAAA.c2VjcmV0"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "secretBlob": {
+                  "type": "string",
+                  "maxLength": 2000000,
+                  "pattern": "^sxv1\\.[A-Za-z0-9_-]{16}\\.[A-Za-z0-9_-]+$",
+                  "example": "sxv1.AAAAAAAAAAAAAAAA.c2VjcmV0"
+                }
+              },
+              "required": [
+                "id",
+                "secretBlob"
+              ]
+            }
+          },
+          "documents": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "secretBlob": {
+                  "type": "string",
+                  "maxLength": 2000000,
+                  "pattern": "^sxv1\\.[A-Za-z0-9_-]{16}\\.[A-Za-z0-9_-]+$",
+                  "example": "sxv1.AAAAAAAAAAAAAAAA.c2VjcmV0"
+                }
+              },
+              "required": [
+                "id",
+                "secretBlob"
+              ]
+            }
+          }
+        },
+        "required": [
+          "secretKeyByView",
+          "items",
+          "documents"
+        ]
+      },
+      "RevealAllRequest": {
+        "type": "object",
+        "properties": {
+          "authView": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "security_check",
+              "backup",
+              "export"
+            ]
+          },
+          "includeIds": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "authView",
+          "purpose"
+        ],
+        "additionalProperties": false
+      },
+      "VaultCollectionList": {
+        "type": "object",
+        "properties": {
+          "collections": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VaultCollection"
+            }
+          }
+        },
+        "required": [
+          "collections"
+        ]
+      },
+      "VaultCollection": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "nameBlob": {
+            "type": "string",
+            "maxLength": 2000000,
+            "pattern": "^sxv1\\.[A-Za-z0-9_-]{16}\\.[A-Za-z0-9_-]+$",
+            "example": "sxv1.AAAAAAAAAAAAAAAA.c2VjcmV0"
+          }
+        },
+        "required": [
+          "id",
+          "nameBlob"
+        ]
+      },
+      "VaultCollectionInput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Generated on the device (UUID)"
+          },
+          "nameBlob": {
+            "type": "string",
+            "maxLength": 2000000,
+            "pattern": "^sxv1\\.[A-Za-z0-9_-]{16}\\.[A-Za-z0-9_-]+$",
+            "example": "sxv1.AAAAAAAAAAAAAAAA.c2VjcmV0"
+          }
+        },
+        "required": [
+          "id",
+          "nameBlob"
+        ],
+        "additionalProperties": false
+      },
+      "VaultDeviceList": {
+        "type": "object",
+        "properties": {
+          "devices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VaultDevice"
+            }
+          }
+        },
+        "required": [
+          "devices"
+        ]
+      },
+      "VaultDevice": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "passkey",
+              "biometric",
+              "pin"
+            ]
+          },
+          "label": {
+            "type": "string"
+          },
+          "credentialId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lastUsedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "label",
+          "credentialId",
+          "lastUsedAt",
+          "createdAt"
+        ]
+      },
+      "RegisterVaultDevice": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Generated on the device (UUID)"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "passkey",
+              "biometric",
+              "pin"
+            ]
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "credentialId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 1024
+          },
+          "wrappedKey": {
+            "type": "string",
+            "maxLength": 2000000,
+            "pattern": "^sxv1\\.[A-Za-z0-9_-]{16}\\.[A-Za-z0-9_-]+$",
+            "example": "sxv1.AAAAAAAAAAAAAAAA.c2VjcmV0",
+            "description": "The browse key wrapped by the device's own key"
+          },
+          "auth": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "description": "Derived from the device key; proves possession at unlock"
+          },
+          "authMaster": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "description": "Registering a device needs the master password"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "label",
+          "wrappedKey",
+          "auth",
+          "authMaster"
+        ],
+        "additionalProperties": false
+      },
+      "DeviceUnlockResponse": {
+        "type": "object",
+        "properties": {
+          "wrappedKey": {
+            "type": "string",
+            "maxLength": 2000000,
+            "pattern": "^sxv1\\.[A-Za-z0-9_-]{16}\\.[A-Za-z0-9_-]+$",
+            "example": "sxv1.AAAAAAAAAAAAAAAA.c2VjcmV0"
+          }
+        },
+        "required": [
+          "wrappedKey"
+        ]
+      },
+      "DeviceUnlockRequest": {
+        "type": "object",
+        "properties": {
+          "auth": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        },
+        "required": [
+          "auth"
+        ],
+        "additionalProperties": false
+      },
+      "VaultEventList": {
+        "type": "object",
+        "properties": {
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VaultEvent"
+            }
+          }
+        },
+        "required": [
+          "events"
+        ]
+      },
+      "VaultEvent": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "unlock",
+              "unlock_failed",
+              "view_failed",
+              "lockout",
+              "reveal",
+              "copy",
+              "create",
+              "update",
+              "delete",
+              "restore",
+              "password_change",
+              "device_add",
+              "device_revoke",
+              "device_failed",
+              "backup",
+              "restore_backup",
+              "import",
+              "recover",
+              "master_change",
+              "view_change",
+              "export"
+            ]
+          },
+          "recordId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "detail": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "recordId",
+          "detail",
+          "createdAt"
+        ]
+      },
+      "RecordEventRequest": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "copy",
+              "backup",
+              "restore_backup",
+              "import",
+              "export"
+            ]
+          },
+          "recordId": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "detail": {
+            "type": "string",
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "additionalProperties": false
+      },
+      "SecurityAlertRequest": {
+        "type": "object",
+        "properties": {
+          "weak": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "reused": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "breached": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "weak",
+          "reused",
+          "breached"
+        ],
+        "additionalProperties": false,
+        "description": "Counts only; never names or values"
+      },
+      "IdDocumentList": {
+        "type": "object",
+        "properties": {
+          "documents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IdDocument"
+            }
+          }
+        },
+        "required": [
+          "documents"
+        ]
+      },
+      "IdDocument": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "passport",
+              "visa",
+              "driving_licence",
+              "national_id",
+              "tax_id",
+              "residence_permit",
+              "work_permit",
+              "immigration",
+              "health_insurance",
+              "voter_id",
+              "birth_certificate",
+              "membership",
+              "other"
+            ]
+          },
+          "country": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 2
+          },
+          "label": {
+            "type": "string",
+            "description": "Generic label such as 'Passport'; no numbers or names"
+          },
+          "issueDate": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "example": "2026-12-09"
+          },
+          "expiryDate": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "example": "2026-12-09"
+          },
+          "lifetime": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "renewal_pending",
+              "renewed",
+              "archived"
+            ]
+          },
+          "replacesId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "relatedIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "reminderDays": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "browseBlob": {
+            "type": "string",
+            "maxLength": 2000000,
+            "pattern": "^sxv1\\.[A-Za-z0-9_-]{16}\\.[A-Za-z0-9_-]+$",
+            "example": "sxv1.AAAAAAAAAAAAAAAA.c2VjcmV0",
+            "description": "Holder, authority, masked number, notes (browse key)"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "deletedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "country",
+          "label",
+          "issueDate",
+          "expiryDate",
+          "lifetime",
+          "status",
+          "replacesId",
+          "relatedIds",
+          "reminderDays",
+          "browseBlob",
+          "version",
+          "deletedAt",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "CreateIdDocument": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Generated on the device (UUID)"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "passport",
+              "visa",
+              "driving_licence",
+              "national_id",
+              "tax_id",
+              "residence_permit",
+              "work_permit",
+              "immigration",
+              "health_insurance",
+              "voter_id",
+              "birth_certificate",
+              "membership",
+              "other"
+            ]
+          },
+          "country": {
+            "type": "string",
+            "pattern": "^[A-Z]{2}$"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "issueDate": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "example": "2026-12-09"
+          },
+          "expiryDate": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "example": "2026-12-09"
+          },
+          "lifetime": {
+            "type": "boolean"
+          },
+          "relatedIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 20
+          },
+          "reminderDays": {
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "enum": [
+                    180
+                  ]
+                },
+                {
+                  "type": "number",
+                  "enum": [
+                    90
+                  ]
+                },
+                {
+                  "type": "number",
+                  "enum": [
+                    60
+                  ]
+                },
+                {
+                  "type": "number",
+                  "enum": [
+                    30
+                  ]
+                },
+                {
+                  "type": "number",
+                  "enum": [
+                    15
+                  ]
+                },
+                {
+                  "type": "number",
+                  "enum": [
+                    7
+                  ]
+                },
+                {
+                  "type": "number",
+                  "enum": [
+                    1
+                  ]
+                }
+              ]
+            },
+            "maxItems": 7,
+            "description": "Days before expiry to remind; one Calendar event per document carries them"
+          },
+          "browseBlob": {
+            "type": "string",
+            "maxLength": 2000000,
+            "pattern": "^sxv1\\.[A-Za-z0-9_-]{16}\\.[A-Za-z0-9_-]+$",
+            "example": "sxv1.AAAAAAAAAAAAAAAA.c2VjcmV0"
+          },
+          "secretBlob": {
+            "type": "string",
+            "maxLength": 2000000,
+            "pattern": "^sxv1\\.[A-Za-z0-9_-]{16}\\.[A-Za-z0-9_-]+$",
+            "example": "sxv1.AAAAAAAAAAAAAAAA.c2VjcmV0",
+            "description": "Full number and confidential fields (secret key)"
+          },
+          "authView": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "country",
+          "label",
+          "browseBlob",
+          "secretBlob",
+          "authView"
+        ],
+        "additionalProperties": false
+      },
+      "UpdateIdDocument": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "passport",
+              "visa",
+              "driving_licence",
+              "national_id",
+              "tax_id",
+              "residence_permit",
+              "work_permit",
+              "immigration",
+              "health_insurance",
+              "voter_id",
+              "birth_certificate",
+              "membership",
+              "other"
+            ]
+          },
+          "country": {
+            "type": "string",
+            "pattern": "^[A-Z]{2}$"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "issueDate": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "example": "2026-12-09"
+          },
+          "expiryDate": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "example": "2026-12-09"
+          },
+          "lifetime": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "renewal_pending",
+              "renewed",
+              "archived"
+            ]
+          },
+          "relatedIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 20
+          },
+          "reminderDays": {
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "enum": [
+                    180
+                  ]
+                },
+                {
+                  "type": "number",
+                  "enum": [
+                    90
+                  ]
+                },
+                {
+                  "type": "number",
+                  "enum": [
+                    60
+                  ]
+                },
+                {
+                  "type": "number",
+                  "enum": [
+                    30
+                  ]
+                },
+                {
+                  "type": "number",
+                  "enum": [
+                    15
+                  ]
+                },
+                {
+                  "type": "number",
+                  "enum": [
+                    7
+                  ]
+                },
+                {
+                  "type": "number",
+                  "enum": [
+                    1
+                  ]
+                }
+              ]
+            },
+            "maxItems": 7,
+            "description": "Days before expiry to remind; one Calendar event per document carries them"
+          },
+          "browseBlob": {
+            "type": "string",
+            "maxLength": 2000000,
+            "pattern": "^sxv1\\.[A-Za-z0-9_-]{16}\\.[A-Za-z0-9_-]+$",
+            "example": "sxv1.AAAAAAAAAAAAAAAA.c2VjcmV0"
+          },
+          "secretBlob": {
+            "type": "string",
+            "maxLength": 2000000,
+            "pattern": "^sxv1\\.[A-Za-z0-9_-]{16}\\.[A-Za-z0-9_-]+$",
+            "example": "sxv1.AAAAAAAAAAAAAAAA.c2VjcmV0"
+          },
+          "authView": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "description": "Required when secretBlob is sent"
+          }
+        },
+        "required": [
+          "version"
+        ],
+        "additionalProperties": false
+      },
+      "RenewIdDocument": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Generated on the device (UUID)"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "passport",
+              "visa",
+              "driving_licence",
+              "national_id",
+              "tax_id",
+              "residence_permit",
+              "work_permit",
+              "immigration",
+              "health_insurance",
+              "voter_id",
+              "birth_certificate",
+              "membership",
+              "other"
+            ]
+          },
+          "country": {
+            "type": "string",
+            "pattern": "^[A-Z]{2}$"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "issueDate": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "example": "2026-12-09"
+          },
+          "expiryDate": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "example": "2026-12-09"
+          },
+          "lifetime": {
+            "type": "boolean"
+          },
+          "relatedIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 20
+          },
+          "reminderDays": {
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "enum": [
+                    180
+                  ]
+                },
+                {
+                  "type": "number",
+                  "enum": [
+                    90
+                  ]
+                },
+                {
+                  "type": "number",
+                  "enum": [
+                    60
+                  ]
+                },
+                {
+                  "type": "number",
+                  "enum": [
+                    30
+                  ]
+                },
+                {
+                  "type": "number",
+                  "enum": [
+                    15
+                  ]
+                },
+                {
+                  "type": "number",
+                  "enum": [
+                    7
+                  ]
+                },
+                {
+                  "type": "number",
+                  "enum": [
+                    1
+                  ]
+                }
+              ]
+            },
+            "maxItems": 7,
+            "description": "Days before expiry to remind; one Calendar event per document carries them"
+          },
+          "browseBlob": {
+            "type": "string",
+            "maxLength": 2000000,
+            "pattern": "^sxv1\\.[A-Za-z0-9_-]{16}\\.[A-Za-z0-9_-]+$",
+            "example": "sxv1.AAAAAAAAAAAAAAAA.c2VjcmV0"
+          },
+          "secretBlob": {
+            "type": "string",
+            "maxLength": 2000000,
+            "pattern": "^sxv1\\.[A-Za-z0-9_-]{16}\\.[A-Za-z0-9_-]+$",
+            "example": "sxv1.AAAAAAAAAAAAAAAA.c2VjcmV0",
+            "description": "Full number and confidential fields (secret key)"
+          },
+          "authView": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "country",
+          "label",
+          "browseBlob",
+          "secretBlob",
+          "authView"
         ],
         "additionalProperties": false
       }
@@ -5313,7 +7149,9 @@
               "enum": [
                 "note",
                 "task",
-                "event"
+                "event",
+                "vault",
+                "id"
               ]
             },
             "required": false,
@@ -6354,7 +8192,9 @@
               "enum": [
                 "note",
                 "task",
-                "event"
+                "event",
+                "vault",
+                "id"
               ]
             },
             "required": true,
@@ -6485,6 +8325,2310 @@
           },
           "401": {
             "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vault": {
+      "get": {
+        "operationId": "getVault",
+        "summary": "Vault status, key-derivation settings and salts (no secrets)",
+        "tags": [
+          "vault"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VaultStatus"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createVault",
+        "summary": "Set up the Vault with keys made on the device",
+        "tags": [
+          "vault"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VaultSetupRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VaultStatus"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "resetVault",
+        "summary": "Delete the Vault and every Vault and My IDs record (no recovery)",
+        "tags": [
+          "vault"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetVaultRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Done"
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vault/confirm-recovery": {
+      "post": {
+        "operationId": "confirmVaultRecovery",
+        "summary": "The person saved their recovery key",
+        "tags": [
+          "vault"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done"
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vault/unlock": {
+      "post": {
+        "operationId": "unlockVault",
+        "summary": "Check the master password; returns the wrapped browse key",
+        "tags": [
+          "vault"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MasterAuth"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Wrapped key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnlockResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vault/verify-view": {
+      "post": {
+        "operationId": "verifyVaultView",
+        "summary": "Check the view password; returns the wrapped secret key",
+        "tags": [
+          "vault"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ViewAuth"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Wrapped key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ViewKeyResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vault/master-password": {
+      "post": {
+        "operationId": "changeVaultMaster",
+        "summary": "Change the master password (revokes quick unlock everywhere)",
+        "tags": [
+          "vault"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeMasterRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Done"
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vault/view-password": {
+      "post": {
+        "operationId": "changeVaultView",
+        "summary": "Change the view password",
+        "tags": [
+          "vault"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeViewRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Done"
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vault/recovery": {
+      "get": {
+        "operationId": "getVaultRecoveryWraps",
+        "summary": "Data keys wrapped by the recovery key",
+        "tags": [
+          "vault"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Wrapped keys",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryWraps"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "recoverVault",
+        "summary": "Set new passwords with the recovery key",
+        "tags": [
+          "vault"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecoverRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Done"
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vault/recovery-key": {
+      "post": {
+        "operationId": "replaceVaultRecoveryKey",
+        "summary": "Issue a new recovery key; the old one stops working",
+        "tags": [
+          "vault"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplaceRecoveryRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Done"
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vault/settings": {
+      "patch": {
+        "operationId": "updateVaultSettings",
+        "summary": "Auto-lock, clipboard, history and reminder settings",
+        "tags": [
+          "vault"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "autoLockMinutes": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 60
+                  },
+                  "clipboardSeconds": {
+                    "type": "integer",
+                    "minimum": 10,
+                    "maximum": 120
+                  },
+                  "historyKeep": {
+                    "type": "integer",
+                    "minimum": 2,
+                    "maximum": 20,
+                    "description": "Previous passwords kept per item (at least 2)"
+                  },
+                  "backupReminderDays": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 365,
+                    "description": "0 turns backup reminders off"
+                  },
+                  "idWarningDays": {
+                    "type": "integer",
+                    "minimum": 7,
+                    "maximum": 365,
+                    "description": "My IDs counts a document as expiring this many days ahead"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Settings",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VaultSettings"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vault/items": {
+      "get": {
+        "operationId": "listVaultItems",
+        "summary": "Every item, without secrets",
+        "tags": [
+          "vault"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Items",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VaultItemList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createVaultItem",
+        "summary": "Add an item encrypted on the device",
+        "tags": [
+          "vault"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateVaultItem"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Item",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VaultItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vault/items/bulk": {
+      "post": {
+        "operationId": "createVaultItems",
+        "summary": "Import or restore many items",
+        "tags": [
+          "vault"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkCreateVaultItems"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Items",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VaultItemList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vault/items/{id}": {
+      "patch": {
+        "operationId": "updateVaultItem",
+        "summary": "Change an item (409 if it changed elsewhere)",
+        "tags": [
+          "vault"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateVaultItem"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Item",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VaultItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteVaultItem",
+        "summary": "Move to Trash, or delete for good (force=1 or already in Trash)",
+        "tags": [
+          "vault"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            },
+            "required": false,
+            "name": "force",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done"
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vault/items/{id}/restore": {
+      "post": {
+        "operationId": "restoreVaultItem",
+        "summary": "Restore from Trash",
+        "tags": [
+          "vault"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Item",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VaultItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vault/items/{id}/reveal": {
+      "post": {
+        "operationId": "revealVaultItem",
+        "summary": "The item's secret blob, with the view password (logged)",
+        "tags": [
+          "vault"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ViewAuth"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Secret",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevealResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vault/items/{id}/reviewed": {
+      "post": {
+        "operationId": "markVaultItemReviewed",
+        "summary": "Review done; the next date moves on by the item's interval",
+        "tags": [
+          "vault"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "today": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                    "example": "2026-12-09"
+                  }
+                },
+                "required": [
+                  "today"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Item",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VaultItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vault/reveal-all": {
+      "post": {
+        "operationId": "revealAllVaultSecrets",
+        "summary": "Every secret blob, for the security check, backups and exports (logged)",
+        "tags": [
+          "vault"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RevealAllRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Secrets",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevealAllSecrets"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vault/collections": {
+      "get": {
+        "operationId": "listVaultCollections",
+        "summary": "Collections",
+        "tags": [
+          "vault"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Collections",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VaultCollectionList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createVaultCollection",
+        "summary": "Add a collection",
+        "tags": [
+          "vault"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VaultCollectionInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Collection",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VaultCollection"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vault/collections/{id}": {
+      "patch": {
+        "operationId": "renameVaultCollection",
+        "summary": "Rename a collection",
+        "tags": [
+          "vault"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "nameBlob": {
+                    "type": "string",
+                    "maxLength": 2000000,
+                    "pattern": "^sxv1\\.[A-Za-z0-9_-]{16}\\.[A-Za-z0-9_-]+$",
+                    "example": "sxv1.AAAAAAAAAAAAAAAA.c2VjcmV0"
+                  }
+                },
+                "required": [
+                  "nameBlob"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Collection",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VaultCollection"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteVaultCollection",
+        "summary": "Delete a collection (its items stay)",
+        "tags": [
+          "vault"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done"
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vault/devices": {
+      "get": {
+        "operationId": "listVaultDevices",
+        "summary": "Devices and passkeys that can quick-unlock",
+        "tags": [
+          "vault"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Devices",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VaultDeviceList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "registerVaultDevice",
+        "summary": "Add quick unlock on this device (needs the master password)",
+        "tags": [
+          "vault"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterVaultDevice"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Device",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VaultDevice"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "revokeAllVaultDevices",
+        "summary": "Turn off quick unlock everywhere",
+        "tags": [
+          "vault"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done"
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vault/devices/{id}": {
+      "delete": {
+        "operationId": "revokeVaultDevice",
+        "summary": "Turn off quick unlock on one device",
+        "tags": [
+          "vault"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done"
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vault/devices/{id}/unlock": {
+      "post": {
+        "operationId": "unlockVaultWithDevice",
+        "summary": "Release the device's wrapped key (5 wrong tries revoke it)",
+        "tags": [
+          "vault"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeviceUnlockRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Wrapped key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceUnlockResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vault/events": {
+      "get": {
+        "operationId": "listVaultEvents",
+        "summary": "Recent security activity",
+        "tags": [
+          "vault"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Events",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VaultEventList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "recordVaultEvent",
+        "summary": "Record a copy, backup, import or export done on the device",
+        "tags": [
+          "vault"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordEventRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Done"
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vault/security-alert": {
+      "post": {
+        "operationId": "vaultSecurityAlert",
+        "summary": "Counts from the on-device security check (raises one notification a day)",
+        "tags": [
+          "vault"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SecurityAlertRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Done"
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ids": {
+      "get": {
+        "operationId": "listIdDocuments",
+        "summary": "Every ID document, without protected details",
+        "tags": [
+          "ids"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Documents",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IdDocumentList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createIdDocument",
+        "summary": "Add a document encrypted on the device",
+        "tags": [
+          "ids"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateIdDocument"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Document",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IdDocument"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ids/{id}": {
+      "patch": {
+        "operationId": "updateIdDocument",
+        "summary": "Change a document (409 if it changed elsewhere)",
+        "tags": [
+          "ids"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateIdDocument"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Document",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IdDocument"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteIdDocument",
+        "summary": "Move to Trash, or delete for good (force=1 or already in Trash)",
+        "tags": [
+          "ids"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            },
+            "required": false,
+            "name": "force",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done"
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ids/{id}/restore": {
+      "post": {
+        "operationId": "restoreIdDocument",
+        "summary": "Restore from Trash",
+        "tags": [
+          "ids"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Document",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IdDocument"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ids/{id}/reveal": {
+      "post": {
+        "operationId": "revealIdDocument",
+        "summary": "The document's protected details, with the view password (logged)",
+        "tags": [
+          "ids"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ViewAuth"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Secret",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevealResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ids/{id}/renew": {
+      "post": {
+        "operationId": "renewIdDocument",
+        "summary": "Add the renewed document; the old one is kept as history",
+        "tags": [
+          "ids"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RenewIdDocument"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "New document",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IdDocument"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
             "content": {
               "application/json": {
                 "schema": {

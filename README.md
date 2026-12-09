@@ -66,6 +66,13 @@ production also needs `STORAGE_TOKEN_KEY`. Locally, `STORAGE_DEV_PROVIDER=1`
 (on in `.env.example`) offers "Development storage", which keeps files in the
 dev database. See [ADR 0013](docs/adr/0013-my-files-and-storage.md).
 
+The Vault and My IDs encrypt everything on the device; the server never sees
+passwords, ID numbers or keys. Attachments need storage connected as above. ID
+scanning on the web uses Tesseract.js files that `predev` and `prebuild` copy
+into `web/public/ocr` (not committed). Passkey quick unlock needs a browser
+with the WebAuthn PRF extension. The design still needs an external security
+review before release; see [ADR 0014](docs/adr/0014-vault-and-my-ids.md).
+
 ## Deployment
 
 Nothing deploys automatically. Production releases will go through a manually approved workflow (Phase 7, [ADR 0002](docs/adr/0002-hosting-and-environments.md)).

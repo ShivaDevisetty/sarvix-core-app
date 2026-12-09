@@ -14,6 +14,7 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Generated or build output:
     ".open-next/**",
+    "public/ocr/**",
     ".wrangler/**",
     "src/generated/**",
     "cloudflare-env.d.ts",

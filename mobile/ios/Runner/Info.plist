@@ -67,7 +67,9 @@
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
 	<key>NSCameraUsageDescription</key>
-	<string>Sarvix uses the camera when you take a photo to attach to a note, task or My Files.</string>
+	<string>Sarvix uses the camera when you take a photo to attach to a note, task, My Files or an ID document, or to scan an ID.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Sarvix uses Face ID to unlock your Vault when you turn on quick unlock.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Sarvix opens your photo library when you choose a photo to upload to My Files.</string>
 </dict>

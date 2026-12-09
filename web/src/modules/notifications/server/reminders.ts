@@ -1,5 +1,6 @@
 import "server-only";
 import type { PrismaClient } from "@/generated/prisma/client";
+import { managedLink } from "@/lib/managed-events";
 import { occurrenceDates, type Recurrence } from "@/lib/recurrence";
 import { dbToDate, inQuietHours, utcToZoned, zonedToUtc } from "@/lib/time";
 import { type PushMessage, sendPush } from "./push";
@@ -126,7 +127,7 @@ async function describe(db: PrismaClient, reminder: { sourceType: string; source
   return {
     title: event.title,
     body: [when, event.location].filter(Boolean).join(" · "),
-    link: `/calendar?date=${utcToZoned(reminder.occurrenceAt, timeZone).date}&event=${event.id}`,
+    link: event.sourceType && event.sourceId ? managedLink(event.sourceType, event.sourceId) : `/calendar?date=${utcToZoned(reminder.occurrenceAt, timeZone).date}&event=${event.id}`,
   };
 }
 

@@ -13,9 +13,10 @@ sign-off) or **Superseded**.
 | [0005](0005-api-contract.md) | Zod contract, OpenAPI, Flutter client | Accepted |
 | [0006](0006-offline-and-sync.md) | Offline and sync model | Proposed |
 | [0007](0007-attachments.md) | Attachments in customer-owned storage | Accepted |
-| [0008](0008-encryption-boundaries.md) | Encryption boundaries for Vault and My IDs | Proposed |
+| [0008](0008-encryption-boundaries.md) | Encryption boundaries for Vault and My IDs | Accepted (security review pending) |
 | [0009](0009-technology-choices.md) | Technologies the workbook left open | Proposed |
 | [0010](0010-ci-module-registry.md) | Module registry and validation-only CI | Accepted |
 | [0011](0011-authentication.md) | Authentication with Better Auth | Accepted |
 | [0012](0012-reminders-and-notifications.md) | Reminder engine, notifications and push | Accepted |
 | [0013](0013-my-files-and-storage.md) | My Files: providers, direct uploads, links and trash | Accepted |
+| [0014](0014-vault-and-my-ids.md) | Vault and My IDs: keys, reveal, quick unlock, managed events | Accepted (security review pending) |

@@ -1,6 +1,8 @@
 import "server-only";
 import { Prisma, type PrismaClient } from "@/generated/prisma/client";
 import type { CalendarSchema, Event, EventInput, Occurrence } from "@/contract/calendar";
+import type { LocalDate } from "@/lib/time";
+import { managedBy, type ManagedSource } from "@/lib/managed-events";
 import { lastOccurrence, occurrencesBetween, type Recurrence } from "@/lib/recurrence";
 import { addDays, dateToDb, dbToDate, daysBetween, utcToZoned, zonedToUtc } from "@/lib/time";
 import { syncReminders } from "@/modules/notifications/server/reminders";
@@ -90,6 +92,7 @@ export function toEvent(row: EventRow): Event {
     endTime: row.endTime,
     recurrence: (row.recurrence as Event["recurrence"]) ?? null,
     reminderMinutes: row.reminderMinutes,
+    managedBy: managedBy(row.sourceType),
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };
@@ -141,6 +144,65 @@ async function ownEvent(db: PrismaClient, userId: string, id: string) {
   return row;
 }
 
+/** Managed events are changed only by the module that owns them. */
+async function editableEvent(db: PrismaClient, userId: string, id: string) {
+  const row = await ownEvent(db, userId, id);
+  if (row.sourceType) {
+    const owner = managedBy(row.sourceType) === "ids" ? "My IDs" : "the Vault";
+    throw new HttpError(409, "managed_event", `This event is kept up to date by ${owner}; change it there`);
+  }
+  return row;
+}
+
+// --- Managed events (Vault reviews, My IDs expiry) -----------------------------
+
+/**
+ * Keeps the single all-day Calendar event for a source in step with its
+ * date: creates, moves or removes it. Titles must stay generic (no names,
+ * numbers or account details). Reminders fire at 09:00 local, `reminderDays`
+ * days before.
+ */
+export async function syncManagedEvent(
+  db: PrismaClient,
+  userId: string,
+  source: { type: ManagedSource; id: string },
+  event: { title: string; date: LocalDate; reminderDays: number[]; color?: Event["color"] } | null,
+) {
+  const where = { sourceType_sourceId: { sourceType: source.type, sourceId: source.id } };
+  const current = await db.event.findUnique({ where });
+  if (!event) {
+    if (current) {
+      await db.event.delete({ where: { id: current.id } });
+      await syncReminders(db, "event", current.id);
+    }
+    return;
+  }
+  const settings = await loadSettings(db, userId);
+  const calendar = await ensureDefaultCalendar(db, userId);
+  const data = {
+    title: event.title,
+    description: "",
+    location: null,
+    color: event.color ?? null,
+    allDay: true,
+    timeZone: current?.timeZone ?? settings.timeZone,
+    startDate: dateToDb(event.date),
+    startTime: null,
+    endDate: dateToDb(event.date),
+    endTime: null,
+    startsAt: dateToDb(event.date),
+    endsAt: dateToDb(addDays(event.date, 1)),
+    recurrence: Prisma.DbNull,
+    recurrenceEnd: dateToDb(event.date),
+    reminderMinutes: [...new Set(event.reminderDays)].map((d) => d * 1440).sort((a, b) => a - b),
+    deletedAt: null,
+  };
+  const row = current
+    ? await db.event.update({ where: { id: current.id }, data })
+    : await db.event.create({ data: { userId, calendarId: calendar.id, sourceType: source.type, sourceId: source.id, ...data } });
+  await syncReminders(db, "event", row.id);
+}
+
 export async function getEvent(db: PrismaClient, userId: string, id: string) {
   return toEvent(await ownEvent(db, userId, id));
 }
@@ -159,7 +221,7 @@ export async function createEvent(db: PrismaClient, userId: string, input: Event
 
 /** Replaces an event (all occurrences when it repeats). */
 export async function replaceEvent(db: PrismaClient, userId: string, id: string, input: EventInput) {
-  const current = await ownEvent(db, userId, id);
+  const current = await editableEvent(db, userId, id);
   if (current.deletedAt) throw new HttpError(409, "deleted", "Restore the event before editing it");
   const calendar = await calendarFor(db, userId, input.calendarId ?? current.calendarId);
   const row = await db.event.update({ where: { id }, data: { calendarId: calendar.id, ...resolve(input, current.timeZone) } });
@@ -168,7 +230,7 @@ export async function replaceEvent(db: PrismaClient, userId: string, id: string,
 }
 
 export async function deleteEvent(db: PrismaClient, userId: string, id: string) {
-  const current = await ownEvent(db, userId, id);
+  const current = await editableEvent(db, userId, id);
   if (current.deletedAt) await db.event.delete({ where: { id } });
   else await db.event.update({ where: { id }, data: { deletedAt: new Date() } });
   await syncReminders(db, "event", id);
@@ -182,8 +244,8 @@ export async function restoreEvent(db: PrismaClient, userId: string, id: string)
 }
 
 export async function duplicateEvent(db: PrismaClient, userId: string, id: string) {
-  const { id: _id, createdAt: _c, updatedAt: _u, deletedAt: _d, recurrence, ...rest } = await ownEvent(db, userId, id);
-  void [_id, _c, _u, _d];
+  const { id: _id, createdAt: _c, updatedAt: _u, deletedAt: _d, sourceType: _t, sourceId: _s, recurrence, ...rest } = await editableEvent(db, userId, id);
+  void [_id, _c, _u, _d, _t, _s];
   const row = await db.event.create({ data: { ...rest, title: `${rest.title} (copy)`, recurrence: recurrence ?? Prisma.DbNull } });
   await syncReminders(db, "event", row.id);
   return toEvent(row);
@@ -266,6 +328,7 @@ export async function listOccurrences(
         startsAt: startsAt.toISOString(),
         endsAt: endsAt.toISOString(),
         recurring: event.recurrence !== null,
+        managedBy: managedBy(event.sourceType),
       });
     }
   }

@@ -4,11 +4,13 @@ import 'package:material_ui/material_ui.dart';
 import '../modules/auth/auth_controller.dart';
 import '../modules/calendar/calendar_screen.dart';
 import '../modules/files/files_screen.dart';
+import '../modules/ids/ids_screen.dart';
 import '../modules/home/home_screen.dart';
 import '../modules/notes/notes_screen.dart';
 import '../modules/notifications/notifications_screen.dart';
 import '../modules/search/search_screen.dart';
 import '../modules/todo/todo_screen.dart';
+import '../modules/vault/vault_screen.dart';
 import '../modules/settings/preferences.dart';
 import '../theme/tokens.g.dart';
 
@@ -33,11 +35,8 @@ class _AppShellState extends State<AppShell> {
         phase: 'Phase 4',
         text: 'Track income, spending, budgets and bills.',
       ),
-      const _ComingSoon(
-        title: 'Vault',
-        phase: 'Phase 5',
-        text: 'Passwords and secrets, encrypted on your device.',
-      ),
+      // Built only while shown, so screenshot blocking stays off elsewhere.
+      if (_tab == 3) const VaultScreen() else const SizedBox.shrink(),
       const MenuScreen(),
     ];
     return Scaffold(
@@ -102,7 +101,6 @@ class MenuScreen extends ConsumerWidget {
 
   static const _modules = [
     ('Wealth', 'Phase 4'),
-    ('My IDs', 'Phase 5'),
     ('Fitness', 'Phase 6'),
     ('Travel', 'Phase 6'),
     ('My Journey', 'Phase 6'),
@@ -139,6 +137,7 @@ class MenuScreen extends ConsumerWidget {
                   'My Files',
                   const FilesScreen(),
                 ),
+                ('menu-ids', Icons.badge_outlined, 'My IDs', const IdsScreen()),
                 ('menu-search', Icons.search, 'Search', const SearchScreen()),
               ])
                 ListTile(

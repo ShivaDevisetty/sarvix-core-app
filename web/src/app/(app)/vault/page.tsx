@@ -1,7 +1,10 @@
-import { ComingSoon } from "@/components/coming-soon";
+import { requireAccount } from "@/modules/auth/server/account";
+import { VaultApp } from "@/modules/vault/ui/vault-app";
 
 export const metadata = { title: "Vault · Sarvix Core" };
 
-export default function VaultPage() {
-  return <ComingSoon title="Vault" phase="Phase 5" description="Store passwords and secrets, encrypted on your device before they reach Sarvix." />;
+export default async function VaultPage({ searchParams }: { searchParams: Promise<{ item?: string; view?: string }> }) {
+  await requireAccount();
+  const { item, view } = await searchParams;
+  return <VaultApp initialItem={item} initialPanel={view} />;
 }

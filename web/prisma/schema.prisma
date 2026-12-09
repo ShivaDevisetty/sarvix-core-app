@@ -47,6 +47,13 @@ model User {
   files       StoredFile[]
   fileLinks   FileLink[]
 
+  vault            Vault?
+  vaultDevices     VaultDevice[]
+  vaultItems       VaultItem[]
+  vaultCollections VaultCollection[]
+  vaultEvents      VaultEvent[]
+  idDocuments      IdDocument[]
+
   @@map("users")
 }
 
@@ -258,10 +265,15 @@ model Event {
   // Last day any occurrence can start (null = repeats forever).
   recurrenceEnd   DateTime? @db.Date
   reminderMinutes Int[]     @default([])
+  // Managed events belong to another module (vault_review | id_expiry) and
+  // are read-only in the Calendar; that module keeps one per record.
+  sourceType      String?
+  sourceId        String?
   deletedAt       DateTime? @db.Timestamptz(3)
   createdAt       DateTime  @default(now()) @db.Timestamptz(3)
   updatedAt       DateTime  @updatedAt @db.Timestamptz(3)
 
+  @@unique([sourceType, sourceId])
   @@index([userId, deletedAt, startsAt])
   @@map("events")
 }
@@ -401,6 +413,9 @@ model StoredFile {
   providerFileId String?
   status         String     @default("uploading") // uploading | ready | missing
   hidden         Boolean    @default(false)
+  // Encrypted Vault or My IDs content: never listed, searched or previewed
+  // in My Files, and served only as ciphertext.
+  protected      Boolean    @default(false)
   lastOpenedAt   DateTime?  @db.Timestamptz(3)
   deletedAt      DateTime?  @db.Timestamptz(3) // in Trash; purged after 30 days
   links          FileLink[]
@@ -439,4 +454,133 @@ model DevStorageBlob {
   createdAt DateTime @default(now()) @db.Timestamptz(3)
 
   @@map("dev_storage_blobs")
+}
+
+// --- Vault and My IDs (docs/adr/0014) ---------------------------------------
+// Every *Blob / wrapped* column is an `sxv1.` envelope made on the device.
+// The server holds no key that opens them; auth*Hash columns are SHA-256 of
+// keys derived on the device, used only to check and rate-limit attempts.
+
+model Vault {
+  userId              String    @id
+  user                User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kdf                 Json // { alg, memoryKiB, iterations, parallelism }
+  saltMaster          String
+  saltView            String
+  authMasterHash      String    @db.Char(64)
+  authViewHash        String    @db.Char(64)
+  authRecoveryHash    String    @db.Char(64)
+  browseKeyByMaster   String
+  secretKeyByView     String
+  browseKeyByRecovery String
+  secretKeyByRecovery String
+  recoveryConfirmedAt DateTime? @db.Timestamptz(3)
+  autoLockMinutes     Int       @default(5)
+  clipboardSeconds    Int       @default(30)
+  historyKeep         Int       @default(5)
+  backupReminderDays  Int       @default(30)
+  idWarningDays       Int       @default(90)
+  lastBackupAt        DateTime? @db.Timestamptz(3)
+  masterFailures      Int       @default(0)
+  viewFailures        Int       @default(0)
+  lockedUntil         DateTime? @db.Timestamptz(3)
+  createdAt           DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime  @updatedAt @db.Timestamptz(3)
+
+  @@map("vaults")
+}
+
+// A device or passkey that can unlock the browsing layer without the master
+// password. Never the view password.
+model VaultDevice {
+  id           String    @id @default(cuid())
+  userId       String
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind         String // passkey | biometric | pin
+  label        String
+  credentialId String? // WebAuthn credential id (passkey)
+  wrappedKey   String? // browse key wrapped for this device; cleared on revoke
+  authHash     String?   @db.Char(64) // SHA-256 of the device's auth key
+  pinFailures  Int       @default(0)
+  lastUsedAt   DateTime? @db.Timestamptz(3)
+  revokedAt    DateTime? @db.Timestamptz(3)
+  createdAt    DateTime  @default(now()) @db.Timestamptz(3)
+
+  @@index([userId])
+  @@map("vault_devices")
+}
+
+model VaultCollection {
+  id        String      @id @default(cuid())
+  userId    String
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  nameBlob  String
+  items     VaultItem[]
+  createdAt DateTime    @default(now()) @db.Timestamptz(3)
+
+  @@index([userId])
+  @@map("vault_collections")
+}
+
+model VaultItem {
+  id                String           @id @default(cuid())
+  userId            String
+  user              User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category          String
+  collectionId      String?
+  collection        VaultCollection? @relation(fields: [collectionId], references: [id], onDelete: SetNull)
+  favorite          Boolean          @default(false)
+  archived          Boolean          @default(false)
+  browseBlob        String
+  secretBlob        String
+  version           Int              @default(1)
+  reviewAt          DateTime?        @db.Date
+  reviewEveryDays   Int?
+  passwordChangedAt DateTime?        @db.Timestamptz(3)
+  lastOpenedAt      DateTime?        @db.Timestamptz(3)
+  deletedAt         DateTime?        @db.Timestamptz(3)
+  createdAt         DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime         @updatedAt @db.Timestamptz(3)
+
+  @@index([userId, deletedAt])
+  @@map("vault_items")
+}
+
+model IdDocument {
+  id           String    @id @default(cuid())
+  userId       String
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type         String
+  country      String    @db.Char(2)
+  label        String
+  issueDate    DateTime? @db.Date
+  expiryDate   DateTime? @db.Date
+  lifetime     Boolean   @default(false)
+  status       String    @default("active") // active | renewal_pending | renewed | archived
+  replacesId   String?
+  relatedIds   String[]  @default([])
+  reminderDays Int[]     @default([90, 30, 7])
+  browseBlob   String
+  secretBlob   String
+  version      Int       @default(1)
+  deletedAt    DateTime? @db.Timestamptz(3)
+  createdAt    DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime  @updatedAt @db.Timestamptz(3)
+
+  @@index([userId, deletedAt, expiryDate])
+  @@map("id_documents")
+}
+
+// Security history. Never holds passwords, secret values or keys.
+model VaultEvent {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind      String // unlock | unlock_failed | view_failed | reveal | copy | create | update | delete | device_add | device_revoke | backup | restore | recover | password_change | lockout | import
+  recordId  String?
+  detail    String   @default("")
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([userId, createdAt])
+  @@map("vault_events")
 }

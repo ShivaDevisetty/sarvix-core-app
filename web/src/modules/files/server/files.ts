@@ -1,6 +1,7 @@
 import "server-only";
 import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 import {
+  PROTECTED_MODULES,
   UPLOAD_CHUNK_SIZE,
   type AttachTo,
   type FileCategory,
@@ -41,8 +42,12 @@ export function toFile(row: Row): StoredFile {
   };
 }
 
-async function getRow(db: PrismaClient, userId: string, id: string) {
-  const row = await db.storedFile.findFirst({ where: { id, userId, status: { not: "uploading" } }, include: withLinks });
+/** A file the person can act on. Protected (encrypted Vault) files only for `protectedOk` operations. */
+async function getRow(db: PrismaClient, userId: string, id: string, protectedOk = false) {
+  const row = await db.storedFile.findFirst({
+    where: { id, userId, status: { not: "uploading" }, ...(protectedOk ? {} : { protected: false }) },
+    include: withLinks,
+  });
   if (!row) throw notFound("File");
   return row;
 }
@@ -67,6 +72,7 @@ export async function listFiles(db: PrismaClient, userId: string, query: ListQue
 
   const where: Prisma.StoredFileWhereInput = {
     userId,
+    protected: false,
     status: { not: "uploading" },
     ...(query.view === "trash" ? { deletedAt: { not: null } } : { deletedAt: null, hidden: query.view === "hidden" }),
     ...(browsing ? { folderId: query.folderId ?? null } : {}),
@@ -115,13 +121,13 @@ export async function fileDetails(db: PrismaClient, userId: string, id: string):
 export async function duplicateGroups(db: PrismaClient, userId: string) {
   const groups = await db.storedFile.groupBy({
     by: ["sha256", "size"],
-    where: { userId, status: "ready", deletedAt: null },
+    where: { userId, status: "ready", deletedAt: null, protected: false },
     _count: { _all: true },
     having: { sha256: { _count: { gt: 1 } } },
   });
   const rows = groups.length
     ? await db.storedFile.findMany({
-        where: { userId, status: "ready", deletedAt: null, sha256: { in: groups.map((g) => g.sha256) } },
+        where: { userId, status: "ready", deletedAt: null, protected: false, sha256: { in: groups.map((g) => g.sha256) } },
         orderBy: { createdAt: "asc" },
         include: withLinks,
       })
@@ -158,7 +164,7 @@ export async function updateFile(db: PrismaClient, userId: string, id: string, i
 
 /** Moves a file to Trash. Files attached to records need `force`. */
 export async function trashFile(db: PrismaClient, userId: string, id: string, force: boolean) {
-  const row = await getRow(db, userId, id);
+  const row = await getRow(db, userId, id, true);
   if (row._count.links > 0 && !force) {
     const n = row._count.links;
     throw new HttpError(409, "file_linked", `This file is attached to ${n} item${n === 1 ? "" : "s"}. Deleting it removes it from ${n === 1 ? "that item" : "them"} too.`);
@@ -174,7 +180,7 @@ export async function restoreFile(db: PrismaClient, userId: string, id: string) 
 
 /** Removes a file from Sarvix and sends it to the provider's own trash. */
 export async function deleteForever(db: PrismaClient, userId: string, id: string) {
-  const row = await getRow(db, userId, id);
+  const row = await getRow(db, userId, id, true);
   if (!row.deletedAt) throw new HttpError(409, "not_in_trash", "Move the file to Trash first.");
   await removeFromProvider(db, userId, row);
   await db.storedFile.delete({ where: { id } });
@@ -238,19 +244,25 @@ export async function purgeFiles(db: PrismaClient, now = new Date()) {
     DELETE FROM file_links l WHERE
       (l.module = 'note' AND NOT EXISTS (SELECT 1 FROM notes r WHERE r.id = l."recordId")) OR
       (l.module = 'task' AND NOT EXISTS (SELECT 1 FROM tasks r WHERE r.id = l."recordId")) OR
-      (l.module = 'event' AND NOT EXISTS (SELECT 1 FROM events r WHERE r.id = l."recordId"))`;
+      (l.module = 'event' AND NOT EXISTS (SELECT 1 FROM events r WHERE r.id = l."recordId")) OR
+      (l.module = 'vault' AND NOT EXISTS (SELECT 1 FROM vault_items r WHERE r.id = l."recordId")) OR
+      (l.module = 'id' AND NOT EXISTS (SELECT 1 FROM id_documents r WHERE r.id = l."recordId"))`;
   return { files: purged, links: orphans };
 }
 
 // --- Uploads ----------------------------------------------------------------
 
 export async function startUpload(db: PrismaClient, userId: string, input: StartUploadRequest, origin: string): Promise<StartUploadResponse> {
-  const rule = ruleFor(input.name);
+  const isProtected = Boolean(input.attachTo && PROTECTED_MODULES.includes(input.attachTo.module));
+  const rule = isProtected ? PROTECTED_RULE : ruleFor(input.name);
   if (!rule) throw new HttpError(415, "unsupported_type", `My Files does not accept .${input.name.split(".").pop()} files.`);
+  if (isProtected && !input.name.endsWith(".sxv")) {
+    throw new HttpError(400, "not_encrypted", "Vault and My IDs attachments must be encrypted on the device first.");
+  }
   if (input.attachTo) await assertRecord(db, userId, input.attachTo.module, input.attachTo.recordId);
   if (input.folderId) await getFolder(db, userId, input.folderId);
 
-  if (!input.allowDuplicate) {
+  if (!input.allowDuplicate && !isProtected) {
     const existing = await db.storedFile.findFirst({
       where: { userId, sha256: input.sha256, size: input.size, status: "ready", deletedAt: null },
       orderBy: { createdAt: "asc" },
@@ -266,9 +278,19 @@ export async function startUpload(db: PrismaClient, userId: string, input: Start
   if (conn.quotaTotal !== null && conn.quotaUsed !== null && conn.quotaUsed + BigInt(input.size) > conn.quotaTotal) {
     throw new HttpError(507, "storage_full", `Your ${driverFor(conn.provider).label} does not have room for this file.`);
   }
-  const folderId = input.folderId ?? (input.attachTo ? (await moduleFolder(db, userId, input.attachTo.module)).id : null);
+  const folderId = isProtected ? null : (input.folderId ?? (input.attachTo ? (await moduleFolder(db, userId, input.attachTo.module)).id : null));
   const row = await db.storedFile.create({
-    data: { userId, folderId, name: input.name, mimeType: rule.mime, category: rule.category, size: BigInt(input.size), sha256: input.sha256, provider: conn.provider },
+    data: {
+      userId,
+      folderId,
+      name: input.name,
+      mimeType: rule.mime,
+      category: rule.category,
+      size: BigInt(input.size),
+      sha256: input.sha256,
+      provider: conn.provider,
+      protected: isProtected,
+    },
   });
   try {
     const upload = await storage.call((d, ctx) =>
@@ -311,7 +333,9 @@ export async function completeUpload(db: PrismaClient, userId: string, id: strin
     const response = await call((d, ctx) => d.read(ctx, providerFileId, "bytes=0-4095"));
     head = new Uint8Array(await response.arrayBuffer()).slice(0, 4096);
   }
-  if (problem || !contentMatches(row.name, head)) {
+  // Encrypted Vault and My IDs files carry the envelope header instead of a file type's signature.
+  const contentOk = row.protected ? isSealedFile(head) : contentMatches(row.name, head);
+  if (problem || !contentOk) {
     if (problem !== "folder" && problem !== "owner") await call((d, ctx) => d.remove(ctx, providerFileId)).catch(() => undefined);
     await db.storedFile.delete({ where: { id } });
     throw new HttpError(
@@ -342,7 +366,7 @@ export async function cancelUpload(db: PrismaClient, userId: string, id: string)
  * a document can run as Sarvix (spec: secure file preview).
  */
 export async function fileContent(db: PrismaClient, userId: string, id: string, request: Request) {
-  const row = await getRow(db, userId, id);
+  const row = await getRow(db, userId, id, true);
   if (!row.providerFileId) throw new HttpError(404, "file_missing", "This file is not in your storage any more.");
   const url = new URL(request.url);
   const range = request.headers.get("range") ?? undefined;
@@ -376,7 +400,13 @@ export async function fileContent(db: PrismaClient, userId: string, id: string, 
 
 // --- Folders ----------------------------------------------------------------
 
-const MODULE_FOLDERS: Record<LinkModule, string> = { note: "Notes", task: "To-Do", event: "Calendar" };
+const MODULE_FOLDERS: Record<LinkModule, string> = { note: "Notes", task: "To-Do", event: "Calendar", vault: "Vault", id: "My IDs" };
+
+/** Encrypted uploads: opaque bytes, whatever they were before encryption. */
+const PROTECTED_RULE = { mime: "application/octet-stream", category: "other" } as const;
+
+/** "SXV1" then a 12-byte IV and at least a 16-byte tag: the format sealFile writes (docs/adr/0014). */
+const isSealedFile = (head: Uint8Array) => head.length >= 32 && head[0] === 0x53 && head[1] === 0x58 && head[2] === 0x56 && head[3] === 0x31;
 
 async function getFolder(db: PrismaClient, userId: string, id: string) {
   const folder = await db.folder.findFirst({ where: { id, userId } });
@@ -388,7 +418,7 @@ export async function listFolders(db: PrismaClient, userId: string, parentId?: s
   const rows = await db.folder.findMany({
     where: { userId, ...(parentId !== undefined ? { parentId } : {}) },
     orderBy: { name: "asc" },
-    include: { _count: { select: { files: { where: { deletedAt: null, status: { not: "uploading" } } } } } },
+    include: { _count: { select: { files: { where: { deletedAt: null, protected: false, status: { not: "uploading" } } } } } },
   });
   return rows.map((f) => ({ id: f.id, name: f.name, parentId: f.parentId, module: f.module, fileCount: f._count.files }));
 }
@@ -464,6 +494,15 @@ async function describeRecord(db: PrismaClient, userId: string, module: LinkModu
       const event = await db.event.findFirst({ where: { id: recordId, userId }, select: { title: true } });
       return event ? { module, recordId, title: event.title, href: `/calendar?event=${recordId}` } : null;
     }
+    // Titles stay generic: Vault and My IDs names are encrypted.
+    case "vault": {
+      const item = await db.vaultItem.findFirst({ where: { id: recordId, userId, deletedAt: null }, select: { id: true } });
+      return item ? { module, recordId, title: "Vault item", href: `/vault?item=${recordId}` } : null;
+    }
+    case "id": {
+      const doc = await db.idDocument.findFirst({ where: { id: recordId, userId, deletedAt: null }, select: { id: true } });
+      return doc ? { module, recordId, title: "ID document", href: `/ids?doc=${recordId}` } : null;
+    }
   }
 }
 
@@ -482,7 +521,8 @@ export async function listAttachments(db: PrismaClient, userId: string, module: 
 }
 
 export async function link(db: PrismaClient, userId: string, fileId: string, to: AttachTo) {
-  await getRow(db, userId, fileId);
+  const row = await getRow(db, userId, fileId, true);
+  if (row.protected && !PROTECTED_MODULES.includes(to.module)) throw notFound("File");
   await assertRecord(db, userId, to.module, to.recordId);
   await db.fileLink.upsert({
     where: { fileId_module_recordId: { fileId, module: to.module, recordId: to.recordId } },
