@@ -10,7 +10,7 @@
 | Password key derivation | Argon2id | Current OWASP recommendation for password hashing |
 | Mobile push | Firebase Cloud Messaging | Free; reaches iOS through APNs |
 | Transactional email | Resend (or Amazon SES) | Free tier covers early use |
-| TOTP | otplib | Maintained, small |
+| TOTP | Better Auth `twoFactor` plugin | Built in; see ADR 0011 |
 | Mobile maps | flutter_map | Same OpenStreetMap tiles as Leaflet on web |
 | Mobile OCR | Google ML Kit (on device) | No image leaves the phone |
 | Health data | `health` plugin | One API over HealthKit and Health Connect |

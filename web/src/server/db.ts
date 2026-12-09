@@ -24,3 +24,10 @@ export function getDb(): PrismaClient | undefined {
   cached ??= createPrismaClient(url);
   return cached;
 }
+
+/** Like getDb, but throws when DATABASE_URL is missing (routes that need it). */
+export function requireDb(): PrismaClient {
+  const db = getDb();
+  if (!db) throw new Error("DATABASE_URL is not set");
+  return db;
+}

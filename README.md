@@ -29,7 +29,16 @@ pnpm --filter web db:deploy          # apply migrations
 pnpm --filter web dev                # http://localhost:3000
 ```
 
+Set `BETTER_AUTH_SECRET` in `web/.env` (the file shows how to generate one).
+
 Check: <http://localhost:3000/api/v1/health> returns `"database":"ok"`.
+
+To try the app, open <http://localhost:3000>, create an account, then copy
+the confirmation link from the dev server's output (lines starting with
+`[dev-mailer]`). No email is sent until `RESEND_API_KEY` is set.
+
+The web tests use the local database: run `docker compose up -d db` and
+`db:deploy` first. Without `DATABASE_URL` the database tests are skipped.
 
 ## Everyday commands
 

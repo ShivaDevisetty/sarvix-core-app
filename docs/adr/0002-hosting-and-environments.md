@@ -29,7 +29,9 @@ deploy on push:
 - **Workers Paid (about $5 a month) is needed early.**
   - On 2026-12-09 the Phase 0 bundle measured 2,804 KiB gzipped against the
     free plan's 3,072 KiB limit, before any features exist.
-  - bcrypt password hashing (Phase 1) will not fit the free plan's 10 ms CPU limit.
+  - With Phase 1 (Better Auth, account screens) it measured 3,933 KiB
+    gzipped, over the free limit. Deploying now requires the paid plan.
+  - scrypt password hashing (Phase 1) will not fit the free plan's 10 ms CPU limit.
   - The paid plan raises the size limit to 10 MiB.
 - Secrets are set with `wrangler secret put` and GitHub environment secrets;
   none are committed. `.env.example` and `.dev.vars.example` document names only.
