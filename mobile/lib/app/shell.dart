@@ -7,11 +7,13 @@ import '../api/api_client.dart';
 import '../api/productivity.dart';
 import '../modules/auth/auth_controller.dart';
 import '../modules/calendar/calendar_screen.dart';
+import '../modules/cashflow/cashflow_screen.dart';
 import '../modules/files/files_screen.dart';
 import '../modules/fitness/fitness_screen.dart';
 import '../modules/journey/journey_screen.dart';
 import '../modules/travel/share_intake.dart';
 import '../modules/travel/travel_screen.dart';
+import '../modules/wealth/wealth_screen.dart';
 import '../modules/ids/ids_screen.dart';
 import '../modules/home/home_screen.dart';
 import '../modules/notes/notes_screen.dart';
@@ -68,6 +70,9 @@ class _AppShellState extends ConsumerState<AppShell> {
         await openPage(context, ref, const CalendarScreen());
       case EntryAction.search:
         await openPage(context, ref, const SearchScreen());
+      case EntryAction.addExpense:
+        setState(() => _tab = 2);
+        await openQuickExpense(context);
       case EntryAction.addTask:
       case EntryAction.newNote:
         await showDialog<void>(
@@ -89,11 +94,7 @@ class _AppShellState extends ConsumerState<AppShell> {
     final pages = [
       HomeScreen(onOpenTab: (i) => setState(() => _tab = i)),
       const NotesScreen(),
-      const _ComingSoon(
-        title: 'Cashflow',
-        phase: 'Phase 4',
-        text: 'Track income, spending, budgets and bills.',
-      ),
+      const CashflowScreen(),
       // Built only while shown, so screenshot blocking stays off elsewhere.
       if (_tab == 3) const VaultScreen() else const SizedBox.shrink(),
       const MenuScreen(),
@@ -130,39 +131,8 @@ class _AppShellState extends ConsumerState<AppShell> {
   }
 }
 
-class _ComingSoon extends StatelessWidget {
-  const _ComingSoon({
-    required this.title,
-    required this.phase,
-    required this.text,
-  });
-  final String title;
-  final String phase;
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return ListView(
-      padding: const EdgeInsets.all(SarvixSpacing.xl),
-      children: [
-        Text(title, style: theme.textTheme.headlineSmall),
-        const SizedBox(height: SarvixSpacing.lg),
-        Text(text),
-        const SizedBox(height: SarvixSpacing.sm),
-        Text(
-          'Arrives in $phase of the roadmap.',
-          style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
-        ),
-      ],
-    );
-  }
-}
-
 class MenuScreen extends ConsumerWidget {
   const MenuScreen({super.key});
-
-  static const _modules = [('Wealth', 'Phase 4')];
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -209,6 +179,12 @@ class MenuScreen extends ConsumerWidget {
                   const TravelScreen(),
                 ),
                 (
+                  'menu-wealth',
+                  Icons.trending_up,
+                  'Wealth',
+                  const WealthScreen(),
+                ),
+                (
                   'menu-journey',
                   Icons.auto_stories_outlined,
                   'My Journey',
@@ -225,17 +201,6 @@ class MenuScreen extends ConsumerWidget {
                 ),
             ],
           ),
-        ),
-        const SizedBox(height: SarvixSpacing.lg),
-        Text('Coming later', style: theme.textTheme.titleSmall),
-        const SizedBox(height: SarvixSpacing.sm),
-        Wrap(
-          spacing: SarvixSpacing.sm,
-          runSpacing: SarvixSpacing.sm,
-          children: [
-            for (final (name, phase) in _modules)
-              Chip(label: Text('$name · $phase')),
-          ],
         ),
         const SizedBox(height: SarvixSpacing.xl),
         Card(

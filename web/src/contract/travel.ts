@@ -129,8 +129,12 @@ export const TripBudget = z
     progress: z.number().nullable(),
     dailyAllowance: z.int().nullable(),
     byCategory: z.array(z.object({ category: z.string(), planned: z.int().nullable(), actual: z.int() })),
-    otherCurrencies: z.array(CurrencyTotal).describe("Expenses in other currencies, not converted"),
+    otherCurrencies: z.array(CurrencyTotal).describe("Expenses in other currencies with no exchange rate yet, not converted"),
     alert: z.enum(["none", "near", "over"]),
+    converted: z
+      .array(z.object({ currency: z.string(), spent: z.int(), inTripCurrency: z.int() }))
+      .optional()
+      .describe("Expenses in other currencies, converted into the trip currency at each expense date's rate and included in spent"),
   })
   .openapi("TripBudget");
 export type TripBudget = z.infer<typeof TripBudget>;

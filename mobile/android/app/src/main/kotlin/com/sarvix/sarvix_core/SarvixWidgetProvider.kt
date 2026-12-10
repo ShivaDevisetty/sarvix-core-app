@@ -27,6 +27,7 @@ class SarvixWidgetProvider : AppWidgetProvider() {
             }
             views.setOnClickPendingIntent(R.id.widget_root, link(context, "sarvix://today", 1))
             views.setOnClickPendingIntent(R.id.widget_add, link(context, "sarvix://task/new", 2))
+            views.setOnClickPendingIntent(R.id.widget_expense, link(context, "sarvix://expense/new", 5))
             manager.updateAppWidget(id, views)
         }
     }

@@ -56,8 +56,13 @@ struct TodayView: View {
           Text(entry.summary).font(.headline).lineLimit(2)
           Spacer()
           if family == .systemMedium {
+            Link(destination: URL(string: "sarvix://expense/new")!) {
+              Image(systemName: "creditcard.circle.fill").font(.title2)
+                .accessibilityLabel("Add expense")
+            }
             Link(destination: URL(string: "sarvix://task/new")!) {
               Image(systemName: "plus.circle.fill").font(.title2)
+                .accessibilityLabel("Add task")
             }
           }
         }

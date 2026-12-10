@@ -85,9 +85,21 @@ and Health Connect on the phone only; see
 [ADR 0015](docs/adr/0015-fitness-data-and-health-sync.md). The Travel world
 map and the My Journey realm are built from files in `contract/`; run
 `pnpm --filter web life:data` after changing their generator and
-`life:data:check` to confirm they match. Travel budgets stay in their own
-currencies until Cashflow arrives; see
+`life:data:check` to confirm they match. Trip expenses in other currencies
+are converted with Cashflow's rates; see
 [ADR 0016](docs/adr/0016-travel-map-and-budgets.md).
+
+Cashflow and Wealth keep every amount as integer minor units and convert with
+a stored rate; see [ADR 0020](docs/adr/0020-cashflow-ledger-and-rates.md) and
+[ADR 0021](docs/adr/0021-wealth-net-worth.md). Exchange rates come once a day
+from the ECB through Frankfurter (no key). The request carries nothing about
+any user. People can add their own rates for currencies the ECB does not
+publish.
+
+| Variable | Does |
+|---|---|
+| `FX_PROVIDER` | `frankfurter` (default) fetches daily ECB rates; `off` turns fetching off, leaving manual rates only |
+| `FX_URL` | The rates feed, by default `https://api.frankfurter.dev/v1/latest` |
 
 Offline use, calendar sync and phone entry points are described in
 [ADR 0006](docs/adr/0006-offline-and-sync.md) and

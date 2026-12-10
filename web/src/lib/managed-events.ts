@@ -12,9 +12,13 @@ export type ManagedSource =
   | "trip_transport"
   | "trip_reservation"
   | "milestone"
-  | "certification";
+  | "certification"
+  | "bill_due"
+  | "trial_end"
+  | "card_due"
+  | "debt_due";
 
-export const MANAGED_MODULES = ["vault", "ids", "fitness", "travel", "journey"] as const;
+export const MANAGED_MODULES = ["vault", "ids", "fitness", "travel", "journey", "cashflow"] as const;
 export type ManagedModule = (typeof MANAGED_MODULES)[number];
 
 export const MODULE_NAMES: Record<ManagedModule, { owner: string; open: string; href: string; locked: boolean }> = {
@@ -23,6 +27,7 @@ export const MODULE_NAMES: Record<ManagedModule, { owner: string; open: string; 
   fitness: { owner: "Fitness", open: "Fitness", href: "/fitness", locked: false },
   travel: { owner: "Travel", open: "Travel", href: "/travel", locked: false },
   journey: { owner: "My Journey", open: "My Journey", href: "/journey", locked: false },
+  cashflow: { owner: "Cashflow", open: "Cashflow", href: "/cashflow", locked: false },
 };
 
 export function managedBy(sourceType: string | null): ManagedModule | null {
@@ -32,6 +37,7 @@ export function managedBy(sourceType: string | null): ManagedModule | null {
   if (sourceType === "workout" || sourceType === "health_report") return "fitness";
   if (sourceType.startsWith("trip")) return "travel";
   if (sourceType === "milestone" || sourceType === "certification") return "journey";
+  if (["bill_due", "trial_end", "card_due", "debt_due"].includes(sourceType)) return "cashflow";
   return null;
 }
 
@@ -53,6 +59,13 @@ export function managedLink(sourceType: string, sourceId: string): string {
     case "milestone":
     case "certification":
       return `/journey?milestone=${sourceId}`;
+    case "bill_due":
+    case "trial_end":
+      return `/cashflow/bills?bill=${sourceId.split(":")[0]}`;
+    case "card_due":
+      return `/cashflow/accounts?account=${sourceId}`;
+    case "debt_due":
+      return `/cashflow/debts?debt=${sourceId}`;
     default:
       return `/vault?item=${sourceId}`;
   }

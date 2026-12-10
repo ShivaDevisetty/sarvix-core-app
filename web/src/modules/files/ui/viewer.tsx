@@ -22,6 +22,10 @@ const MODULE_LABEL: Record<LinkModule, string> = {
   health_report: "Health report",
   trip: "Trip",
   milestone: "Milestone",
+  transaction: "Transaction",
+  bill: "Bill",
+  debt: "Debt",
+  asset: "Asset",
 };
 const PROVIDER_LABEL = { google: "Google Drive", onedrive: "OneDrive", dev: "Development storage" } as const;
 

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import type { TxnList } from "@/contract/cashflow";
 import type { Expense, Place, Trip, TripDetail } from "@/contract/travel";
 import { EXPENSE_CATEGORIES, TRANSPORT_KINDS, TRIP_STATUS } from "@/contract/travel";
 import type { IdDocument } from "@/contract/vault";
@@ -13,6 +14,8 @@ import { Confirm, ErrorNote, Meter, PageHead, RankBars, Stat, Tabs, cx, fmtDate,
 import { CHECKLIST_TEMPLATES } from "../checklists.g";
 import { checklistProgress, daysBetween, mapAppLink } from "../logic";
 import { CURRENCIES, countryName } from "./shared";
+import { useLookups } from "@/modules/cashflow/ui/shared";
+import { TxnForm } from "@/modules/cashflow/ui/txn-form";
 
 type Tab = "overview" | "itinerary" | "bookings" | "budget" | "checklist" | "documents";
 type Save = (patch: Partial<Trip>) => Promise<void>;
@@ -483,8 +486,12 @@ function BudgetTab({ detail, save, reload }: { detail: TripDetail; save: Save; r
   });
   const [ex, setEx] = useState<Form | null>(null);
   const [delEx, setDelEx] = useState<Expense | null>(null);
+  const [toCash, setToCash] = useState<Expense | null>(null);
   const act = useAction();
   const currencies = [...new Set([cur, ...CURRENCIES])];
+  // Entries already in Cashflow: one added from an expense takes the expense's id, so it can't be added twice.
+  const cash = useLoad<TxnList>(`/api/v1/cashflow/transactions?tripId=${trip.id}&limit=500`);
+  const inCash = new Set((cash.data?.items ?? []).map((t) => t.id));
   return (
     <div className="flex flex-col gap-4">
       <ErrorNote error={act.error} />
@@ -500,13 +507,18 @@ function BudgetTab({ detail, save, reload }: { detail: TripDetail; save: Save; r
       {budget.otherCurrencies.length > 0 && (
         <section className="rounded-2xl border border-border bg-surface p-4 text-sm">
           <h2 className="font-medium">Other currencies</h2>
-          <p className="text-xs text-muted">Not converted. They are totalled separately until currency conversion arrives with Cashflow.</p>
+          <p className="text-xs text-muted">No exchange rate yet, so these are totalled separately. Add a rate in <Link className="underline" href="/cashflow/settings#rates">Cashflow settings</Link>.</p>
           <ul className="mt-2">
             {budget.otherCurrencies.map((o) => (
               <li key={o.currency}>{fmtMoney(o.spent, o.currency)}</li>
             ))}
           </ul>
         </section>
+      )}
+      {!!budget.converted?.length && (
+        <p className="text-xs text-muted">
+          Converted into {cur} at each day&apos;s rate: {budget.converted.map((c) => `${fmtMoney(c.spent, c.currency)} = ${fmtMoney(c.inTripCurrency, cur)}`).join(", ")}.
+        </p>
       )}
       <div className="flex flex-wrap gap-2">
         <Button onClick={() => setEx({ date: today < trip.startDate ? trip.startDate : today > trip.endDate ? trip.endDate : today, category: "food", currency: cur })}>Add expense</Button>
@@ -540,7 +552,12 @@ function BudgetTab({ detail, save, reload }: { detail: TripDetail; save: Save; r
                     <td className="capitalize">{e.category}</td>
                     <td className="text-right tabular-nums">{fmtMoney(e.amount, e.currency)}</td>
                     <td className="text-right tabular-nums">{e.personalShare != null ? fmtMoney(e.personalShare, e.currency) : "all"}</td>
-                    <td className="text-right">
+                    <td className="text-right whitespace-nowrap">
+                      {cash.data && (inCash.has(e.id) ? (
+                        <Link className="mr-2 text-xs underline" href={`/cashflow/transactions?trip=${trip.id}`}>In Cashflow</Link>
+                      ) : (
+                        <button className="mr-2 text-xs underline" onClick={() => setToCash(e)}>Add to Cashflow</button>
+                      ))}
                       <button aria-label="Delete expense" onClick={() => setDelEx(e)}>
                         ✕
                       </button>
@@ -551,6 +568,9 @@ function BudgetTab({ detail, save, reload }: { detail: TripDetail; save: Save; r
           </table>
         )}
       </section>
+      <Dialog open={!!toCash} title="Add to Cashflow" onClose={() => setToCash(null)}>
+        {toCash && <AddToCashflow expense={toCash} trip={trip} onDone={() => { setToCash(null); void cash.reload(); }} />}
+      </Dialog>
       <Dialog open={plan} title="Trip budget" error={act.error} onClose={() => { act.setError(null); setPlan(false); }}>
         <form
           className="flex flex-col gap-3"
@@ -769,5 +789,30 @@ function DocumentsTab({ trip, save }: { trip: Trip; save: Save }) {
         <Attachments module="trip" recordId={trip.id} />
       </section>
     </div>
+  );
+}
+
+/** A trip expense as a Cashflow entry. It takes the expense's id, so it is added once. */
+function AddToCashflow({ expense, trip, onDone }: { expense: Expense; trip: Trip; onDone: () => void }) {
+  const look = useLookups();
+  if (look.error) return <ErrorNote error={look.error} />;
+  if (!look.ready || !look.profile) return <p className="text-sm text-muted">Loading…</p>;
+  return (
+    <TxnForm
+      profile={look.profile}
+      accounts={look.accounts}
+      categories={look.categories}
+      defaults={{
+        id: expense.id,
+        type: "expense",
+        date: expense.date,
+        tripId: trip.id,
+        payee: expense.description || undefined,
+        note: `${trip.name} (${expense.category})`,
+        amount: fromMinor(expense.personalShare ?? expense.amount, expense.currency),
+        accountId: look.accounts.find((a) => a.currency === expense.currency && !a.archived)?.id,
+      }}
+      onDone={onDone}
+    />
   );
 }

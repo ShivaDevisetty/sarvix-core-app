@@ -25,6 +25,17 @@ export const HomeResponse = z
       })
       .nullable()
       .describe("Today's Fitness tiles; null when Fitness is hidden"),
+    cashflow: z
+      .object({
+        currency: z.string(),
+        spentMinor: z.string().describe("Spent this month, in minor units"),
+        safeMinor: z.string(),
+        billsDue: z.int().describe("Bills due in the next two weeks"),
+        overdueBills: z.int(),
+        privacyMode: z.boolean(),
+      })
+      .nullable()
+      .describe("This month in Cashflow; null until an account is added"),
   })
   .openapi("HomeResponse");
 

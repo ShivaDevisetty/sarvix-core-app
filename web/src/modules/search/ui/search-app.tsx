@@ -19,6 +19,8 @@ const GROUPS: Array<{ type: SearchHit["type"]; label: string; icon: IconName }> 
   { type: "goal", label: "Goals", icon: "journey" },
   { type: "health_report", label: "Health reports", icon: "fitness" },
   { type: "exercise", label: "Exercises", icon: "fitness" },
+  { type: "transaction", label: "Transactions", icon: "cashflow" },
+  { type: "bill", label: "Bills", icon: "cashflow" },
 ];
 
 export function SearchApp({ prefs, initialQuery }: { prefs: DisplayPrefs; initialQuery: string }) {

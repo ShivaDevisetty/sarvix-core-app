@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { allocate, currencyExponent, formatMoney, fromMinor, toMinor } from "./money";
+import { allocate, currencyExponent, formatMoney, fromMinor, toMinor, convert, crossRate, parseRate } from "./money";
 
 describe("currencyExponent", () => {
   it("knows the precision of target currencies", () => {
@@ -76,5 +76,14 @@ describe("shared money vectors", () => {
   });
   it.each(vectors.allocate)("allocates $total by $weights", ({ total, weights, parts }) => {
     expect(allocate(BigInt(total), weights)).toEqual(parts.map(BigInt));
+  });
+  it.each(vectors.convert)("converts $minor $from to $to at $rate", ({ minor, from, to, rate, result }) => {
+    expect(convert(BigInt(minor), from, to, rate)).toBe(BigInt(result));
+  });
+  it.each(vectors.crossRate)("cross rate $baseToFrom / $baseToTo", ({ baseToFrom, baseToTo, rate }) => {
+    expect(crossRate(baseToFrom, baseToTo)).toBe(rate);
+  });
+  it.each(vectors.rejectedRates)("rejects rate %j", (rate) => {
+    expect(() => parseRate(rate)).toThrow(RangeError);
   });
 });

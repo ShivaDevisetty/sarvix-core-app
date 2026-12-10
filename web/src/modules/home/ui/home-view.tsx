@@ -9,6 +9,7 @@ import { type DisplayPrefs, formatClock, formatInstant, plainText } from "@/lib/
 import { utcToZoned } from "@/lib/time";
 import { useLoad } from "@/modules/life/ui/kit";
 import { QuickAddTask } from "./quick-add";
+import { money } from "@/modules/cashflow/ui/shared";
 
 function greeting(timeZone: string) {
   const hour = Number(new Intl.DateTimeFormat("en", { hour: "numeric", hourCycle: "h23", timeZone }).format(new Date()));
@@ -170,6 +171,28 @@ export function HomeView({ firstName, prefs, timeZone, locale }: { firstName: st
                   )}
                 </dd>
                 {home.fitness.workout && <dd className="text-xs text-muted capitalize">{home.fitness.workout.status.replace("_", " ")}</dd>}
+              </div>
+            </dl>
+          </Panel>
+        )}
+
+        {home.cashflow && (
+          <Panel title="Money this month" href="/cashflow" icon="cashflow">
+            <dl className="grid grid-cols-3 gap-3 text-sm">
+              <div>
+                <dt className="text-xs text-muted">Spent</dt>
+                <dd className="text-lg font-semibold tabular-nums">{home.cashflow.privacyMode ? "•••••" : money(home.cashflow.spentMinor, home.cashflow.currency)}</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-muted">Safe to spend</dt>
+                <dd className="text-lg font-semibold tabular-nums">{home.cashflow.privacyMode ? "•••••" : money(home.cashflow.safeMinor, home.cashflow.currency)}</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-muted">Bills due</dt>
+                <dd className="text-lg font-semibold tabular-nums">
+                  <Link className="hover:underline" href="/cashflow/bills">{home.cashflow.billsDue}</Link>
+                </dd>
+                {home.cashflow.overdueBills > 0 && <dd className="text-xs text-danger">{home.cashflow.overdueBills} overdue</dd>}
               </div>
             </dl>
           </Panel>

@@ -218,6 +218,23 @@ A shared calculation test suite (rounding, currency precision, no double countin
 
 **Suggested cut:** single country and single currency ship first (India), with multi-country switched on in 4c. Receipt scanning, what-if scenarios and exchange-rate targets come later.
 
+**Status (first delivery, all of 4a to 4c at once, [ADR 0020](adr/0020-cashflow-ledger-and-rates.md) and [ADR 0021](adr/0021-wealth-net-worth.md)):**
+- **Decided by the owner:** multi-currency in one workspace (each account in its own currency, one reporting currency), with ECB daily rates from Frankfurter plus manual rates. The suggested single-currency cut was not needed.
+- **Done on web:**
+  - **Cashflow:** accounts with computed balances; categories, tags and recipients; all 12 transaction types in one form; transfers, international transfers and money in transit; refunds and splits to debts; search, filters and bulk edit; Quick Expense with favourites and a keypad; privacy mode.
+  - **Rates:** the daily Frankfurter fetch, manual rates, a rate per entry, and rate history.
+  - **Planning:** budgets with carry forward and moves; funds and pay schedules; safe to spend; a 3-month forecast; "can I afford it"; bills and subscriptions with skip, move and partial payment; debts with five interest methods, schedules, payoff plans and reminder drafts; Calendar events and notifications.
+  - **Reporting:** insights, saved reports, CSV import with review and duplicate detection, reconciliation, and CSV, Excel and printable exports.
+  - **Wealth:** net worth, liquid net worth, assets with valuations, liabilities, monthly snapshots, goals that can become My Journey milestones, and export.
+  - **Elsewhere:** the Home money panel; transactions and bills in search; receipts through My Files; converted trip budgets and "Add to Cashflow" in Travel.
+- **Done on Flutter:**
+  - the Cashflow tab: overview, transactions with search, all 12 types, Quick Expense, accounts, budgets with "can I afford it", bills, debts with schedules, insights and settings;
+  - Wealth with assets and valuations;
+  - `sarvix://expense/new` from a shortcut, the widget, the Quick Settings tile and an iOS App Intent;
+  - offline reading and adding, with money never merged automatically.
+- **Web only for now:** CSV import and reconciliation, the report builder, Excel and PDF export, editing budgets and bills, and rate management.
+- **Later:** receipt scanning, what-if scenarios, exchange-rate targets, bank connections, and tax calculation.
+
 ### Phase 5: Vault and My IDs (XL)
 
 - **Vault:**
@@ -253,7 +270,7 @@ The three tracks do not depend on each other and can run in parallel.
   - **Fitness:** today's summary, the active workout with timers and adding exercises, food logging by search, barcode or quick add, water, body entries with BMI, and read-only health sync from Apple Health and Health Connect (choose types, sync, disconnect or delete synced data).
   - **Travel:** the same world map with Recenter; places, including a place shared from a maps app; trips with budget, expenses and checklists; completing a trip.
   - **My Journey:** the Realm, timeline, milestones and goals with steps that become tasks.
-- **Waiting on Cashflow (Phase 4):** currency conversion for trip budgets, linking expenses to Cashflow, group expenses and settling up.
+- **Done with Cashflow (Phase 4):** currency conversion for trip budgets and linking expenses to Cashflow. Settling up group splits inside Travel is still to come.
 - **Later:**
   - offline use (Phase 7);
   - background health refresh;
@@ -288,7 +305,7 @@ The three tracks do not depend on each other and can run in parallel.
 - **Waiting on accounts:** real deploys, R2 backups, Play and TestFlight uploads (Cloudflare, Neon, R2, Play Console, Apple Developer).
 - **Waiting on a decision:** pricing and a billing provider; checkout stays off.
 - **Needs a Mac:** the iOS widget extension target and an iOS build check.
-- **Waiting on Phase 4:** Cashflow's offline rules arrive with Cashflow.
+- **Done with Phase 4:** Cashflow and Wealth offline rules (creates carry device ids; money is never merged automatically).
 - **Playwright baselines:** commit the screenshots from the first TEST run (they must come from the Linux runner).
 
 ## Why this order

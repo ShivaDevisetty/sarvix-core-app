@@ -83,7 +83,8 @@ describe.skipIf(!process.env.DATABASE_URL)("Travel and My Journey API", () => {
 
     await post(a, "expenses", { tripId: id, date: addDays(today, 10), category: "accommodation", amount: 45_000, currency: "EUR" });
     await post(a, "expenses", { tripId: id, date: addDays(today, 11), category: "food", amount: 9_000, currency: "EUR", personalShare: 3_000 });
-    await post(a, "expenses", { tripId: id, date: addDays(today, 11), category: "food", amount: 2_500, currency: "GBP" });
+    // AED: the ECB publishes no rate for it, so it stays apart until a rate is added.
+    await post(a, "expenses", { tripId: id, date: addDays(today, 11), category: "food", amount: 2_500, currency: "AED" });
     expect((await post(a, "expenses", { tripId: id, date: today, category: "food", amount: 10, currency: "EUR", personalShare: 20 })).status).toBe(400);
     expect((await post(b, "expenses", { tripId: id, date: today, category: "food", amount: 10, currency: "EUR" })).status).toBe(404);
 
@@ -93,7 +94,8 @@ describe.skipIf(!process.env.DATABASE_URL)("Travel and My Journey API", () => {
       { category: "accommodation", planned: 50_000, actual: 45_000 },
       { category: "food", planned: 20_000, actual: 3_000 },
     ]);
-    expect(s.body.budget.otherCurrencies).toEqual([{ currency: "GBP", spent: 2_500, byCategory: { food: 2_500 } }]);
+    expect(s.body.budget.otherCurrencies).toEqual([{ currency: "AED", spent: 2_500, byCategory: { food: 2_500 } }]);
+    expect(s.body.budget.converted).toEqual([]);
     // Four days left from the start: 52,000 / 4
     expect(s.body.budget.dailyAllowance).toBe(13_000);
 
@@ -102,6 +104,13 @@ describe.skipIf(!process.env.DATABASE_URL)("Travel and My Journey API", () => {
     expect(alert?.title).toBe("88% of the budget spent: Portugal");
     await post(a, "expenses", { tripId: id, date: addDays(today, 12), category: "activities", amount: 1, currency: "EUR" });
     expect(await db.notification.count({ where: { userId: a.userId, sourceType: "trip_budget" } })).toBe(1);
+
+    // With a rate (here the person's own), the AED expense is converted into EUR and counted.
+    await db.manualRate.create({ data: { userId: a.userId, from: "AED", to: "EUR", rate: "0.25", validFrom: new Date(`${today}T00:00:00Z`) } });
+    const conv = await call(summary.GET, a.req(`/api/v1/travel/trips/${id}/summary`), { id });
+    expect(conv.body.budget.otherCurrencies).toEqual([]);
+    expect(conv.body.budget.converted).toEqual([{ currency: "AED", spent: 2_500, inTripCurrency: 625 }]);
+    expect(conv.body.budget.spent).toBe(88_001 + 625);
 
     const ov = await call(overview.GET, a.req("/api/v1/travel/overview"));
     expect(ov.body.upcoming.map((x: { id: string }) => x.id)).toEqual([id]);

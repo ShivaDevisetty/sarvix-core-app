@@ -48,6 +48,8 @@ const SEGMENT_MODULE: Record<string, string> = {
   health: "fitness",
   travel: "travel",
   journey: "journey",
+  cashflow: "cashflow",
+  wealth: "wealth",
   me: "settings",
   notifications: "notifications",
   membership: "membership",
@@ -58,7 +60,7 @@ const AGGREGATE = new Set(["home", "search"]);
 const ID = /^(?=.*[0-9])[A-Za-z0-9_-]{2,64}$/;
 const SERVER_FIELDS = new Set(["id", "createdAt", "updatedAt", "version", "deletedAt"]);
 const ONLINE_ONLY =
-  /\/(upload|uploads|connect|disconnect|reveal|reveal-all|unlock|verify-view|recovery|devices|export|parse-link|search|sync|complete-upload|confirm-recovery)(\/|$)/;
+  /\/(upload|uploads|connect|disconnect|reveal|reveal-all|unlock|verify-view|recovery|devices|export|parse-link|search|sync|complete-upload|confirm-recovery|afford|payoff|preview|run|reconcile|imports|snapshots|reminder)(\/|$)/;
 const VAULT_POST = /^\/api\/v1\/(vault\/unlock|vault\/verify-view|vault\/items\/[A-Za-z0-9_-]+\/reveal|ids\/[A-Za-z0-9_-]+\/reveal)$/;
 const COPY_FIELDS: Record<string, string[]> = {
   notes: ["title", "body", "checklist", "color", "tags", "pinned"],
@@ -102,10 +104,15 @@ export function queueable(method: string, path: string, body: unknown) {
 
 export const vaultCacheable = (path: string) => VAULT_POST.test(path);
 
+/** Cashflow collections whose create takes a client id (tags are keyed by name, rates by date). */
+const CASHFLOW_CREATES = new Set(["accounts", "categories", "recipients", "transactions", "budgets", "funds", "pay-schedules", "bills", "debts", "reports"]);
+
 function createsRecord(path: string) {
   const parts = bare(path).split("/");
   if (parts.length === 4) return ["notes", "tasks", "events"].includes(parts[3]!);
   if (parts.length === 5) {
+    if (parts[3] === "cashflow") return CASHFLOW_CREATES.has(parts[4]!);
+    if (parts[3] === "wealth") return ["assets", "liabilities", "goals"].includes(parts[4]!);
     return ["fitness", "travel", "journey"].includes(parts[3]!) && !["overview", "insights", "reports", "profile", "plan", "prefs", "library"].includes(parts[4]!);
   }
   return false;
@@ -125,6 +132,8 @@ const MODULE_LABELS: Record<string, string> = {
   fitness: "Fitness",
   travel: "Travel",
   journey: "My Journey",
+  cashflow: "Cashflow",
+  wealth: "Wealth",
   settings: "Settings",
   notifications: "Reminders",
   membership: "Membership",

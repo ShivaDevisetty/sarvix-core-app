@@ -2,6 +2,7 @@ import "server-only";
 import type { PrismaClient } from "@/generated/prisma/client";
 import {
   Entitlements,
+  FEATURE_KEYS,
   FEATURES,
   type FeatureKey,
   LIMITS,
@@ -69,6 +70,26 @@ export async function ensureDefaultPlans(db: Db) {
   }
 }
 
+/**
+ * Built-in plans saved before a feature existed don't mention it, and a
+ * missing key is refused. Such features are added to the built-in plans as
+ * included; a feature an admin turned off (saved as false) stays off.
+ */
+async function addNewFeatures(db: Db, plans: PlanRow[]) {
+  let changed = false;
+  for (const plan of plans) {
+    if (!DEFAULT_PLANS.some((d) => d.key === plan.key)) continue;
+    const parsed = Entitlements.safeParse(plan.entitlements);
+    if (!parsed.success) continue;
+    const missing = FEATURE_KEYS.filter((k) => !(k in parsed.data.features));
+    if (missing.length === 0) continue;
+    const features = { ...parsed.data.features, ...Object.fromEntries(missing.map((k) => [k, true])) };
+    await db.plan.update({ where: { key: plan.key }, data: { entitlements: { ...parsed.data, features } } });
+    changed = true;
+  }
+  return changed;
+}
+
 export async function allPlans(db: Db): Promise<PlanRow[]> {
   if (planCache && Date.now() - planCache.at < PLAN_TTL_MS) return planCache.plans;
   let plans = await db.plan.findMany({ orderBy: [{ sortOrder: "asc" }, { key: "asc" }] });
@@ -76,6 +97,7 @@ export async function allPlans(db: Db): Promise<PlanRow[]> {
     await ensureDefaultPlans(db);
     plans = await db.plan.findMany({ orderBy: [{ sortOrder: "asc" }, { key: "asc" }] });
   }
+  if (await addNewFeatures(db, plans)) plans = await db.plan.findMany({ orderBy: [{ sortOrder: "asc" }, { key: "asc" }] });
   planCache = { at: Date.now(), plans };
   return plans;
 }
@@ -156,10 +178,12 @@ const PATH_FEATURES: Array<[RegExp, FeatureKey]> = [
   [/^\/api\/v1\/fitness(\/|$)/, "fitness"],
   [/^\/api\/v1\/travel(\/|$)/, "travel"],
   [/^\/api\/v1\/journey(\/|$)/, "journey"],
+  [/^\/api\/v1\/cashflow(\/|$)/, "cashflow"],
+  [/^\/api\/v1\/wealth(\/|$)/, "wealth"],
 ];
 
 /** POSTs that only read (opening the Vault, revealing, exporting, searching). */
-const READ_POSTS = /\/(unlock|reveal|reveal-all|verify-view|export|search|disconnect)(\/|$)/;
+const READ_POSTS = /\/(unlock|reveal|reveal-all|verify-view|export|search|disconnect|run|preview|plan|afford)(\/|$)/;
 
 export const featureForPath = (pathname: string) => PATH_FEATURES.find(([re]) => re.test(pathname))?.[1] ?? null;
 

@@ -11,9 +11,18 @@ import '../api/productivity.dart';
 /// Ways into the app from outside it (docs/adr/0018): `sarvix://` links,
 /// long-press app shortcuts, home-screen and lock-screen widgets, the
 /// Android Quick Settings tile and iOS App Intents (Shortcuts, Back Tap).
-enum EntryAction { addTask, newNote, today, calendar, vault, search }
+enum EntryAction {
+  addTask,
+  newNote,
+  addExpense,
+  today,
+  calendar,
+  vault,
+  search,
+}
 
-/// `sarvix://task/new`, `sarvix://note/new`, `sarvix://today`,
+/// `sarvix://task/new`, `sarvix://note/new`, `sarvix://expense/new`,
+/// `sarvix://today`,
 /// `sarvix://calendar`, `sarvix://vault`, `sarvix://search`.
 EntryAction? parseEntry(Uri uri) {
   if (uri.scheme != 'sarvix') return null;
@@ -24,6 +33,7 @@ EntryAction? parseEntry(Uri uri) {
   return switch (path) {
     'task/new' || 'add-task' => EntryAction.addTask,
     'note/new' || 'new-note' => EntryAction.newNote,
+    'expense/new' || 'add-expense' => EntryAction.addExpense,
     'today' || 'home' => EntryAction.today,
     'calendar' => EntryAction.calendar,
     'vault' => EntryAction.vault,
@@ -59,6 +69,10 @@ class PlatformEntrySource implements EntrySource {
       await actions.setShortcutItems(const [
         ShortcutItem(type: 'sarvix://task/new', localizedTitle: 'Add task'),
         ShortcutItem(type: 'sarvix://note/new', localizedTitle: 'New note'),
+        ShortcutItem(
+          type: 'sarvix://expense/new',
+          localizedTitle: 'Add expense',
+        ),
         ShortcutItem(type: 'sarvix://search', localizedTitle: 'Search'),
         ShortcutItem(type: 'sarvix://today', localizedTitle: 'Today'),
       ]);

@@ -79,6 +79,63 @@ export function allocate(total: bigint, weights: readonly number[]): bigint[] {
   return negative ? parts.map((p) => -p) : parts;
 }
 
+/** Divides with round-half-to-even (banker's rounding); den must be positive. */
+function divHalfEven(num: bigint, den: bigint): bigint {
+  const negative = num < 0n;
+  const abs = negative ? -num : num;
+  let q = abs / den;
+  const r2 = (abs % den) * 2n;
+  if (r2 > den || (r2 === den && q % 2n === 1n)) q += 1n;
+  return negative ? -q : q;
+}
+
+const RATE = /^(\d+)(?:\.(\d+))?$/;
+
+/** Parses a positive exchange rate such as "83.2512" into an exact fraction. */
+export function parseRate(rate: string): { num: bigint; den: bigint } {
+  const match = RATE.exec(rate.trim());
+  if (!match) throw new RangeError(`Invalid rate: ${rate}`);
+  const [, whole, fraction = ""] = match;
+  if (fraction.length > 18) throw new RangeError(`Rate has too many decimals: ${rate}`);
+  const num = BigInt(whole + fraction);
+  if (num === 0n) throw new RangeError("Rate must be greater than zero");
+  return { num, den: 10n ** BigInt(fraction.length) };
+}
+
+/**
+ * Converts minor units of `from` into minor units of `to`, where one unit of
+ * `from` is worth `rate` units of `to`. Rounds once, half to even
+ * (docs/adr/0004).
+ */
+export function convert(minor: bigint, from: string, to: string, rate: string): bigint {
+  const { num, den } = parseRate(rate);
+  const expFrom = currencyExponent(from);
+  const expTo = currencyExponent(to);
+  return divHalfEven(minor * num * 10n ** BigInt(expTo), den * 10n ** BigInt(expFrom));
+}
+
+/**
+ * The rate from A to B given both rates from a common base (ECB publishes
+ * EUR -> X), as a decimal string with `digits` significant digits, rounded
+ * half to even. Conversions always use the stored string, so a saved record
+ * can be recomputed exactly.
+ */
+export function crossRate(baseToFrom: string, baseToTo: string, digits = 10): string {
+  const a = parseRate(baseToFrom);
+  const b = parseRate(baseToTo);
+  const num = b.num * a.den;
+  const den = b.den * a.num;
+  const floor = 10n ** BigInt(digits - 1);
+  let scale = 0;
+  while ((num * 10n ** BigInt(scale)) / den < floor) scale += 1;
+  const scaled = divHalfEven(num * 10n ** BigInt(scale), den);
+  if (scale === 0) return scaled.toString();
+  const text = scaled.toString().padStart(scale + 1, "0");
+  const whole = text.slice(0, text.length - scale);
+  const fraction = text.slice(text.length - scale).replace(/0+$/, "");
+  return fraction ? `${whole}.${fraction}` : whole;
+}
+
 /**
  * Locale-aware display, e.g. ₹1,23,456.00 for en-IN or $123,456.00 for en-US.
  * Display only: never parse the result back.

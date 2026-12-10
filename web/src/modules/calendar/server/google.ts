@@ -180,6 +180,10 @@ type EventRow = NonNullable<Awaited<ReturnType<PrismaClient["event"]["findUnique
 /** Generic titles for events kept by other modules: nothing identifying leaves Sarvix. */
 const GENERIC_TITLES: Record<string, string> = {
   vault_review: "Password review",
+  bill_due: "Bill due",
+  trial_end: "Free trial ends",
+  card_due: "Card payment due",
+  debt_due: "Debt due",
   vault_backup: "Vault backup reminder",
   id_expiry: "Document renewal",
   workout: "Workout",

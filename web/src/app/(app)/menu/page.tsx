@@ -13,11 +13,10 @@ const READY: Array<{ name: string; href: string; icon: IconName; text: string }>
   { name: "My Files", href: "/files", icon: "folder", text: "Documents in your own Drive or OneDrive" },
   { name: "Fitness", href: "/fitness", icon: "fitness", text: "Workouts, food, activity and health reports" },
   { name: "Travel", href: "/travel", icon: "travel", text: "Your map, trips, budgets and checklists" },
+  { name: "Wealth", href: "/wealth", icon: "wealth", text: "Net worth, assets and goals" },
   { name: "My Journey", href: "/journey", icon: "journey", text: "Milestones, goals and the Realm" },
   { name: "Search", href: "/search", icon: "search", text: "Everything you keep in Sarvix" },
 ];
-
-const MODULES = [{ name: "Wealth", phase: "Phase 4" }];
 
 export default function MenuPage() {
   return (
@@ -30,15 +29,6 @@ export default function MenuPage() {
             <span className="font-medium">{m.name}</span>
             <span className="text-xs text-muted">{m.text}</span>
           </Link>
-        ))}
-      </section>
-      <h2 className="text-sm font-medium text-muted">Coming later</h2>
-      <section aria-label="Modules" className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {MODULES.map((m) => (
-          <div key={m.name} className="rounded-2xl border border-border bg-surface p-4">
-            <p className="font-medium">{m.name}</p>
-            <p className="text-xs text-muted">{m.phase}</p>
-          </div>
         ))}
       </section>
       <nav aria-label="Account" className="flex flex-col divide-y divide-border rounded-2xl border border-border bg-surface">

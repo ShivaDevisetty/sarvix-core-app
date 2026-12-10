@@ -1,7 +1,12 @@
-import { ComingSoon } from "@/components/coming-soon";
+import { Suspense } from "react";
+import { requireAccount } from "@/modules/auth/server/account";
+import { CashflowOverviewView } from "@/modules/cashflow/ui/overview";
 
-export const metadata = { title: "Cashflow · Sarvix Core" };
-
-export default function CashflowPage() {
-  return <ComingSoon title="Cashflow" phase="Phase 4" description="Track income, spending, budgets and bills across accounts and currencies." />;
+export default async function Page() {
+  await requireAccount();
+  return (
+    <Suspense>
+      <CashflowOverviewView />
+    </Suspense>
+  );
 }

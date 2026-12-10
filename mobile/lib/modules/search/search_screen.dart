@@ -53,6 +53,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       ('task', 'Tasks', Icons.checklist),
       ('event', 'Events', Icons.event_outlined),
       ('file', 'Files', Icons.folder_outlined),
+      ('transaction', 'Transactions', Icons.receipt_long_outlined),
+      ('bill', 'Bills', Icons.event_repeat_outlined),
       ('trip', 'Trips', Icons.flight_takeoff),
       ('place', 'Places', Icons.place_outlined),
       ('milestone', 'Milestones', Icons.flag_outlined),

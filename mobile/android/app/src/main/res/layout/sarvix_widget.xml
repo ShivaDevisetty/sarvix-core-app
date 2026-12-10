@@ -23,6 +23,17 @@
             android:textStyle="bold" />
 
         <TextView
+            android:id="@+id/widget_expense"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:contentDescription="Add expense"
+            android:paddingStart="12dp"
+            android:paddingEnd="4dp"
+            android:text="+ Expense"
+            android:textColor="#2E5BFF"
+            android:textSize="13sp" />
+
+        <TextView
             android:id="@+id/widget_add"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"

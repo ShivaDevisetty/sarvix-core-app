@@ -88,6 +88,28 @@ model User {
   membershipEvents   MembershipEvent[]
   externalEventLinks ExternalEventLink[]
 
+  financeProfile    FinanceProfile?
+  manualRates       ManualRate[]
+  finAccounts       FinAccount[]
+  finCategories     FinCategory[]
+  finTags           FinTag[]
+  txns              Txn[]
+  recipients        Recipient[]
+  budgets           Budget[]
+  budgetMoves       BudgetMove[]
+  funds             Fund[]
+  paySchedules      PaySchedule[]
+  bills             Bill[]
+  billOccurrences   BillOccurrence[]
+  debts             Debt[]
+  debtPayments      DebtPayment[]
+  importBatches     ImportBatch[]
+  savedReports      SavedReport[]
+  assets            Asset[]
+  liabilities       Liability[]
+  netWorthSnapshots NetWorthSnapshot[]
+  wealthGoals       WealthGoal[]
+
   @@map("users")
 }
 
@@ -1110,4 +1132,551 @@ model AdminAuditLog {
 
   @@index([createdAt])
   @@map("admin_audit_logs")
+}
+
+// ---------------------------------------------------------------------------
+// Cashflow and Wealth (Phase 4, docs/adr/0020 and 0021).
+// Money is BIGINT minor units next to an ISO 4217 code (docs/adr/0004).
+// Balances are computed from entries, never stored. Each entry keeps the rate
+// it was converted at, so later rate changes never rewrite history.
+// ---------------------------------------------------------------------------
+
+model FinanceProfile {
+  userId            String   @id
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reportingCurrency String   @db.Char(3)
+  currencies        String[] // active currencies, reporting currency first
+  fyStartMonth      Int      @default(4) // 1-12
+  privacyMode       Boolean  @default(false)
+  taxTracking       Boolean  @default(false)
+  paymentMethods    String[]
+  favourites        Json     @default("[]") // Quick Expense presets
+  watchlist         Json     @default("[]") // [{kind: category|payee, key, limitMinor}]
+  createdAt         DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime @updatedAt @db.Timestamptz(3)
+
+  @@map("finance_profiles")
+}
+
+/// ECB reference rates published through Frankfurter: 1 EUR = rate quote.
+/// Shared by everyone; holds no personal data.
+model ExchangeRate {
+  date      DateTime @db.Date
+  quote     String   @db.Char(3)
+  rate      String
+  fetchedAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@id([date, quote])
+  @@map("exchange_rates")
+}
+
+model ManualRate {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  from      String   @db.Char(3)
+  to        String   @db.Char(3)
+  rate      String
+  validFrom DateTime @db.Date
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  @@unique([userId, from, to, validFrom])
+  @@map("manual_rates")
+}
+
+model FinAccount {
+  id               String    @id @default(cuid())
+  userId           String
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name             String
+  type             String // bank | cash | savings | credit_card | wallet | other
+  currency         String    @db.Char(3)
+  openingMinor     BigInt    @default(0)
+  creditLimitMinor BigInt?
+  statementDay     Int?
+  dueDay           Int?
+  institution      String?
+  note             String?
+  sortOrder        Int       @default(0)
+  archivedAt       DateTime? @db.Timestamptz(3)
+  createdAt        DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime  @updatedAt @db.Timestamptz(3)
+
+  txns          Txn[]
+  importBatches ImportBatch[]
+  assets        Asset[]
+
+  @@index([userId])
+  @@map("fin_accounts")
+}
+
+model FinCategory {
+  id         String        @id @default(cuid())
+  userId     String
+  user       User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  parentId   String?
+  parent     FinCategory?  @relation("CategoryTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children   FinCategory[] @relation("CategoryTree")
+  name       String
+  kind       String // expense | income
+  nature     String? // need | want
+  system     String? // stable key for built-in categories (fees, interest, sent_home...)
+  color      String?
+  icon       String?
+  sortOrder  Int           @default(0)
+  archivedAt DateTime?     @db.Timestamptz(3)
+  createdAt  DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime      @updatedAt @db.Timestamptz(3)
+
+  @@index([userId])
+  @@map("fin_categories")
+}
+
+model FinTag {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  color     String?
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  txns TxnTag[]
+
+  @@unique([userId, name])
+  @@map("fin_tags")
+}
+
+/// One money movement on one account. A transfer is two entries (and maybe a
+/// fee) sharing `groupId`; `role` says which leg each one is.
+model Txn {
+  id                String     @id @default(cuid())
+  userId            String
+  user              User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type              String // one of the 12 types in contract/cashflow.ts
+  role              String     @default("main") // main | out | in | fee
+  groupId           String?
+  date              DateTime   @db.Date
+  accountId         String
+  account           FinAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  amountMinor       BigInt // signed: money out is negative
+  currency          String     @db.Char(3)
+  reportingCurrency String     @db.Char(3)
+  rate              String // account currency -> reporting currency
+  reportingMinor    BigInt
+  personalMinor     BigInt? // the person's own share of a split, same sign
+  categoryId        String?
+  payee             String?
+  note              String?
+  paymentMethod     String?
+  taxMinor          BigInt?
+  status            String     @default("cleared") // cleared | pending | in_transit
+  settledAt         DateTime?  @db.Date
+  reconciled        Boolean    @default(false)
+  refundOfId        String?
+  billOccurrenceId  String?
+  debtId            String?
+  tripId            String?
+  recipientId       String?
+  purpose           String?
+  repeat            Json? // recurring expense rule
+  repeatNext        DateTime?  @db.Date
+  repeatParentId    String?
+  importHash        String?
+  deletedAt         DateTime?  @db.Timestamptz(3)
+  createdAt         DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime   @updatedAt @db.Timestamptz(3)
+
+  lines TxnLine[]
+  tags  TxnTag[]
+
+  @@unique([accountId, importHash])
+  @@index([userId, date])
+  @@index([userId, accountId])
+  @@index([userId, groupId])
+  @@index([userId, debtId])
+  @@index([userId, tripId])
+  @@map("txns")
+}
+
+/// Category splits and purchase breakdown (item, tax, shipping). Lines always
+/// add up to the entry's amount.
+model TxnLine {
+  id          String  @id @default(cuid())
+  txnId       String
+  txn         Txn     @relation(fields: [txnId], references: [id], onDelete: Cascade)
+  kind        String // split | item | tax | shipping
+  categoryId  String?
+  label       String?
+  amountMinor BigInt
+  sortOrder   Int     @default(0)
+
+  @@index([txnId])
+  @@map("txn_lines")
+}
+
+model TxnTag {
+  txnId String
+  txn   Txn    @relation(fields: [txnId], references: [id], onDelete: Cascade)
+  tagId String
+  tag   FinTag @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([txnId, tagId])
+  @@map("txn_tags")
+}
+
+model Recipient {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name       String
+  kind       String // own | family | friend | other | business
+  country    String?   @db.Char(2)
+  currency   String?   @db.Char(3)
+  note       String?
+  archivedAt DateTime? @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime  @updatedAt @db.Timestamptz(3)
+
+  @@index([userId])
+  @@map("recipients")
+}
+
+model Budget {
+  id           String    @id @default(cuid())
+  userId       String
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name         String
+  kind         String // standard | envelope
+  cycle        String // monthly | weekly | event
+  startDay     Int       @default(1) // day of month (monthly) or weekday (weekly)
+  currency     String    @db.Char(3)
+  carryForward Boolean   @default(false)
+  startDate    DateTime? @db.Date // event budgets
+  endDate      DateTime? @db.Date
+  tripId       String?
+  archivedAt   DateTime? @db.Timestamptz(3)
+  createdAt    DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime  @updatedAt @db.Timestamptz(3)
+
+  lines BudgetLine[]
+  moves BudgetMove[]
+
+  @@index([userId])
+  @@map("budgets")
+}
+
+model BudgetLine {
+  id          String  @id @default(cuid())
+  budgetId    String
+  budget      Budget  @relation(fields: [budgetId], references: [id], onDelete: Cascade)
+  categoryId  String?
+  amountMinor BigInt
+  rollover    Boolean @default(false)
+  optional    Boolean @default(false)
+  sortOrder   Int     @default(0)
+
+  @@index([budgetId])
+  @@map("budget_lines")
+}
+
+/// Reallocations between lines and carried-forward amounts, recorded so a
+/// budget never shows money that was not planned (no artificial balances).
+model BudgetMove {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  budgetId    String
+  budget      Budget   @relation(fields: [budgetId], references: [id], onDelete: Cascade)
+  period      DateTime @db.Date // start of the cycle the move applies to
+  fromLineId  String?
+  toLineId    String?
+  amountMinor BigInt
+  kind        String // reallocate | carry
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([budgetId, period])
+  @@map("budget_moves")
+}
+
+model Fund {
+  id           String    @id @default(cuid())
+  userId       String
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name         String
+  kind         String // savings | emergency | sinking
+  currency     String    @db.Char(3)
+  targetMinor  BigInt
+  savedMinor   BigInt    @default(0) // used when no account is linked
+  targetDate   DateTime? @db.Date
+  monthlyMinor BigInt?
+  accountId    String?
+  archivedAt   DateTime? @db.Timestamptz(3)
+  createdAt    DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime  @updatedAt @db.Timestamptz(3)
+
+  @@index([userId])
+  @@map("funds")
+}
+
+model PaySchedule {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String
+  currency    String   @db.Char(3)
+  amountMinor BigInt
+  frequency   String // monthly | biweekly | weekly
+  nextDate    DateTime @db.Date
+  accountId   String?
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([userId])
+  @@map("pay_schedules")
+}
+
+model Bill {
+  id           String    @id @default(cuid())
+  userId       String
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name         String
+  kind         String // bill | subscription | recharge | tax
+  currency     String    @db.Char(3)
+  amountMinor  BigInt? // null when the amount varies
+  variable     Boolean   @default(false)
+  frequency    String // monthly | quarterly | yearly | weekly | once
+  interval     Int       @default(1)
+  nextDue      DateTime  @db.Date
+  accountId    String?
+  categoryId   String?
+  payee        String?
+  status       String    @default("active") // active | paused | cancelled
+  trialEnds    DateTime? @db.Date
+  reminderDays Int       @default(3)
+  autoRecord   Boolean   @default(false)
+  lastUsedAt   DateTime? @db.Date
+  note         String?
+  archivedAt   DateTime? @db.Timestamptz(3)
+  createdAt    DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime  @updatedAt @db.Timestamptz(3)
+
+  occurrences BillOccurrence[]
+  prices      BillPrice[]
+
+  @@index([userId, nextDue])
+  @@map("bills")
+}
+
+model BillPrice {
+  id          String   @id @default(cuid())
+  billId      String
+  bill        Bill     @relation(fields: [billId], references: [id], onDelete: Cascade)
+  amountMinor BigInt
+  from        DateTime @db.Date
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([billId])
+  @@map("bill_prices")
+}
+
+model BillOccurrence {
+  id            String    @id @default(cuid())
+  userId        String
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  billId        String
+  bill          Bill      @relation(fields: [billId], references: [id], onDelete: Cascade)
+  dueDate       DateTime  @db.Date
+  originalDue   DateTime? @db.Date
+  expectedMinor BigInt?
+  paidMinor     BigInt    @default(0)
+  status        String    @default("unpaid") // unpaid | partial | paid | skipped
+  createdAt     DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime  @updatedAt @db.Timestamptz(3)
+
+  @@unique([billId, dueDate])
+  @@index([userId, dueDate])
+  @@map("bill_occurrences")
+}
+
+model Debt {
+  id                 String    @id @default(cuid())
+  userId             String
+  user               User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  direction          String // lent | borrowed
+  counterparty       String
+  currency           String    @db.Char(3)
+  principalMinor     BigInt
+  startDate          DateTime  @db.Date
+  method             String    @default("none") // none | simple | compound | reducing | fixed
+  ratePct            String? // yearly rate, decimal string
+  compounding        String? // monthly | yearly
+  fixedInterestMinor BigInt?
+  termMonths         Int?
+  dueDate            DateTime? @db.Date
+  accountId          String?
+  sourceTxnId        String? // split expense this came from
+  status             String    @default("open") // open | settled | written_off
+  note               String?
+  createdAt          DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime  @updatedAt @db.Timestamptz(3)
+
+  payments DebtPayment[]
+
+  @@index([userId, status])
+  @@map("debts")
+}
+
+model DebtPayment {
+  id             String   @id @default(cuid())
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  debtId         String
+  debt           Debt     @relation(fields: [debtId], references: [id], onDelete: Cascade)
+  txnId          String?  @unique
+  date           DateTime @db.Date
+  principalMinor BigInt
+  interestMinor  BigInt   @default(0)
+  feeMinor       BigInt   @default(0)
+  createdAt      DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([debtId])
+  @@map("debt_payments")
+}
+
+model ImportBatch {
+  id                    String     @id @default(cuid())
+  userId                String
+  user                  User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accountId             String
+  account               FinAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  fileName              String
+  mapping               Json
+  status                String     @default("review") // review | committed | discarded
+  statementBalanceMinor BigInt?
+  statementDate         DateTime?  @db.Date
+  createdAt             DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime   @updatedAt @db.Timestamptz(3)
+
+  rows ImportRow[]
+
+  @@index([userId])
+  @@map("import_batches")
+}
+
+model ImportRow {
+  id          String      @id @default(cuid())
+  batchId     String
+  batch       ImportBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  rowNo       Int
+  date        DateTime    @db.Date
+  amountMinor BigInt
+  description String
+  hash        String
+  status      String // new | duplicate | matched | skipped | imported
+  matchTxnId  String?
+  categoryId  String?
+
+  @@index([batchId])
+  @@map("import_rows")
+}
+
+model SavedReport {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name       String
+  definition Json
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([userId])
+  @@map("saved_reports")
+}
+
+model Asset {
+  id         String      @id @default(cuid())
+  userId     String
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name       String
+  type       String // fixed_deposit | retirement | real_estate | gold | silver | vehicle | investment | cash | other
+  currency   String      @db.Char(3)
+  liquid     Boolean     @default(false)
+  accountId  String? // an asset that is a Cashflow account is counted once, from the account
+  account    FinAccount? @relation(fields: [accountId], references: [id], onDelete: SetNull)
+  note       String?
+  archivedAt DateTime?   @db.Timestamptz(3)
+  createdAt  DateTime    @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime    @updatedAt @db.Timestamptz(3)
+
+  valuations AssetValuation[]
+
+  @@index([userId])
+  @@map("assets")
+}
+
+model AssetValuation {
+  id         String   @id @default(cuid())
+  assetId    String
+  asset      Asset    @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  date       DateTime @db.Date
+  valueMinor BigInt
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+
+  @@unique([assetId, date])
+  @@map("asset_valuations")
+}
+
+model Liability {
+  id           String    @id @default(cuid())
+  userId       String
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name         String
+  type         String // tax | accrued_interest | mortgage | other
+  currency     String    @db.Char(3)
+  balanceMinor BigInt
+  asOf         DateTime  @db.Date
+  note         String?
+  archivedAt   DateTime? @db.Timestamptz(3)
+  createdAt    DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime  @updatedAt @db.Timestamptz(3)
+
+  @@index([userId])
+  @@map("liabilities")
+}
+
+model NetWorthSnapshot {
+  id               String   @id @default(cuid())
+  userId           String
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  month            DateTime @db.Date
+  currency         String   @db.Char(3)
+  totalMinor       BigInt
+  liquidMinor      BigInt
+  assetsMinor      BigInt
+  liabilitiesMinor BigInt
+  breakdown        Json
+  createdAt        DateTime @default(now()) @db.Timestamptz(3)
+
+  @@unique([userId, month])
+  @@map("net_worth_snapshots")
+}
+
+model WealthGoal {
+  id          String    @id @default(cuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String
+  kind        String // net_worth | liquid | asset
+  currency    String    @db.Char(3)
+  targetMinor BigInt
+  targetDate  DateTime? @db.Date
+  milestoneId String?
+  achievedAt  DateTime? @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @db.Timestamptz(3)
+
+  @@index([userId])
+  @@map("wealth_goals")
 }

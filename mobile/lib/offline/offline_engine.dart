@@ -45,6 +45,8 @@ class OfflineEngine {
     'health': 'fitness',
     'travel': 'travel',
     'journey': 'journey',
+    'cashflow': 'cashflow',
+    'wealth': 'wealth',
     'me': 'settings',
     'notifications': 'notifications',
     'membership': 'membership',
@@ -81,7 +83,7 @@ class OfflineEngine {
       moduleOf(path) != null;
 
   static final _onlineOnly = RegExp(
-    r'/(upload|uploads|connect|disconnect|reveal|reveal-all|unlock|verify-view|recovery|devices|export|parse-link|search|sync|complete-upload|confirm-recovery)(/|$|\?)',
+    r'/(upload|uploads|connect|disconnect|reveal|reveal-all|unlock|verify-view|recovery|devices|export|parse-link|search|sync|complete-upload|confirm-recovery|afford|payoff|preview|run|reconcile|imports|snapshots|reminder)(/|$|\?)',
   );
 
   /// Writes that may wait in the outbox. Vault and My IDs changes that carry
@@ -224,6 +226,24 @@ class OfflineEngine {
       return const {'notes', 'tasks', 'events'}.contains(parts[3]);
     }
     if (parts.length == 5) {
+      // Cashflow collections that take a client id (tags are keyed by name).
+      if (parts[3] == 'cashflow') {
+        return const {
+          'accounts',
+          'categories',
+          'recipients',
+          'transactions',
+          'budgets',
+          'funds',
+          'pay-schedules',
+          'bills',
+          'debts',
+          'reports',
+        }.contains(parts[4]);
+      }
+      if (parts[3] == 'wealth') {
+        return const {'assets', 'liabilities', 'goals'}.contains(parts[4]);
+      }
       return const {'fitness', 'travel', 'journey'}.contains(parts[3]) &&
           !const {
             'overview',
@@ -1080,6 +1100,8 @@ String moduleLabel(String module) =>
       'fitness': 'Fitness',
       'travel': 'Travel',
       'journey': 'My Journey',
+      'cashflow': 'Cashflow',
+      'wealth': 'Wealth',
       'settings': 'Settings',
       'notifications': 'Reminders',
       'membership': 'Membership',

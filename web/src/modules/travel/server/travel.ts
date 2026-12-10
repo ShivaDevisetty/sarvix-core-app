@@ -5,6 +5,8 @@ import { syncManagedEvent, syncManagedEventSet } from "@/modules/calendar/server
 import { createRecord, type Collection, d, listRecords, ownRow, readPrefs, toRecord, updateRecord, userToday, writePrefs, type Row } from "@/server/records";
 import { HttpError, notFound } from "@/server/api";
 import { tripBudget, tripPhase } from "../logic";
+import { convert } from "@/lib/money";
+import { rateCache } from "@/modules/cashflow/server/rates";
 
 type Db = PrismaClient;
 
@@ -112,7 +114,15 @@ export async function tripSummary(db: Db, userId: string, id: string) {
   const expenses = (await listRecords(db, TRAVEL.expenses, userId, { where: { tripId: id } })) as unknown as Expense[];
   const places = trip.placeIds.length ? ((await listRecords(db, TRAVEL.places, userId, { where: { id: { in: trip.placeIds } } })) as unknown as Place[]) : [];
   const today = await userToday(db, userId);
-  return { trip, expenses, places, budget: tripBudget(trip, expenses, today) };
+  // Other currencies are converted at each expense date's Cashflow rate, looked up once per currency and day.
+  const rate = rateCache(db as PrismaClient, userId);
+  const rates = new Map<Expense, string | null>();
+  await Promise.all(expenses.filter((e) => e.currency !== trip.currency).map(async (e) => rates.set(e, (await rate(e.currency, trip.currency, e.date)).rate)));
+  const toTrip = (e: Expense, share: number) => {
+    const r = rates.get(e);
+    return r ? Number(convert(BigInt(share), e.currency, trip.currency, r)) : null;
+  };
+  return { trip, expenses, places, budget: tripBudget(trip, expenses, today, toTrip) };
 }
 
 export async function travelOverview(db: Db, userId: string) {

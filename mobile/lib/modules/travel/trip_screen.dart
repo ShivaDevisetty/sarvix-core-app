@@ -322,13 +322,22 @@ class _Budget extends ConsumerWidget {
           ),
         if (jsonList(b['otherCurrencies']).isNotEmpty) ...[
           const SizedBox(height: SarvixSpacing.md),
-          Text('Other currencies', style: theme.textTheme.titleSmall),
+          Text('Not converted yet', style: theme.textTheme.titleSmall),
           Text(
-            'Not converted. They are totalled separately until currency conversion arrives with Cashflow.',
+            'No exchange rate is known for these yet. Add one on the web under Cashflow › Settings › Rates.',
             style: theme.textTheme.bodySmall,
           ),
           for (final o in jsonList(b['otherCurrencies']))
             Text(money(o['spent']! as num, str(o, 'currency'))),
+        ],
+        if (jsonList(b['converted']).isNotEmpty) ...[
+          const SizedBox(height: SarvixSpacing.md),
+          Text(
+            'Spending in other currencies is included at the saved rates: '
+            '${jsonList(b['converted']).map((c) => '${money(c['spent']! as num, str(c, 'currency'))} = ${m(c['inTripCurrency'])}').join(', ')}.',
+            key: const Key('trip-converted'),
+            style: theme.textTheme.bodySmall,
+          ),
         ],
         const SizedBox(height: SarvixSpacing.md),
         Row(

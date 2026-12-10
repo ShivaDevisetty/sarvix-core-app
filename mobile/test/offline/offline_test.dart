@@ -257,6 +257,42 @@ void main() {
       expect((await engine.conflicts()).single.theirs?['amount'], 1200);
     });
 
+    test('Cashflow: creates carry a device id; money always asks', () async {
+      final engine = OfflineEngine(MemoryLocalStore());
+      final op = await engine.prepare('POST', '/api/v1/cashflow/transactions', {
+        'type': 'expense',
+        'amountMinor': '25050',
+      });
+      expect((op.body! as Map)['id'], startsWith('c'));
+      expect(op.module, 'cashflow');
+      final asset = await engine.prepare('POST', '/api/v1/wealth/assets', {
+        'name': 'Gold',
+      });
+      expect((asset.body! as Map)['id'], startsWith('c'));
+      // Tags are keyed by name, and asks of an outside service need a connection.
+      final tag = await engine.prepare('POST', '/api/v1/cashflow/tags', {
+        'name': 'trip',
+      });
+      expect((tag.body! as Map).containsKey('id'), isFalse);
+      for (final path in [
+        '/api/v1/cashflow/afford',
+        '/api/v1/cashflow/debts/payoff',
+        '/api/v1/cashflow/debts/d1/reminder',
+        '/api/v1/cashflow/imports',
+        '/api/v1/wealth/snapshots',
+      ]) {
+        expect(OfflineEngine.queueable('POST', path, const {}), isFalse);
+      }
+      expect(
+        OfflineEngine.queueable(
+          'POST',
+          '/api/v1/cashflow/transactions',
+          const {},
+        ),
+        isTrue,
+      );
+    });
+
     test(
       'Vault: opens offline only when turned on, and locks after 5 wrong tries',
       () async {
@@ -427,6 +463,8 @@ void main() {
           )
           .first,
     );
+    await tester.ensureVisible(find.byKey(const Key('menu-sync')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('menu-sync')));
     await tester.pumpAndSettle();
     expect(find.text('Online'), findsOneWidget);

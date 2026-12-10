@@ -21,7 +21,9 @@ sign-off) or **Superseded**.
 | [0013](0013-my-files-and-storage.md) | My Files: providers, direct uploads, links and trash | Accepted |
 | [0014](0014-vault-and-my-ids.md) | Vault and My IDs: keys, reveal, quick unlock, managed events | Accepted (security review pending) |
 | [0015](0015-fitness-data-and-health-sync.md) | Fitness data, read-only health sync and food providers | Accepted |
-| [0016](0016-travel-map-and-budgets.md) | Travel map, location privacy and budgets before Cashflow | Accepted |
+| [0016](0016-travel-map-and-budgets.md) | Travel map, location privacy and trip budgets | Accepted |
 | [0017](0017-membership-and-admin.md) | Membership, entitlements and the admin console | Accepted |
 | [0018](0018-calendar-sync-and-entry-points.md) | Calendar sync and phone entry points | Accepted |
 | [0019](0019-release-pipeline-and-backups.md) | Release pipeline, backups and restore | Accepted (waiting on accounts) |
+| [0020](0020-cashflow-ledger-and-rates.md) | Cashflow ledger, conversion and exchange rates | Accepted |
+| [0021](0021-wealth-net-worth.md) | Wealth: net worth from Cashflow, counted once | Accepted |

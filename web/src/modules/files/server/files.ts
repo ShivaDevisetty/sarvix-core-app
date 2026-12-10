@@ -412,6 +412,10 @@ const MODULE_FOLDERS: Record<LinkModule, string> = {
   health_report: "Fitness",
   trip: "Travel",
   milestone: "My Journey",
+  transaction: "Cashflow",
+  bill: "Cashflow",
+  debt: "Cashflow",
+  asset: "Wealth",
 };
 
 /** Encrypted uploads: opaque bytes, whatever they were before encryption. */
@@ -539,6 +543,23 @@ async function describeRecord(db: PrismaClient, userId: string, module: LinkModu
     case "milestone": {
       const m = await db.milestone.findFirst({ where: { id: recordId, userId }, select: { title: true } });
       return m ? { module, recordId, title: m.title, href: `/journey?milestone=${recordId}` } : null;
+    }
+    // Receipts and statements. Titles carry no amounts.
+    case "transaction": {
+      const t = await db.txn.findFirst({ where: { id: recordId, userId, deletedAt: null }, select: { payee: true, date: true } });
+      return t ? { module, recordId, title: t.payee ?? `Transaction on ${t.date.toISOString().slice(0, 10)}`, href: `/cashflow/transactions?q=${encodeURIComponent(t.payee ?? "")}` } : null;
+    }
+    case "bill": {
+      const b = await db.bill.findFirst({ where: { id: recordId, userId }, select: { name: true } });
+      return b ? { module, recordId, title: b.name, href: `/cashflow/bills?bill=${recordId}` } : null;
+    }
+    case "debt": {
+      const d = await db.debt.findFirst({ where: { id: recordId, userId }, select: { counterparty: true } });
+      return d ? { module, recordId, title: d.counterparty, href: `/cashflow/debts?debt=${recordId}` } : null;
+    }
+    case "asset": {
+      const a = await db.asset.findFirst({ where: { id: recordId, userId }, select: { name: true } });
+      return a ? { module, recordId, title: a.name, href: "/wealth" } : null;
     }
   }
 }

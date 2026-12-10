@@ -401,7 +401,10 @@
         "web/src/modules/cashflow/**",
         "web/src/app/**/cashflow/**",
         "mobile/lib/modules/cashflow/**",
-        "mobile/test/modules/cashflow/**"
+        "mobile/test/modules/cashflow/**",
+        "mobile/lib/api/cashflow.dart",
+        "web/src/contract/cashflow.ts",
+        "web/src/lib/xlsx.ts"
       ],
       "dependsOn": [
         "auth",
@@ -420,7 +423,8 @@
         "web/src/modules/wealth/**",
         "web/src/app/**/wealth/**",
         "mobile/lib/modules/wealth/**",
-        "mobile/test/modules/wealth/**"
+        "mobile/test/modules/wealth/**",
+        "web/src/contract/wealth.ts"
       ],
       "dependsOn": [
         "cashflow"

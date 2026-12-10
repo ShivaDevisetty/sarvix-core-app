@@ -7,6 +7,8 @@ const PAGES: Array<[string, string, RegExp]> = [
   ["notes", "/notes", /shopping list/],
   ["todo", "/todo", /Water the plants/],
   ["calendar", "/calendar", /Calendar/],
+  ["cashflow", "/cashflow", /Cashflow/],
+  ["wealth", "/wealth", /Wealth/],
   ["files", "/files", /Files/],
   ["vault", "/vault", /Vault/],
   ["ids", "/ids", /IDs/],

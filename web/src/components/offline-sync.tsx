@@ -24,6 +24,15 @@ export function prewarmPaths(today = new Date()) {
     "/api/v1/journey/overview",
     "/api/v1/travel/overview",
     "/api/v1/travel/trips",
+    "/api/v1/cashflow/overview",
+    "/api/v1/cashflow/profile",
+    "/api/v1/cashflow/accounts",
+    "/api/v1/cashflow/categories",
+    `/api/v1/cashflow/transactions?from=${month(0)}`,
+    "/api/v1/cashflow/budgets",
+    "/api/v1/cashflow/bills",
+    "/api/v1/cashflow/debts",
+    "/api/v1/wealth/overview",
   ];
 }
 

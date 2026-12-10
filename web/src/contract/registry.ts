@@ -78,7 +78,9 @@ import {
 import * as F from "./fitness";
 import * as M from "./membership";
 import * as J from "./journey";
+import * as C from "./cashflow";
 import * as T from "./travel";
+import * as W from "./wealth";
 import { z } from "./zod";
 
 /**
@@ -430,6 +432,115 @@ op({ method: "get", path: "/api/v1/travel/parse-link", operationId: "parseMapLin
 op({ method: "get", path: "/api/v1/travel/prefs", operationId: "getTravelPrefs", summary: "Map app, filters and map view", tag: "travel", responses: { 200: ok("Prefs", T.TravelPrefs) } });
 op({ method: "patch", path: "/api/v1/travel/prefs", operationId: "updateTravelPrefs", summary: "Change Travel preferences", tag: "travel", request: body(T.TravelPrefs.partial()), responses: { 200: ok("Prefs", T.TravelPrefs) } });
 op({ method: "get", path: "/api/v1/travel/export", operationId: "exportTravel", summary: "Every place, trip and expense as JSON", tag: "travel", responses: { 200: { description: "Download" } } });
+
+// Cashflow (docs/adr/0020). Amounts are minor units as strings.
+const cf = (method: "get" | "post" | "patch" | "delete", path: string, operationId: string, summary: string, extra: Partial<Op> = {}) =>
+  op({ method, path: `/api/v1/cashflow${path}`, operationId, summary, tag: "cashflow", responses: noContent, ...extra } as Op);
+const idBody = (schema: z.ZodType) => ({ params: idParam, ...body(schema) });
+cf("get", "/profile", "getFinanceProfile", "Reporting currency, currencies, financial year and privacy", { responses: { 200: ok("Profile", C.FinanceProfile) } });
+cf("patch", "/profile", "updateFinanceProfile", "Change Cashflow settings", { request: body(C.FinanceProfileInput), responses: { 200: ok("Profile", C.FinanceProfile) } });
+cf("get", "/rates", "getRate", "The rate between two currencies on a day: manual, then ECB", { request: { query: C.RateQuery }, responses: { 200: ok("Rate", C.RateAnswer) } });
+cf("get", "/rates/history", "getRateHistory", "Daily rates for a chart", { request: { query: C.RateHistoryQuery }, responses: { 200: ok("History", C.RateHistory) } });
+cf("get", "/rates/manual", "listManualRates", "Rates you entered", { responses: { 200: ok("Rates", C.ManualRateList) } });
+cf("post", "/rates/manual", "saveManualRate", "Add or replace a manual rate", { request: body(C.ManualRateInput), responses: { 201: ok("Rate", C.ManualRate) } });
+cf("delete", "/rates/manual/{id}", "deleteManualRate", "Delete a manual rate", { request: { params: idParam } });
+cf("get", "/accounts", "listFinAccounts", "Accounts with computed balances", { responses: { 200: ok("Accounts", C.AccountList) } });
+cf("post", "/accounts", "createFinAccount", "Add an account", { request: body(C.AccountInput), responses: { 201: ok("Account", C.Account) } });
+cf("get", "/accounts/{id}", "getFinAccount", "One account", { request: { params: idParam }, responses: { 200: ok("Account", C.Account) } });
+cf("patch", "/accounts/{id}", "updateFinAccount", "Change an account", { request: idBody(C.AccountInput.partial()), responses: { 200: ok("Account", C.Account) } });
+cf("delete", "/accounts/{id}", "deleteFinAccount", "Delete an account with no entries", { request: { params: idParam } });
+cf("post", "/accounts/{id}/reconcile", "reconcileFinAccount", "Compare with a statement balance", { request: idBody(C.ReconcileRequest), responses: { 200: ok("Reconciliation", C.Reconciliation) } });
+cf("get", "/categories", "listFinCategories", "Categories", { responses: { 200: ok("Categories", C.CategoryList) } });
+cf("post", "/categories", "createFinCategory", "Add a category", { request: body(C.CategoryInput), responses: { 201: ok("Category", C.Category) } });
+cf("patch", "/categories/{id}", "updateFinCategory", "Change a category", { request: idBody(C.CategoryInput.partial()), responses: { 200: ok("Category", C.Category) } });
+cf("delete", "/categories/{id}", "deleteFinCategory", "Delete an unused category", { request: { params: idParam } });
+cf("get", "/tags", "listFinTags", "Tags in use", { responses: { 200: ok("Tags", C.TagList) } });
+cf("post", "/tags", "createFinTag", "Add a tag", { request: body(C.TagInput), responses: { 201: ok("Tag", C.Tag) } });
+cf("delete", "/tags/{id}", "deleteFinTag", "Delete a tag", { request: { params: idParam } });
+cf("get", "/recipients", "listRecipients", "Saved recipients for money sent abroad", { responses: { 200: ok("Recipients", C.RecipientList) } });
+cf("post", "/recipients", "createRecipient", "Add a recipient", { request: body(C.RecipientInput), responses: { 201: ok("Recipient", C.Recipient) } });
+cf("patch", "/recipients/{id}", "updateRecipient", "Change a recipient", { request: idBody(C.RecipientInput.partial()), responses: { 200: ok("Recipient", C.Recipient) } });
+cf("delete", "/recipients/{id}", "deleteRecipient", "Delete a recipient", { request: { params: idParam } });
+cf("get", "/transactions", "listTxns", "Search and filter entries, with totals", { request: { query: C.TxnQuery }, responses: { 200: ok("Entries", C.TxnList) } });
+cf("post", "/transactions", "createTxn", "Add any of the 12 kinds of transaction", { request: body(C.TxnCreate), responses: { 201: ok("Created, with linked entries", C.TxnCreated) } });
+cf("post", "/transactions/bulk", "bulkTxns", "Categorise, tag, reconcile, delete or restore many", { request: body(C.BulkTxnRequest), responses: { 200: ok("Result", C.BulkResult) } });
+cf("get", "/transactions/{id}", "getTxn", "One entry with the entries recorded with it", { request: { params: idParam }, responses: { 200: ok("Entry", C.TxnCreated) } });
+cf("patch", "/transactions/{id}", "updateTxn", "Change an entry; linked amounts stay as they are", { request: idBody(C.TxnPatch), responses: { 200: ok("Entry", C.Txn) } });
+cf("delete", "/transactions/{id}", "deleteTxn", "Move an entry and its linked entries to Recently deleted", { request: { params: idParam } });
+cf("post", "/transactions/{id}/restore", "restoreTxn", "Restore from Recently deleted", { request: { params: idParam }, responses: { 200: ok("Entry", C.Txn) } });
+cf("post", "/transactions/{id}/receive", "receiveTxn", "Mark money in transit as received", { request: idBody(C.ReceiveRequest), responses: { 200: ok("Entry", C.Txn) } });
+cf("get", "/budgets", "listBudgets", "Budgets with this cycle's spending", { request: { query: z.object({ date: z.string().optional() }) }, responses: { 200: ok("Budgets", C.BudgetList) } });
+cf("post", "/budgets", "createBudget", "Add a budget", { request: body(C.BudgetInput), responses: { 201: ok("Budget", C.Budget) } });
+cf("get", "/budgets/{id}", "getBudget", "A budget's cycle", { request: { params: idParam, query: z.object({ date: z.string().optional() }) }, responses: { 200: ok("Status", C.BudgetStatus) } });
+cf("patch", "/budgets/{id}", "updateBudget", "Change a budget", { request: idBody(C.BudgetInput.partial()), responses: { 200: ok("Budget", C.Budget) } });
+cf("delete", "/budgets/{id}", "deleteBudget", "Delete a budget", { request: { params: idParam } });
+cf("post", "/budgets/{id}/move", "moveBudget", "Move planned money between lines for one cycle", { request: idBody(C.BudgetMoveInput), responses: { 200: ok("Status", C.BudgetStatus) } });
+cf("get", "/funds", "listFunds", "Savings, emergency and sinking funds", { responses: { 200: ok("Funds", C.FundList) } });
+cf("post", "/funds", "createFund", "Add a fund", { request: body(C.FundInput), responses: { 201: ok("Fund", C.Fund) } });
+cf("patch", "/funds/{id}", "updateFund", "Change a fund", { request: idBody(C.FundInput.partial()), responses: { 200: ok("Fund", C.Fund) } });
+cf("delete", "/funds/{id}", "deleteFund", "Delete a fund", { request: { params: idParam } });
+cf("get", "/pay-schedules", "listPaySchedules", "Expected pay", { responses: { 200: ok("Schedules", C.PayScheduleList) } });
+cf("post", "/pay-schedules", "createPaySchedule", "Add a pay schedule", { request: body(C.PayScheduleInput), responses: { 201: ok("Schedule", C.PaySchedule) } });
+cf("patch", "/pay-schedules/{id}", "updatePaySchedule", "Change a pay schedule", { request: idBody(C.PayScheduleInput.partial()), responses: { 200: ok("Schedule", C.PaySchedule) } });
+cf("delete", "/pay-schedules/{id}", "deletePaySchedule", "Delete a pay schedule", { request: { params: idParam } });
+cf("get", "/safe-to-spend", "getSafeToSpend", "Free money until the next pay day, after bills and savings", { responses: { 200: ok("Safe to spend", C.SafeToSpend) } });
+cf("post", "/afford", "checkAfford", "Can I spend this?", { request: body(C.AffordRequest), responses: { 200: ok("Answer", C.AffordAnswer) } });
+cf("get", "/forecast", "getForecast", "Three months ahead", { responses: { 200: ok("Forecast", C.Forecast) } });
+cf("get", "/bills", "listBills", "Bills and subscriptions, with the next 90 days", { responses: { 200: ok("Bills", C.BillList) } });
+cf("post", "/bills", "createBill", "Add a bill or subscription", { request: body(C.BillInput), responses: { 201: ok("Bill", C.Bill) } });
+cf("get", "/bills/{id}", "getBill", "One bill with its history", { request: { params: idParam }, responses: { 200: ok("Bill", C.Bill) } });
+cf("patch", "/bills/{id}", "updateBill", "Change a bill", { request: idBody(C.BillInput.partial()), responses: { 200: ok("Bill", C.Bill) } });
+cf("delete", "/bills/{id}", "deleteBill", "Delete a bill (archived when it has payments)", { request: { params: idParam } });
+cf("post", "/occurrences/{id}/pay", "payOccurrence", "Record a payment for a due bill (no money moves)", { request: idBody(C.PayOccurrence), responses: { 201: ok("Entry", C.TxnCreated) } });
+cf("post", "/occurrences/{id}/skip", "skipOccurrence", "Skip one due date", { request: { params: idParam }, responses: { 200: ok("Bill", C.Bill) } });
+cf("post", "/occurrences/{id}/reschedule", "rescheduleOccurrence", "Move one due date", { request: idBody(C.RescheduleOccurrence), responses: { 200: ok("Bill", C.Bill) } });
+cf("get", "/debts", "listDebts", "Money lent and borrowed", { responses: { 200: ok("Debts", C.DebtList) } });
+cf("post", "/debts", "createDebt", "Record an existing debt", { request: body(C.DebtInput), responses: { 201: ok("Debt", C.Debt) } });
+cf("get", "/debts/{id}", "getDebt", "One debt with what is still owed", { request: { params: idParam }, responses: { 200: ok("Debt", C.Debt) } });
+cf("patch", "/debts/{id}", "updateDebt", "Change a debt", { request: idBody(C.DebtInput.partial()), responses: { 200: ok("Debt", C.Debt) } });
+cf("delete", "/debts/{id}", "deleteDebt", "Delete a debt with no entries", { request: { params: idParam } });
+cf("get", "/debts/{id}/schedule", "getDebtSchedule", "Month-by-month plan; ?payment= to try a different amount", { request: { params: idParam, query: z.object({ payment: z.string().optional() }) }, responses: { 200: ok("Schedule", C.DebtSchedule) } });
+cf("post", "/debts/{id}/reminder", "draftDebtReminder", "A friendly reminder to copy; nothing is sent", { request: { params: idParam }, responses: { 200: ok("Draft", C.ReminderDraft) } });
+cf("post", "/debts/payoff", "planPayoff", "Snowball or avalanche across your debts", { request: body(C.PayoffRequest), responses: { 200: ok("Plan", C.PayoffPlan) } });
+cf("get", "/overview", "getCashflowOverview", "This month, safe to spend, bills due and budgets", { responses: { 200: ok("Overview", C.Overview) } });
+cf("get", "/insights", "getInsights", "Spending by category, tag, payee and month", { request: { query: z.object({ from: z.string().optional(), to: z.string().optional() }) }, responses: { 200: ok("Insights", C.Insights) } });
+cf("get", "/reports", "listSavedReports", "Saved reports", { responses: { 200: ok("Reports", C.SavedReportList) } });
+cf("post", "/reports", "createSavedReport", "Save a report", { request: body(C.SavedReportInput), responses: { 201: ok("Report", C.SavedReport) } });
+cf("patch", "/reports/{id}", "updateSavedReport", "Change a saved report", { request: idBody(C.SavedReportInput.partial()), responses: { 200: ok("Report", C.SavedReport) } });
+cf("delete", "/reports/{id}", "deleteSavedReport", "Delete a saved report", { request: { params: idParam } });
+cf("post", "/reports/run", "runReport", "Run a report definition", { request: body(C.ReportDefinition), responses: { 200: ok("Result", C.ReportResult) } });
+cf("post", "/imports/preview", "previewImport", "Headers, sample rows and a column guess", { request: body(C.ImportPreviewRequest), responses: { 200: ok("Preview", C.ImportPreview) } });
+cf("get", "/imports", "listImports", "Recent statement imports", { responses: { 200: ok("Imports", C.ImportList) } });
+cf("post", "/imports", "createImport", "Read a statement for review; nothing is recorded yet", { request: body(C.ImportCreate), responses: { 201: ok("Import", C.ImportBatch) } });
+cf("get", "/imports/{id}", "getImport", "An import under review", { request: { params: idParam }, responses: { 200: ok("Import", C.ImportBatch) } });
+cf("patch", "/imports/{id}", "updateImportRows", "Skip rows or set their category", { request: idBody(C.ImportRowsPatch), responses: { 200: ok("Import", C.ImportBatch) } });
+cf("delete", "/imports/{id}", "discardImport", "Discard an import", { request: { params: idParam } });
+cf("post", "/imports/{id}/commit", "commitImport", "Record the new rows and reconcile", { request: { params: idParam }, responses: { 200: ok("Result", C.ImportCommitted) } });
+cf("get", "/export", "exportCashflow", "Transactions, budgets or debts as CSV or Excel", { request: { query: C.ExportQuery },
+  responses: { 200: { description: "File", content: { "text/csv": { schema: z.string() }, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": { schema: z.string() } } } } });
+
+// Wealth (docs/adr/0021): net worth from Cashflow plus assets and liabilities.
+const wl = (method: "get" | "post" | "patch" | "delete", path: string, operationId: string, summary: string, extra: Partial<Op> = {}) =>
+  op({ method, path: `/api/v1/wealth${path}`, operationId, summary, tag: "wealth", responses: noContent, ...extra } as Op);
+wl("get", "/overview", "getWealthOverview", "Net worth, liquid net worth, allocation, history and goals", { responses: { 200: ok("Overview", W.WealthOverview) } });
+wl("get", "/assets", "listAssets", "Assets with their latest value", { responses: { 200: ok("Assets", W.AssetList) } });
+wl("post", "/assets", "createAsset", "Add an asset, optionally with its value", { request: body(W.AssetInput), responses: { 201: ok("Asset", W.Asset) } });
+wl("get", "/assets/{id}", "getAsset", "One asset with its valuations", { request: { params: idParam }, responses: { 200: ok("Asset", W.Asset) } });
+wl("patch", "/assets/{id}", "updateAsset", "Change an asset", { request: { params: idParam, ...body(W.AssetInput.partial()) }, responses: { 200: ok("Asset", W.Asset) } });
+wl("delete", "/assets/{id}", "deleteAsset", "Delete an asset and its valuations", { request: { params: idParam } });
+wl("post", "/assets/{id}/valuations", "addValuation", "Record a value on a date", { request: { params: idParam, ...body(W.ValuationInput) }, responses: { 201: ok("Asset", W.Asset) } });
+wl("delete", "/assets/{id}/valuations/{valuationId}", "deleteValuation", "Delete a valuation", { request: { params: z.object({ id: z.string(), valuationId: z.string() }) }, responses: { 200: ok("Asset", W.Asset) } });
+wl("get", "/liabilities", "listLiabilities", "Liabilities that are not Cashflow debts or cards", { responses: { 200: ok("Liabilities", W.LiabilityList) } });
+wl("post", "/liabilities", "createLiability", "Add a liability", { request: body(W.LiabilityInput), responses: { 201: ok("Liability", W.Liability) } });
+wl("patch", "/liabilities/{id}", "updateLiability", "Change a liability", { request: { params: idParam, ...body(W.LiabilityInput.partial()) }, responses: { 200: ok("Liability", W.Liability) } });
+wl("delete", "/liabilities/{id}", "deleteLiability", "Delete a liability", { request: { params: idParam } });
+wl("get", "/goals", "listWealthGoals", "Net worth goals with progress", { responses: { 200: ok("Goals", W.GoalList) } });
+wl("post", "/goals", "createWealthGoal", "Add a goal", { request: body(W.GoalInput), responses: { 201: ok("Goal", W.Goal) } });
+wl("patch", "/goals/{id}", "updateWealthGoal", "Change a goal", { request: { params: idParam, ...body(W.GoalInput.partial()) }, responses: { 200: ok("Goal", W.Goal) } });
+wl("delete", "/goals/{id}", "deleteWealthGoal", "Delete a goal", { request: { params: idParam } });
+wl("post", "/goals/{id}/milestone", "addGoalMilestone", "Add the goal to My Journey, once", { request: { params: idParam }, responses: { 200: ok("Goal", W.Goal) } });
+wl("post", "/snapshots", "takeNetWorthSnapshot", "Record this month's net worth now", { responses: { 201: ok("Snapshot", W.Snapshot) } });
+wl("get", "/export", "exportWealth", "Assets, liabilities, goals and snapshots as JSON", { responses: { 200: { description: "Download" } } });
 
 collection("journey", "milestones", "Milestone", J.MilestoneInput, J.Milestone, true);
 collection("journey", "goals", "Goal", J.GoalInput, J.Goal);

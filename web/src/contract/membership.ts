@@ -15,6 +15,8 @@ export const FEATURES = {
   "fitness.health_sync": "Health app sync",
   travel: "Travel",
   journey: "My Journey",
+  cashflow: "Cashflow",
+  wealth: "Wealth",
   offline: "Offline use",
 } as const;
 export type FeatureKey = keyof typeof FEATURES;

@@ -96,3 +96,62 @@ List<BigInt> allocate(BigInt total, List<int> weights) {
   }
   return negative ? [for (final p in parts) -p] : parts;
 }
+
+/// Divides with round-half-to-even; [den] must be positive.
+BigInt _divHalfEven(BigInt num, BigInt den) {
+  final negative = num.isNegative;
+  final abs = num.abs();
+  var q = abs ~/ den;
+  final r2 = (abs % den) * BigInt.two;
+  if (r2 > den || (r2 == den && q.isOdd)) q += BigInt.one;
+  return negative ? -q : q;
+}
+
+final _rate = RegExp(r'^(\d+)(?:\.(\d+))?$');
+
+/// Parses a positive exchange rate such as "83.2512" into an exact fraction.
+({BigInt num, BigInt den}) parseRate(String rate) {
+  final match = _rate.firstMatch(rate.trim());
+  if (match == null) throw RangeError('Invalid rate: $rate');
+  final fraction = match.group(2) ?? '';
+  if (fraction.length > 18) {
+    throw RangeError('Rate has too many decimals: $rate');
+  }
+  final num = BigInt.parse(match.group(1)! + fraction);
+  if (num == BigInt.zero) throw RangeError('Rate must be greater than zero');
+  return (num: num, den: BigInt.from(10).pow(fraction.length));
+}
+
+/// Converts [minor] units of [from] into [to], where one unit of [from] is
+/// worth [rate] units of [to]. Rounds once, half to even (docs/adr/0004).
+BigInt convert(BigInt minor, String from, String to, String rate) {
+  final r = parseRate(rate);
+  final ten = BigInt.from(10);
+  return _divHalfEven(
+    minor * r.num * ten.pow(currencyExponent(to)),
+    r.den * ten.pow(currencyExponent(from)),
+  );
+}
+
+/// The rate from A to B given both rates from a common base, as a decimal
+/// string with [digits] significant digits (half to even).
+String crossRate(String baseToFrom, String baseToTo, {int digits = 10}) {
+  final a = parseRate(baseToFrom);
+  final b = parseRate(baseToTo);
+  final num = b.num * a.den;
+  final den = b.den * a.num;
+  final ten = BigInt.from(10);
+  final floor = ten.pow(digits - 1);
+  var scale = 0;
+  while (num * ten.pow(scale) ~/ den < floor) {
+    scale++;
+  }
+  final scaled = _divHalfEven(num * ten.pow(scale), den);
+  if (scale == 0) return scaled.toString();
+  final text = scaled.toString().padLeft(scale + 1, '0');
+  final whole = text.substring(0, text.length - scale);
+  final fraction = text
+      .substring(text.length - scale)
+      .replaceFirst(RegExp(r'0+$'), '');
+  return fraction.isEmpty ? whole : '$whole.$fraction';
+}

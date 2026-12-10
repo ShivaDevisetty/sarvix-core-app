@@ -74,6 +74,10 @@ void main() {
   test('sarvix:// links map to actions; anything else is ignored', () {
     expect(parseEntry(Uri.parse('sarvix://task/new')), EntryAction.addTask);
     expect(parseEntry(Uri.parse('sarvix://note/new')), EntryAction.newNote);
+    expect(
+      parseEntry(Uri.parse('sarvix://expense/new')),
+      EntryAction.addExpense,
+    );
     expect(parseEntry(Uri.parse('sarvix://today')), EntryAction.today);
     expect(parseEntry(Uri.parse('sarvix://calendar')), EntryAction.calendar);
     expect(parseEntry(Uri.parse('sarvix://vault')), EntryAction.vault);
@@ -187,5 +191,31 @@ void main() {
     await tester.pumpAndSettle();
     final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
     expect(bar.selectedIndex, 3);
+  });
+
+  testWidgets('the expense link opens Quick Expense on the Cashflow tab', (
+    tester,
+  ) async {
+    final (server, source) = await pumpApp(tester);
+    final account = server.cashflow.addAccount('HDFC', opening: '1000000');
+    source.controller.add(Uri.parse('sarvix://expense/new'));
+    await tester.pumpAndSettle();
+    final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
+    expect(bar.selectedIndex, 2);
+    expect(find.text('Quick expense'), findsOneWidget);
+    for (final k in ['2', '5', '0']) {
+      await tester.tap(find.byKey(Key('key-$k')));
+    }
+    await tester.tap(find.byKey(const Key('key-.')));
+    await tester.tap(find.byKey(const Key('key-5')));
+    await tester.pump();
+    expect(find.text('250.5 INR'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('quick-save')));
+    await tester.pumpAndSettle();
+    final t = server.cashflow.txns.single;
+    expect(t['type'], 'expense');
+    expect(t['amountMinor'], '-25050');
+    expect(t['accountId'], account['id']);
+    expect(find.text('Quick expense'), findsNothing);
   });
 }

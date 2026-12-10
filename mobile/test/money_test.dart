@@ -60,4 +60,38 @@ void main() {
       });
     }
   });
+
+  group('convert', () {
+    for (final c in cases('convert')) {
+      test('${c['minor']} ${c['from']} to ${c['to']} at ${c['rate']}', () {
+        expect(
+          convert(
+            BigInt.parse(c['minor']! as String),
+            c['from']! as String,
+            c['to']! as String,
+            c['rate']! as String,
+          ),
+          BigInt.parse(c['result']! as String),
+        );
+      });
+    }
+  });
+
+  group('cross rate', () {
+    for (final c in cases('crossRate')) {
+      test('${c['baseToFrom']} / ${c['baseToTo']}', () {
+        expect(
+          crossRate(c['baseToFrom']! as String, c['baseToTo']! as String),
+          c['rate'],
+        );
+      });
+    }
+  });
+
+  group('rejected rates', () {
+    for (final r
+        in (vectors['rejectedRates']! as List<Object?>).cast<String>()) {
+      test('"$r"', () => expect(() => parseRate(r), throwsRangeError));
+    }
+  });
 }

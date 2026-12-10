@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../api/api_client.dart';
+import '../api/cashflow.dart';
 import '../api/files.dart';
 import '../api/life.dart';
 import '../api/productivity.dart';
@@ -19,6 +20,7 @@ Future<void> prewarmApp(WidgetRef ref, {DateTime? now}) async {
   final life = ref.read(lifeApiProvider);
   final files = ref.read(filesApiProvider);
   final vault = ref.read(vaultApiProvider);
+  final cf = ref.read(cashflowApiProvider);
   final day = ymd(today);
   final month = DateTime(today.year, today.month);
 
@@ -54,6 +56,18 @@ Future<void> prewarmApp(WidgetRef ref, {DateTime? now}) async {
   await quiet(life.bodyEntries);
   await quiet(() => life.workouts(from: addDaysYmd(day, -120), to: day));
   await quiet(life.journeyOverview);
+  // Cashflow: what Quick Expense and the lists need. Balances shown offline
+  // are the last ones fetched and update when the phone reconnects.
+  await quiet(cf.overview);
+  await quiet(cf.profile);
+  await quiet(cf.accounts);
+  await quiet(cf.categories);
+  await quiet(() => cf.transactions());
+  await quiet(cf.budgets);
+  await quiet(cf.bills);
+  await quiet(cf.debts);
+  await quiet(cf.wealthOverview);
+  await quiet(cf.assets);
   try {
     final overview = await life.travelOverview();
     for (final key in ['current', 'upcoming']) {

@@ -53,3 +53,19 @@ body {
   --map-wishlist: #00a888;
   --map-land: #2a313b;
 }
+
+/* Cashflow and Wealth chart series (slots 1 and 2 of the validated dataviz palette, both modes). */
+.money-chart {
+  --series-1: #257de0;
+  --series-2: #f47230;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) .money-chart {
+    --series-1: #338ced;
+    --series-2: #e76624;
+  }
+}
+:root[data-theme="dark"] .money-chart {
+  --series-1: #338ced;
+  --series-2: #e76624;
+}

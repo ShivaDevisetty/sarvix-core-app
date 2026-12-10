@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
+import '../cashflow/fake_cashflow.dart';
 import '../life/fake_life.dart';
 import '../vault/fake_vault.dart';
 
@@ -49,6 +50,7 @@ class FakeServer {
 
   final vault = FakeVault();
   final life = FakeLife();
+  final cashflow = FakeCashflow();
   final validTokens = <String>{};
   final requests = <http.Request>[];
   int _issued = 0;
@@ -264,6 +266,7 @@ class FakeServer {
           _productivity(request, body) ??
           _files(request, body) ??
           life.handle(request, body) ??
+          cashflow.handle(request, body) ??
           vault.handle(request, body);
       if (handled != null) {
         final (status, data) = handled;

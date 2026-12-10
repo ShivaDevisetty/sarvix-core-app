@@ -1,8 +1,9 @@
-# 0016 Travel map, places and budgets before Cashflow
+# 0016 Travel map, places and trip budgets
 
 **Status:** Accepted (chosen by the owner at the start of Phase 6: our own
 built-in country map now, with Google Maps possible later; budgets kept in
-Travel while Cashflow, Phase 4, waits for the currency decision).
+Travel while Cashflow, Phase 4, waited for the currency decision; converted
+since Phase 4).
 
 ## The map
 
@@ -49,29 +50,31 @@ Travel while Cashflow, Phase 4, waits for the currency decision).
   (`idDocIds`). Nothing is copied; the details stay encrypted in My IDs
   ([ADR 0014](0014-vault-and-my-ids.md)).
 
-## Budgets before Cashflow
+## Trip budgets
 
-Cashflow is on hold until the currency approach is confirmed, so Travel keeps
-its own budgets for now:
+Travel keeps its own budgets, in the trip's currency:
 
 - A trip has a budget currency, an optional total and optional per-category
   budgets. All amounts are integer minor units ([ADR 0004](0004-money.md)).
 - An expense is recorded in the currency it was paid in, with an optional
   **personal share** for group costs. Only the share counts as spent.
-- **No conversion.** Spent, remaining, progress, daily allowance and planned
-  versus actual cover only expenses in the trip's currency. Other currencies
-  are totalled separately and shown as "not converted".
-  - The final personal trip cost is reported per currency.
+- **Conversion (since Phase 4).** An expense in another currency is converted
+  into the trip's currency with Cashflow's rates
+  ([ADR 0020](0020-cashflow-ledger-and-rates.md)) and counts in spent,
+  remaining, progress, daily allowance and planned versus actual. The trip
+  shows what was converted and at what result.
+  - A currency with no known rate is still totalled on its own as "not
+    converted yet", with a link to add a rate.
+- **Add to Cashflow:** each expense can be recorded in Cashflow once. The
+  Cashflow transaction reuses the expense's id, so adding it twice is refused,
+  and it is tagged with the trip.
 - **Budget alerts:** when spending passes the trip's alert threshold (80% by
   default) or the whole budget, a notification is sent through the reminder
   engine ([ADR 0012](0012-reminders-and-notifications.md)). It is sent once
   per trip and level.
 
-**Waiting on the Phase 4 decision:**
-
-- conversion into the trip's currency;
-- linking expenses to Cashflow;
-- group splitting and settling up.
+**Still to come:** settling up group splits inside Travel. Splits recorded in
+Cashflow already create money-lent debts per person.
 
 ## Trips, Calendar and My Journey
 
@@ -88,8 +91,7 @@ its own budgets for now:
 ## Follow-ups
 
 - Google Maps view.
-- Currency conversion and the Cashflow link (after Phase 4).
-- Group expenses.
+- Settling up group expenses inside Travel.
 - Offline use (Phase 7).
 - Full itinerary and booking editing in the mobile app; for now the phone
   shows them read-only.

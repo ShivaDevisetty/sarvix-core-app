@@ -36,6 +36,7 @@ const paths = {
   fitness: "M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12",
   travel: "M2 16l20-8-8 12-2-6zM10 14l2 6",
   journey: "M5 21V4M5 4h11l-2 4 2 4H5",
+  wealth: "M3 20h18M5 16l4-5 4 3 6-8M15 6h4v4",
   globe: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18",
   play: "M7 5l12 7-12 7z",
   pause: "M8 5v14M16 5v14",

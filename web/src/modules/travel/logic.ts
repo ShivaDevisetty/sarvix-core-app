@@ -102,16 +102,30 @@ export function daysBetween(from: string, to: string): number {
 }
 
 /**
- * The trip budget in its own currency. Expenses in other currencies are listed
- * apart and never converted (the Cashflow currency decision is still open).
- * `today` sets the days left for the daily allowance.
+ * The trip budget in its own currency. `today` sets the days left for the
+ * daily allowance. `toTrip` converts an expense's share into the trip
+ * currency at the stored Cashflow rate (ADR 0020); expenses it can't convert
+ * (no rate yet), or all of them when it's left out, are listed apart.
  */
-export function tripBudget(trip: Pick<Trip, "currency" | "budget" | "categoryBudgets" | "startDate" | "endDate" | "alertPct">, expenses: Pick<Expense, "amount" | "currency" | "category" | "personalShare">[], today: string): TripBudget {
-  const share = (e: (typeof expenses)[number]) => e.personalShare ?? e.amount;
-  const own = expenses.filter((e) => e.currency === trip.currency);
-  const spent = own.reduce((a, e) => a + share(e), 0);
+export function tripBudget<E extends Pick<Expense, "amount" | "currency" | "category" | "personalShare">>(trip: Pick<Trip, "currency" | "budget" | "categoryBudgets" | "startDate" | "endDate" | "alertPct">, expenses: E[], today: string, toTrip?: (e: E, share: number) => number | null): TripBudget {
+  const share = (e: E) => e.personalShare ?? e.amount;
+  const inTrip = new Map<E, number>();
+  const converted = new Map<string, { spent: number; inTripCurrency: number }>();
+  for (const e of expenses) {
+    if (e.currency === trip.currency) inTrip.set(e, share(e));
+    else if (toTrip) {
+      const v = toTrip(e, share(e));
+      if (v == null) continue;
+      inTrip.set(e, v);
+      const c = converted.get(e.currency) ?? { spent: 0, inTripCurrency: 0 };
+      c.spent += share(e);
+      c.inTripCurrency += v;
+      converted.set(e.currency, c);
+    }
+  }
+  const spent = [...inTrip.values()].reduce((a, v) => a + v, 0);
   const actualBy = new Map<string, number>();
-  for (const e of own) actualBy.set(e.category, (actualBy.get(e.category) ?? 0) + share(e));
+  for (const [e, v] of inTrip) actualBy.set(e.category, (actualBy.get(e.category) ?? 0) + v);
   const categories = new Set([...Object.keys(trip.categoryBudgets ?? {}), ...actualBy.keys()]);
   const byCategory = [...categories].sort().map((category) => ({
     category,
@@ -120,7 +134,7 @@ export function tripBudget(trip: Pick<Trip, "currency" | "budget" | "categoryBud
   }));
 
   const others = new Map<string, { spent: number; byCategory: Record<string, number> }>();
-  for (const e of expenses.filter((x) => x.currency !== trip.currency)) {
+  for (const e of expenses.filter((x) => x.currency !== trip.currency && !inTrip.has(x))) {
     const t = others.get(e.currency) ?? { spent: 0, byCategory: {} };
     t.spent += share(e);
     t.byCategory[e.category] = (t.byCategory[e.category] ?? 0) + share(e);
@@ -144,6 +158,7 @@ export function tripBudget(trip: Pick<Trip, "currency" | "budget" | "categoryBud
     byCategory,
     otherCurrencies: [...others.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([currency, t]) => ({ currency, ...t })),
     alert,
+    ...(toTrip ? { converted: [...converted.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([currency, c]) => ({ currency, ...c })) } : {}),
   };
 }
 
