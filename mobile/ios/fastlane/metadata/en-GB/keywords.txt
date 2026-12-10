@@ -1,0 +1,1 @@
+notes,tasks,calendar,vault,passwords,documents,fitness,travel,planner,offline

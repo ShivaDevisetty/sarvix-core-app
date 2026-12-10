@@ -1,0 +1,44 @@
+# Health monitor (docs/adr/0019): every 30 minutes. Opens an issue when the
+# site is unhealthy and closes it when it recovers.
+name: Monitor
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+concurrency:
+  group: monitor
+  cancel-in-progress: true
+
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    env:
+      PROD_URL: ${{ vars.PROD_URL }}
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      TITLE: "Production is unhealthy"
+    steps:
+      - name: Check
+        run: |
+          if [ -z "$PROD_URL" ]; then
+            echo "::notice title=Monitor not configured yet::Set the PROD_URL repository variable."
+            exit 0
+          fi
+          open=$(gh issue list -R "$REPO" --state open --search "$TITLE in:title" --json number --jq '.[0].number // empty')
+          ok=false
+          for _ in 1 2 3; do
+            if curl -fsS --max-time 15 "$PROD_URL/api/v1/health" | jq -e '.status == "ok" and .database == "ok"' >/dev/null; then ok=true; break; fi
+            sleep 20
+          done
+          if [ "$ok" = true ]; then
+            [ -n "$open" ] && gh issue close -R "$REPO" "$open" --comment "Healthy again at $(date -u +%FT%TZ)."
+            echo "Healthy."
+          else
+            [ -z "$open" ] && gh issue create -R "$REPO" --title "$TITLE" --body "Health check failed three times at $(date -u +%FT%TZ): $PROD_URL/api/v1/health"
+            exit 1
+          fi
