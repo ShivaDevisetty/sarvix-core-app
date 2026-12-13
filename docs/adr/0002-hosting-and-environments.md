@@ -24,7 +24,26 @@ deploy on push:
 3. **Production:** one Worker (`sarvix-core`, `workers_dev` off), deployed only
    by a manually triggered, owner-approved PROD workflow (Phase 7).
 
+## Free test site (optional, added 2026-12-13)
+
+A hosted copy for trying the app, at no cost and with made-up data only. It is
+not a fourth environment in the release process and production does not change.
+Steps are in [TEST-SITE.md](../TEST-SITE.md).
+
+- **Vercel Hobby** hosts the app. Its terms allow personal, non-commercial use
+  only, so it must never serve customers.
+- **Neon Free** holds the data: 1 GB and 100 compute hours a month. A call every
+  minute would keep the database awake and use about 180 hours, so
+  `CRON_INTERVAL_MINUTES=15` lets it sleep (about 60 hours, plus use of the site).
+- **A small Cloudflare Worker** (`web/test-cron`) calls the reminder job every
+  15 minutes, because Vercel Hobby runs scheduled jobs once a day at most.
+- Deploys are started by hand: Git deployments are off in `web/vercel.json`.
+- The site runs with `APP_ENV=production`, so it has the same protections.
+
 ## Consequences
+
+- **Neon's free plan does not cover production** with reminders every minute:
+  about 180 compute hours a month, roughly $19 at the 2026-12 price.
 
 - **Workers Paid (about $5 a month) is needed early.**
   - On 2026-12-09 the Phase 0 bundle measured 2,804 KiB gzipped against the
@@ -32,6 +51,8 @@ deploy on push:
   - With Phase 1 (Better Auth, account screens) it measured 3,933 KiB
     gzipped, over the free limit. Deploying now requires the paid plan.
   - scrypt password hashing (Phase 1) will not fit the free plan's 10 ms CPU limit.
-  - The paid plan raises the size limit to 10 MiB.
+  - Update 2026-12-13: Cloudflare now limits only the uncompressed size, to
+    64 MiB on both plans. The Phase 4 build is 24.3 MiB, so the CPU limit is
+    the remaining reason for the paid plan.
 - Secrets are set with `wrangler secret put` and GitHub environment secrets;
   none are committed. `.env.example` and `.dev.vars.example` document names only.

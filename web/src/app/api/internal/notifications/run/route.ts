@@ -8,11 +8,13 @@ import { purgeExpired, runDueReminders } from "@/modules/notifications/server/re
 import { purgeVaultTrash } from "@/modules/vault/server/vault";
 import { runSnapshots } from "@/modules/wealth/server/wealth";
 import { apiError, json } from "@/server/api";
+import { cronInterval, minuteDue } from "@/server/cron";
 import { requireDb } from "@/server/db";
 import { pruneAppliedOps } from "@/server/sync";
 
 /**
- * Called every minute by the Workers cron trigger (web/worker.ts) with
+ * Called every minute by the Workers cron trigger (web/worker.ts), or every
+ * CRON_INTERVAL_MINUTES on the free test site (web/test-cron), with
  * `Authorization: Bearer $CRON_SECRET`. Outside production, with no secret
  * set, it is open so `pnpm --filter web cron:dev` can drive it locally.
  */
@@ -29,7 +31,8 @@ export async function POST(request: Request) {
   const db = requireDb();
   const reminders = await runDueReminders(db);
   // Housekeeping once an hour is plenty.
-  const hourly = new Date().getUTCMinutes() === 0;
+  const now = new Date();
+  const hourly = minuteDue(now, 0);
   const purged = hourly ? await purgeExpired(db) : null;
   const files = hourly ? await purgeFiles(db) : null;
   const vault = hourly ? await purgeVaultTrash(db) : null;
@@ -37,9 +40,9 @@ export async function POST(request: Request) {
   // Cashflow: recurring entries and bills once an hour, exchange rates daily.
   const recurring = hourly ? await runRecurring(db) : null;
   const bills = hourly ? await runBills(db) : null;
-  const rates = await dailyRatesDue(db);
+  const rates = await dailyRatesDue(db, now);
   const snapshots = hourly ? await runSnapshots(db) : null;
   // Google Calendar: each connection at most every 15 minutes.
-  const calendars = new Date().getUTCMinutes() % 5 === 0 ? await syncDueGoogle(db) : null;
+  const calendars = now.getUTCMinutes() % 5 === 0 || cronInterval() >= 5 ? await syncDueGoogle(db) : null;
   return json({ reminders, purged, files, vault, ops, calendars, recurring, bills, rates, snapshots });
 }

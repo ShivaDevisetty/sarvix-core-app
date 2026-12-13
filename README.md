@@ -126,6 +126,12 @@ TEST, then PROD with owner approval. Until the accounts exist, each workflow
 ends with a "not configured yet" notice; run **Secrets check** to see what is
 missing.
 
+### Free test site
+
+A hosted copy on Vercel Hobby and Neon Free, for trying the app with made-up
+data: see [docs/TEST-SITE.md](docs/TEST-SITE.md). It is separate from the
+production release below.
+
 ### Production environment
 
 In GitHub › Settings › Environments, create `production` and add yourself as

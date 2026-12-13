@@ -7,6 +7,7 @@ import { bearer, twoFactor } from "better-auth/plugins";
 import type { PrismaClient } from "@/generated/prisma/client";
 import { getDb } from "@/server/db";
 import { isBreachedPassword } from "./breached-password";
+import { clientIpHeaders } from "./client-ip";
 import { sendMail } from "./mail";
 import { passwordChangedEmail, resetPasswordEmail, verificationEmail } from "./mail/templates";
 import { claimInvitation, effectiveRegistrationMode } from "./registration";
@@ -84,12 +85,8 @@ export function createAuth(db: PrismaClient) {
     },
 
     advanced: {
-      // Client IP for rate limits and the device list. In production only
-      // Cloudflare's own header is trusted (it overwrites any client value);
-      // X-Forwarded-For can be forged and is used for local runs and tests only.
-      ipAddress: {
-        ipAddressHeaders: process.env.APP_ENV === "production" ? ["cf-connecting-ip"] : ["x-forwarded-for"],
-      },
+      // Client IP for rate limits and the device list.
+      ipAddress: { ipAddressHeaders: clientIpHeaders() },
     },
 
     rateLimit: {

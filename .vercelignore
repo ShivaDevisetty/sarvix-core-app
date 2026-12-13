@@ -1,0 +1,26 @@
+# Files never uploaded to the free test site (docs/TEST-SITE.md). When this
+# file exists Vercel does not read .gitignore, so secrets are listed here too.
+.env
+.env.*
+.dev.vars
+.dev.vars.*
+*.pem
+*.keystore
+*.jks
+key.properties
+.claude
+.git
+.github
+node_modules
+.pnpm-store
+.next
+.open-next
+.wrangler
+coverage
+*.tsbuildinfo
+*.xlsx
+/docs
+/mobile
+/store
+/web/e2e
+/web/src/generated

@@ -2,6 +2,7 @@ import "server-only";
 import type { PrismaClient } from "@/generated/prisma/client";
 import type { RateAnswer } from "@/contract/cashflow";
 import { crossRate } from "@/lib/money";
+import { minuteDue } from "@/server/cron";
 
 /**
  * Exchange rates (docs/adr/0020). ECB reference rates come once a day from
@@ -234,7 +235,7 @@ export async function answerHistory(
  * tries cheap. Failures are retried on the next try.
  */
 export async function dailyRatesDue(db: PrismaClient, now = new Date()) {
-  if (!fxEnabled() || now.getUTCMinutes() !== 35 || now.getUTCHours() < 16)
+  if (!fxEnabled() || !minuteDue(now, 35) || now.getUTCHours() < 16)
     return null;
   const todayUtc = new Date(`${now.toISOString().slice(0, 10)}T00:00:00Z`);
   if (await db.exchangeRate.findFirst({ where: { date: todayUtc } }))
