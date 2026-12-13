@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sarvix_widget_description">Today\'s events and tasks</string>
+    <string name="add_task_tile">Add task</string>
+    <string name="add_expense_tile">Add expense</string>
+</resources>

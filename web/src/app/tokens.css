@@ -1,0 +1,71 @@
+/* GENERATED FROM design/tokens.json BY scripts/build-tokens.mjs. DO NOT EDIT. */
+:root {
+  color-scheme: light dark;
+  --font-family: "Metropolis", system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  --font-size-xs: 0.75rem;
+  --font-size-sm: 0.875rem;
+  --font-size-md: 1rem;
+  --font-size-lg: 1.125rem;
+  --font-size-xl: 1.375rem;
+  --font-size-2xl: 1.75rem;
+  --font-size-3xl: 2.125rem;
+  --space-xs: 0.25rem;
+  --space-sm: 0.5rem;
+  --space-md: 0.75rem;
+  --space-lg: 1rem;
+  --space-xl: 1.5rem;
+  --space-2xl: 2rem;
+  --space-3xl: 3rem;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --radius-full: 999px;
+  --color-background: #FFFFFF;
+  --color-surface: #F6F7F9;
+  --color-surface-raised: #FFFFFF;
+  --color-border: #E3E6EB;
+  --color-text: #14171C;
+  --color-text-muted: #5B6472;
+  --color-primary: #2F5BEA;
+  --color-on-primary: #FFFFFF;
+  --color-success: #1E8E5A;
+  --color-warning: #B7791F;
+  --color-danger: #D14343;
+  --color-income: #1E8E5A;
+  --color-expense: #D14343;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --color-background: #0E1014;
+    --color-surface: #161A20;
+    --color-surface-raised: #1D222A;
+    --color-border: #2A303A;
+    --color-text: #EEF1F5;
+    --color-text-muted: #9AA3B2;
+    --color-primary: #6E8DF5;
+    --color-on-primary: #0E1014;
+    --color-success: #4CC38A;
+    --color-warning: #E3A948;
+    --color-danger: #F07070;
+    --color-income: #4CC38A;
+    --color-expense: #F07070;
+  }
+}
+
+:root[data-theme="dark"] {
+  --color-background: #0E1014;
+  --color-surface: #161A20;
+  --color-surface-raised: #1D222A;
+  --color-border: #2A303A;
+  --color-text: #EEF1F5;
+  --color-text-muted: #9AA3B2;
+  --color-primary: #6E8DF5;
+  --color-on-primary: #0E1014;
+  --color-success: #4CC38A;
+  --color-warning: #E3A948;
+  --color-danger: #F07070;
+  --color-income: #4CC38A;
+  --color-expense: #F07070;
+}

@@ -1,0 +1,23 @@
+# Local development database. Matches web/.env.example.
+#   docker compose up -d db
+services:
+  db:
+    image: postgres:17-alpine
+    # Default bridge network: avoids creating a project network.
+    network_mode: bridge
+    environment:
+      POSTGRES_USER: sarvix
+      POSTGRES_PASSWORD: sarvix
+      POSTGRES_DB: sarvix
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - sarvix-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sarvix"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  sarvix-db:

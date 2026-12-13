@@ -1,0 +1,2 @@
+json_key_file("play.json") # written by .github/workflows/android.yml, never committed
+package_name("com.sarvix.core")

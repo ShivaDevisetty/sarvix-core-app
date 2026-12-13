@@ -1,0 +1,52 @@
+# Weekly security audit (docs/adr/0019): dependency advisories for web and
+# Flutter, and a secret scan over the whole git history.
+name: Security audit
+
+on:
+  schedule:
+    - cron: "9 6 * * 2"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: "9.15.9"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Advisories (all dependencies, moderate and up)
+        run: pnpm audit --audit-level moderate
+  flutter:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.2
+          channel: stable
+      - run: flutter pub get
+      - name: Outdated and discontinued packages
+        run: |
+          flutter pub outdated --json > outdated.json
+          flutter pub outdated | tee -a "$GITHUB_STEP_SUMMARY"
+          if jq -e '[.packages[] | select(.isDiscontinued == true)] | length > 0' outdated.json >/dev/null; then
+            echo "::error::A discontinued package is in use"; exit 1
+          fi
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: gitleaks over the full history
+        run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.18.4 detect --source /repo --redact --no-banner --exit-code 1 --log-opts="--all"

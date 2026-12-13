@@ -1,0 +1,212 @@
+# Validation-only CI (spec: GitHub Actions > DevOps CI pipeline).
+# It never deploys, never touches production Neon and never reads customer
+# storage. Production releases use a separate, manually approved PROD workflow
+# (added in Phase 7).
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      modules:
+        description: "Extra modules to validate (comma-separated ids from modules.json, or 'all')"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  NODE_VERSION: "24"
+  PNPM_VERSION: "9.15.9"
+
+jobs:
+  detect:
+    name: Select modules
+    runs-on: ubuntu-latest
+    outputs:
+      modules: ${{ steps.detect.outputs.modules }}
+      web: ${{ steps.detect.outputs.web }}
+      mobile: ${{ steps.detect.outputs.mobile }}
+      database: ${{ steps.detect.outputs.database }}
+      docs_only: ${{ steps.detect.outputs.docs_only }}
+      base: ${{ steps.base.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Work out the comparison base
+        id: base
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            echo "sha=${{ github.event.pull_request.base.sha }}" >> "$GITHUB_OUTPUT"
+          elif [ "${{ github.event_name }}" = "push" ] && [ "${{ github.event.before }}" != "0000000000000000000000000000000000000000" ]; then
+            echo "sha=${{ github.event.before }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "sha=" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Detect affected modules
+        id: detect
+        env:
+          BASE: ${{ steps.base.outputs.sha }}
+          REQUESTED: ${{ github.event.inputs.modules }}
+        run: |
+          args=()
+          if [ -n "$BASE" ]; then args+=(--base "$BASE"); else args+=(--all); fi
+          if [ -n "$REQUESTED" ]; then args+=(--modules "$REQUESTED"); fi
+          node scripts/detect-modules.mjs "${args[@]}"
+
+  repo-checks:
+    name: Repository checks
+    needs: detect
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Module registry is valid and complete
+        run: node scripts/check-registry.mjs
+      - name: Pipeline script tests
+        run: node --test scripts/registry.test.mjs
+      - name: Design tokens are up to date
+        run: node scripts/build-tokens.mjs --check
+      - name: Migrations are not destructive without approval
+        run: node scripts/check-migrations.mjs ${{ needs.detect.outputs.base && format('--base {0}', needs.detect.outputs.base) || '' }}
+      - name: Workflow files (actionlint)
+        run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.7 -color
+      - name: Secret scan (gitleaks)
+        run: |
+          docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.18.4 \
+            detect --source /repo --redact --no-banner --exit-code 1
+
+  web:
+    name: Web
+    needs: detect
+    if: needs.detect.outputs.web == 'true' && needs.detect.outputs.docs_only != 'true'
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: sarvix
+          POSTGRES_PASSWORD: sarvix
+          POSTGRES_DB: sarvix_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U sarvix"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
+    env:
+      # Disposable CI database with fictional data only. Never production.
+      DATABASE_URL: postgresql://sarvix:sarvix@localhost:5432/sarvix_ci?schema=public
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - name: Install (lockfile must be current)
+        run: pnpm install --frozen-lockfile
+      - name: Lint
+        run: pnpm --filter web lint
+      - name: Typecheck
+        run: pnpm --filter web typecheck
+      - name: API contract is up to date
+        run: pnpm --filter web contract:check
+      - name: Prisma schema is valid
+        run: pnpm --filter web db:validate
+      - name: Migrations apply to an empty database
+        run: pnpm --filter web db:deploy
+      - name: Migrations match the schema (no drift)
+        working-directory: web
+        run: pnpm exec prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code
+      # After migrations: the auth and settings tests use the CI database.
+      - name: Unit and integration tests
+        env:
+          BETTER_AUTH_SECRET: ci-only-secret-not-used-anywhere-else-0123
+          HIBP: "off"
+        run: pnpm --filter web test
+      - name: Next.js build
+        run: pnpm --filter web build
+      - name: Cloudflare Workers build and size report
+        working-directory: web
+        run: |
+          pnpm cf:build
+          pnpm exec wrangler deploy --dry-run --outdir /tmp/worker | tee /tmp/dry-run.txt
+          grep -i "total upload" /tmp/dry-run.txt >> "$GITHUB_STEP_SUMMARY" || true
+
+  dependency-audit:
+    name: Dependency audit
+    needs: detect
+    if: needs.detect.outputs.docs_only != 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: High and critical advisories in production dependencies
+        run: pnpm audit --prod --audit-level high
+
+  mobile:
+    name: Flutter
+    needs: detect
+    if: needs.detect.outputs.mobile == 'true' && needs.detect.outputs.docs_only != 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          # Pinned for reproducible results; bump deliberately with the
+          # matching material_ui release.
+          flutter-version: 3.50.2
+          channel: stable
+          cache: true
+      - name: Dependencies
+        run: flutter pub get
+      - name: Formatting (generated *.g.dart files excluded)
+        run: find lib test -name '*.dart' ! -name '*.g.dart' -print0 | xargs -0 dart format --output=none --set-exit-if-changed
+      - name: Analyze
+        run: flutter analyze
+      - name: Tests
+        run: flutter test
+
+  ci-result:
+    # The single required status check for branch protection.
+    name: CI result
+    if: always()
+    needs: [detect, repo-checks, web, dependency-audit, mobile]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail closed if any required job failed or was cancelled
+        run: |
+          echo "Modules: ${{ needs.detect.outputs.modules }}"
+          for r in "${{ needs.detect.result }}" "${{ needs.repo-checks.result }}" "${{ needs.web.result }}" "${{ needs.dependency-audit.result }}" "${{ needs.mobile.result }}"; do
+            case "$r" in
+              success|skipped) ;;
+              *) echo "A required job ended with: $r"; exit 1 ;;
+            esac
+          done

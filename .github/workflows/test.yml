@@ -1,0 +1,160 @@
+# TEST pipeline (docs/adr/0019): manual. Throwaway Postgres, fictional data,
+# unit/API/Flutter tests and Playwright with screenshots. Never production:
+# no production secret is available to this workflow.
+name: TEST
+
+on:
+  workflow_dispatch:
+    inputs:
+      modules:
+        description: "Modules to test: 'affected' (since main), 'all', or ids from modules.json (comma-separated)"
+        required: true
+        default: affected
+      platform:
+        description: Platform
+        type: choice
+        options: [both, web, mobile]
+        default: both
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  NODE_VERSION: "24"
+  PNPM_VERSION: "9.15.9"
+
+jobs:
+  scope:
+    name: Select modules
+    runs-on: ubuntu-latest
+    outputs:
+      modules: ${{ steps.detect.outputs.modules }}
+      web: ${{ steps.detect.outputs.web }}
+      mobile: ${{ steps.detect.outputs.mobile }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - id: detect
+        env:
+          REQUESTED: ${{ inputs.modules }}
+        run: |
+          case "$REQUESTED" in
+            all) node scripts/detect-modules.mjs --all ;;
+            affected) node scripts/detect-modules.mjs --base origin/main ;;
+            *) node scripts/detect-modules.mjs --stdin --modules "$REQUESTED" < /dev/null ;;
+          esac
+
+  web:
+    name: Web tests and Playwright
+    needs: scope
+    if: inputs.platform != 'mobile' && needs.scope.outputs.web == 'true'
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: sarvix
+          POSTGRES_PASSWORD: sarvix
+          POSTGRES_DB: sarvix_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U sarvix" --health-interval 2s --health-timeout 3s --health-retries 30
+    env:
+      DATABASE_URL: postgresql://sarvix:sarvix@localhost:5432/sarvix_test?schema=public
+      BETTER_AUTH_SECRET: test-only-secret-not-used-anywhere-else-01
+      HIBP: "off"
+      RATE_LIMIT: "off"
+      REGISTRATION_MODE: open
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Migrations
+        run: pnpm db:deploy
+      - name: Unit and API tests (with coverage)
+        run: pnpm exec vitest run --coverage.enabled --coverage.reporter=text-summary --coverage.reporter=html --coverage.reportsDirectory=coverage 2>&1 | tee vitest.txt
+      - name: Fictional sample data
+        run: |
+          SEED_PASSWORD=$(openssl rand -base64 24)
+          echo "::add-mask::$SEED_PASSWORD"
+          echo "SEED_PASSWORD=$SEED_PASSWORD" >> "$GITHUB_ENV"
+          SEED_PASSWORD=$SEED_PASSWORD pnpm seed:test
+      - name: Build
+        run: pnpm build
+      - name: Playwright browsers
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Playwright (smoke, offline, membership, screenshots)
+        run: pnpm e2e
+      - name: Report
+        if: always()
+        run: |
+          {
+            echo "### Web"
+            grep -E "Test Files|Tests " vitest.txt || true
+            if [ -f e2e/.report/results.json ]; then
+              jq -r '"Playwright: \(.stats.expected) passed, \(.stats.unexpected) failed, \(.stats.flaky) flaky"' e2e/.report/results.json
+              jq -r '[.. | objects | select(.status? == "unexpected") | .title?] | map("- failed: \(.)") | .[]' e2e/.report/results.json 2>/dev/null || true
+            fi
+            if git status --porcelain e2e/__screenshots__ | grep -q .; then
+              echo "New screenshot baselines were written; download the artifact and commit e2e/__screenshots__ to start comparing."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: web-test-report
+          retention-days: 14
+          path: |
+            web/e2e/.report
+            web/e2e/.results
+            web/e2e/__screenshots__
+            web/coverage
+
+  mobile:
+    name: Flutter tests
+    needs: scope
+    if: inputs.platform != 'web' && needs.scope.outputs.mobile == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.2
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze
+      - name: Tests (with coverage)
+        run: flutter test --coverage --reporter expanded 2>&1 | tee flutter-test.txt
+      - name: Report
+        if: always()
+        run: |
+          { echo "### Flutter"; tail -1 flutter-test.txt; grep "\[E\]" flutter-test.txt | sed 's/^/- failed: /' || true; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: flutter-test-report
+          retention-days: 14
+          path: |
+            mobile/coverage
+            mobile/flutter-test.txt

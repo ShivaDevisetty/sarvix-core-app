@@ -1,0 +1,71 @@
+@import "tailwindcss";
+@import "./tokens.css";
+
+/* Expose design tokens to Tailwind utilities (bg-surface, text-muted, ...). */
+@theme inline {
+  --color-background: var(--color-background);
+  --color-surface: var(--color-surface);
+  --color-surface-raised: var(--color-surface-raised);
+  --color-border: var(--color-border);
+  --color-text: var(--color-text);
+  --color-muted: var(--color-text-muted);
+  --color-primary: var(--color-primary);
+  --color-on-primary: var(--color-on-primary);
+  --color-success: var(--color-success);
+  --color-warning: var(--color-warning);
+  --color-danger: var(--color-danger);
+  --font-sans: var(--font-family);
+}
+
+body {
+  background: var(--color-background);
+  color: var(--color-text);
+  font-family: var(--font-family);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Travel map statuses (validated with the dataviz palette checker, all pairs, both modes). */
+.travel-map {
+  --map-visited: #257de0;
+  --map-planned: #f47230;
+  --map-wishlist: #00b894;
+  --map-land: #dfe3e8;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) .travel-map {
+    --map-visited: #338ced;
+    --map-planned: #e76624;
+    --map-wishlist: #00a888;
+    --map-land: #2a313b;
+  }
+}
+:root[data-theme="dark"] .travel-map {
+  --map-visited: #338ced;
+  --map-planned: #e76624;
+  --map-wishlist: #00a888;
+  --map-land: #2a313b;
+}
+
+/* Cashflow and Wealth chart series (slots 1 and 2 of the validated dataviz palette, both modes). */
+.money-chart {
+  --series-1: #257de0;
+  --series-2: #f47230;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) .money-chart {
+    --series-1: #338ced;
+    --series-2: #e76624;
+  }
+}
+:root[data-theme="dark"] .money-chart {
+  --series-1: #338ced;
+  --series-2: #e76624;
+}

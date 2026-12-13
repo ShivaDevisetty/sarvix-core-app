@@ -1,0 +1,195 @@
+# PROD pipeline (docs/adr/0019): manual, one at a time, owner-approved.
+# Gates run before the approval; the release itself backs up the database,
+# migrates, uploads a new Worker version, rolls it out 10% then 100% with
+# smoke tests, and rolls back on any failure.
+name: PROD
+
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: Exact commit to release (full SHA, must be on main)
+        required: true
+      modules:
+        description: "Approved modules (comma-separated ids, or 'all')"
+        required: true
+      confirm_destructive:
+        description: Names of destructive migrations you approve (comma-separated), if any
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: prod
+  cancel-in-progress: false
+
+env:
+  NODE_VERSION: "24"
+  PNPM_VERSION: "9.15.9"
+
+jobs:
+  check-secrets:
+    name: Secrets present
+    runs-on: ubuntu-latest
+    outputs:
+      ready: ${{ steps.check.outputs.ready }}
+    steps:
+      - id: check
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PROD_DATABASE_URL: ${{ secrets.PROD_DATABASE_URL }}
+          BACKUP_AGE_RECIPIENT: ${{ secrets.BACKUP_AGE_RECIPIENT }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+          PROD_URL: ${{ vars.PROD_URL }}
+          SMOKE_EMAIL: ${{ secrets.SMOKE_EMAIL }}
+          SMOKE_PASSWORD: ${{ secrets.SMOKE_PASSWORD }}
+        run: |
+          missing=""
+          for name in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID PROD_DATABASE_URL BACKUP_AGE_RECIPIENT R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY R2_BUCKET PROD_URL SMOKE_EMAIL SMOKE_PASSWORD; do
+            [ -n "${!name}" ] || missing="$missing $name"
+          done
+          if [ -n "$missing" ]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=PROD not configured yet::Missing:$missing. See README › Release secrets."
+            echo "PROD is not configured yet. Missing:$missing" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  gates:
+    name: Release gates
+    needs: check-secrets
+    if: needs.check-secrets.outputs.ready == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+      checks: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: The commit is on main
+        env:
+          SHA: ${{ inputs.sha }}
+        run: |
+          [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::Give the full 40-character SHA"; exit 1; }
+          git merge-base --is-ancestor "$SHA" origin/main || { echo "::error::$SHA is not on main"; exit 1; }
+      - name: CI and TEST passed for this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ inputs.sha }}
+        run: |
+          for wf in ci.yml test.yml; do
+            ok=$(gh run list --workflow "$wf" --commit "$SHA" --status success --json databaseId --jq 'length')
+            [ "$ok" -gt 0 ] || { echo "::error::No successful $wf run for $SHA"; exit 1; }
+          done
+      - name: Approved modules and destructive migrations
+        run: node scripts/release-scope.mjs --sha "${{ inputs.sha }}" --modules "${{ inputs.modules }}" --confirm-destructive "${{ inputs.confirm_destructive }}"
+      - name: Secret scan
+        run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.18.4 detect --source /repo --redact --no-banner --exit-code 1
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - name: Dependency audit
+        run: pnpm audit --prod --audit-level high
+
+  release:
+    name: Release
+    needs: gates
+    runs-on: ubuntu-latest
+    # Owner approval: the `production` environment has you as required reviewer
+    # (README › Production environment).
+    environment: production
+    permissions:
+      contents: write
+    env:
+      DATABASE_URL: ${{ secrets.PROD_DATABASE_URL }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      PROD_URL: ${{ vars.PROD_URL }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.sha }}
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Tools
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q age postgresql-client jq
+      - name: Restore point (encrypted backup to R2)
+        env:
+          BACKUP_AGE_RECIPIENT: ${{ secrets.BACKUP_AGE_RECIPIENT }}
+          BACKUP_NAME: pre-release-${{ github.run_id }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+        run: |
+          OUT_DIR=backup-out bash scripts/ops/backup.sh
+          (cd backup-out && sha256sum --check "$BACKUP_NAME.sha256")
+          aws s3 cp backup-out/ "s3://${{ secrets.R2_BUCKET }}/releases/" --recursive \
+            --endpoint-url "https://${CLOUDFLARE_ACCOUNT_ID}.r2.cloudflarestorage.com"
+      - name: Remember the live version
+        id: previous
+        working-directory: web
+        run: echo "version=$(pnpm exec wrangler deployments list --json | jq -r '.[0].versions[0].version_id')" >> "$GITHUB_OUTPUT"
+      - name: Migrate
+        working-directory: web
+        run: pnpm db:deploy
+      - name: Build and upload a new version
+        id: upload
+        working-directory: web
+        run: |
+          pnpm cf:build
+          pnpm exec wrangler versions upload --message "${{ inputs.sha }}" | tee upload.txt
+          echo "version=$(grep -oE '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}' upload.txt | tail -1)" >> "$GITHUB_OUTPUT"
+      - name: Roll out to 10%
+        working-directory: web
+        run: pnpm exec wrangler versions deploy "${{ steps.upload.outputs.version }}@10%" "${{ steps.previous.outputs.version }}@90%" --yes
+      - name: Smoke tests at 10%
+        env:
+          SMOKE_EMAIL: ${{ secrets.SMOKE_EMAIL }}
+          SMOKE_PASSWORD: ${{ secrets.SMOKE_PASSWORD }}
+        run: bash scripts/ops/smoke.sh "$PROD_URL"
+      - name: Roll out to 100%
+        working-directory: web
+        run: pnpm exec wrangler versions deploy "${{ steps.upload.outputs.version }}@100%" --yes
+      - name: Smoke tests at 100%
+        env:
+          SMOKE_EMAIL: ${{ secrets.SMOKE_EMAIL }}
+          SMOKE_PASSWORD: ${{ secrets.SMOKE_PASSWORD }}
+        run: bash scripts/ops/smoke.sh "$PROD_URL"
+      - name: Roll back
+        if: failure() && steps.previous.outputs.version != ''
+        working-directory: web
+        run: |
+          pnpm exec wrangler versions deploy "${{ steps.previous.outputs.version }}@100%" --yes
+          echo "Rolled back to ${{ steps.previous.outputs.version }}. Restore point: pre-release-${{ github.run_id }} (migrations are not undone automatically)." >> "$GITHUB_STEP_SUMMARY"
+      - name: Tag and summarise
+        run: |
+          n=1; while git rev-parse -q --verify "refs/tags/prod-$(date -u +%Y%m%d)-$n" >/dev/null; do n=$((n+1)); done
+          tag="prod-$(date -u +%Y%m%d)-$n"
+          git tag "$tag" "${{ inputs.sha }}" && git push origin "$tag"
+          {
+            echo "### Released $tag"
+            echo "- Commit: \`${{ inputs.sha }}\`"
+            echo "- Modules: ${{ inputs.modules }}"
+            echo "- Worker version: ${{ steps.upload.outputs.version }} (previous ${{ steps.previous.outputs.version }})"
+            echo "- Restore point: pre-release-${{ github.run_id }}"
+          } >> "$GITHUB_STEP_SUMMARY"
