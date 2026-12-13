@@ -2,6 +2,6 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
   "buildCommand": "node scripts/vercel-build.mjs",
-  "regions": ["sin1"],
+  "regions": ["cle1"],
   "git": { "deploymentEnabled": false }
 }

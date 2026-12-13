@@ -39,3 +39,5 @@ Thumbs.db
 !.vscode/extensions.json
 .claude/settings.local.json
 .claude/launch.json
+.neon
+.vercel

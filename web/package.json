@@ -38,6 +38,7 @@
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "^7.10.1",
     "@tesseract.js-data/eng": "1.0.0",
+    "@vercel/functions": "^4.0.0",
     "@zxing/browser": "^0.2.1",
     "better-auth": "^1.7.30",
     "hash-wasm": "^4.13.0",

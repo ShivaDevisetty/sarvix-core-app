@@ -1,13 +1,31 @@
 import "server-only";
 import { PrismaNeon } from "@prisma/adapter-neon";
 import { PrismaPg } from "@prisma/adapter-pg";
+import { attachDatabasePool } from "@vercel/functions";
+import { Pool } from "pg";
 import { PrismaClient } from "@/generated/prisma/client";
 
 /**
- * Neon's serverless driver is used for Neon hosts (production on Workers);
- * the plain `pg` driver is used for local Docker and CI Postgres.
+ * Vercel pauses the app between visits, which breaks any connection left open:
+ * the next query on it fails. `attachDatabasePool` keeps the app awake until the
+ * idle connections have closed, so the idle time is short.
+ */
+function createVercelPool(connectionString: string): Pool {
+  const pool = new Pool({ connectionString, idleTimeoutMillis: 5_000 });
+  attachDatabasePool(pool);
+  return pool;
+}
+
+/**
+ * - Vercel (the test site): the plain `pg` driver with a managed pool.
+ * - Other Neon hosts (production on Workers): Neon's serverless driver.
+ * - Local Docker and CI Postgres: the plain `pg` driver.
  */
 export function createPrismaClient(connectionString: string): PrismaClient {
+  if (process.env.VERCEL) {
+    const pool = createVercelPool(connectionString);
+    return new PrismaClient({ adapter: new PrismaPg(pool, { disposeExternalPool: true }) });
+  }
   const isNeon = new URL(connectionString).hostname.endsWith(".neon.tech");
   const adapter = isNeon
     ? new PrismaNeon({ connectionString })

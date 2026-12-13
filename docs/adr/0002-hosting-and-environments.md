@@ -38,6 +38,9 @@ Steps are in [TEST-SITE.md](../TEST-SITE.md).
 - **A small Cloudflare Worker** (`web/test-cron`) calls the reminder job every
   15 minutes, because Vercel Hobby runs scheduled jobs once a day at most.
 - Deploys are started by hand: Git deployments are off in `web/vercel.json`.
+- Vercel pauses the app between visits, which breaks open database connections.
+  There the app uses the `pg` driver with Vercel's `attachDatabasePool`, which
+  closes idle connections before a pause.
 - The site runs with `APP_ENV=production`, so it has the same protections.
 
 ## Consequences
