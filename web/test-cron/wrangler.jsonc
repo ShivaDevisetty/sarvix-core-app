@@ -1,0 +1,13 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  // Reminder timer for the free test site on Vercel (docs/TEST-SITE.md).
+  // Production does not use it: there the app's own Worker has the cron.
+  "name": "sarvix-test-cron",
+  "main": "worker.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  // Keep in step with CRON_INTERVAL_MINUTES on Vercel.
+  "triggers": { "crons": ["*/15 * * * *"] },
+  "observability": { "enabled": true }
+  // Secrets, set with `wrangler secret put`: SITE_URL, CRON_SECRET.
+}
