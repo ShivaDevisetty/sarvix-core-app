@@ -17,9 +17,10 @@ reasons are in [ADR 0002](adr/0002-hosting-and-environments.md).
 
 ## 1. Create the accounts
 
-1. **Neon:** create a project in the Singapore region (the app runs in Vercel's
-   Singapore region, set in `web/vercel.json`). Copy both connection strings:
-   the pooled one and the direct one.
+1. **Neon:** the project is in AWS US East (Ohio), so `web/vercel.json` runs the
+   app in Vercel's matching region, `cle1`. Change both together: a database far
+   from the app makes every page slow. Copy both connection strings: the pooled
+   one and the direct one.
 2. **Vercel:** sign up for the Hobby plan.
 3. **Cloudflare:** sign up for the Free plan.
 4. **Resend:** sign up and create an API key.

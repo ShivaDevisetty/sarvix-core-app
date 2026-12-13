@@ -9,6 +9,8 @@
 *.jks
 key.properties
 .claude
+.neon
+.vercel
 .git
 .github
 node_modules
