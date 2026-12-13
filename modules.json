@@ -124,6 +124,7 @@
         "web/prisma/**",
         "web/prisma.config.ts",
         "web/src/server/db.ts",
+        "web/src/server/db.test.ts",
         "web/src/generated/**"
       ],
       "dependsOn": [],
