@@ -93,11 +93,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
               children: [
                 for (final n in items)
                   Card(
-                    color: n.read
-                        ? null
-                        : theme.colorScheme.primaryContainer.withValues(
-                            alpha: 0.35,
-                          ),
+                    color: n.read ? null : theme.colorScheme.primaryContainer,
                     child: ListTile(
                       key: Key('notification-${n.id}'),
                       leading: Icon(

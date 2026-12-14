@@ -38,6 +38,7 @@ class CashflowScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    watchMoneyFormat(ref);
     final overview = ref.watch(cashflowOverviewProvider);
     return Scaffold(
       appBar: AppBar(
@@ -291,7 +292,7 @@ class _Tile extends StatelessWidget {
             const SizedBox(height: SarvixSpacing.xs),
             DefaultTextStyle.merge(
               style: theme.textTheme.titleLarge,
-              child: value,
+              child: OneLine(child: value),
             ),
             if (note != null) Muted(note!),
           ],

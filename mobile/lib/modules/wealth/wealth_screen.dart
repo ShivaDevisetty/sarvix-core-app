@@ -27,6 +27,7 @@ class WealthScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    watchMoneyFormat(ref);
     final overview = ref.watch(wealthOverviewProvider);
     return Scaffold(
       appBar: AppBar(
@@ -87,11 +88,13 @@ class WealthScreen extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Muted(label),
-          Amount(
-            minor,
-            cur,
-            privacy: privacy,
-            style: theme.textTheme.titleLarge,
+          OneLine(
+            child: Amount(
+              minor,
+              cur,
+              privacy: privacy,
+              style: theme.textTheme.titleMedium,
+            ),
           ),
         ],
       ),
@@ -105,15 +108,19 @@ class WealthScreen extends ConsumerWidget {
       ),
       children: [
         Muted('Net worth on ${friendlyDate(str(o, 'date'))}'),
-        Amount(
-          o['totalMinor'],
-          cur,
-          privacy: privacy,
-          style: theme.textTheme.displaySmall,
-          key: const Key('wealth-total'),
+        OneLine(
+          child: Amount(
+            o['totalMinor'],
+            cur,
+            privacy: privacy,
+            style: theme.textTheme.displaySmall,
+            key: const Key('wealth-total'),
+          ),
         ),
         const SizedBox(height: SarvixSpacing.md),
         Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: SarvixSpacing.md,
           children: [
             figure('What you own', o['assetsMinor']),
             figure('What you owe', o['liabilitiesMinor']),

@@ -107,6 +107,10 @@ Future<(double, double)?> _deviceLocation() async {
 
 /// Place status colours, validated for colour-vision deficiency in both modes.
 /// Status always also shows in the legend and the list view.
+/// Countries without a place, as --map-land in web/src/app/globals.css.
+Color landColor(Brightness b) =>
+    b == Brightness.dark ? const Color(0xFF2B384F) : const Color(0xFFD5DCE6);
+
 Color statusColor(String status, Brightness b) {
   final dark = b == Brightness.dark;
   return switch (status) {
@@ -336,7 +340,7 @@ class _WorldMapState extends ConsumerState<WorldMap> implements MapViewApi {
                               places: widget.places,
                               me: _me,
                               zoom: _controller.value.getMaxScaleOnAxis(),
-                              land: theme.colorScheme.surfaceContainerHighest,
+                              land: landColor(brightness),
                               border: theme.colorScheme.surface,
                               brightness: brightness,
                             ),

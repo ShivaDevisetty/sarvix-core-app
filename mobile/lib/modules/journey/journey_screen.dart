@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -227,6 +228,7 @@ class Realm extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final svg = ref.watch(realmSvgProvider).value;
+    final landmarks = jsonList(_realm['landmarks']);
     final w = (_realm['width']! as num).toDouble();
     final h = (_realm['height']! as num).toDouble();
     final colours =
@@ -252,27 +254,44 @@ class Realm extends ConsumerWidget {
                           ),
                         ),
                 ),
-                for (final l in jsonList(_realm['landmarks']))
-                  Positioned(
-                    left: (l['x']! as num) * k - 60,
-                    top: ((l['y']! as num) + (l['r']! as num) * 0.55) * k - 14,
-                    width: 120,
-                    child: Center(
-                      child: Semantics(
-                        button: true,
-                        label:
-                            '${l['name']}: ${counts[l['id']] ?? 0} milestones. ${l['text']}',
-                        excludeSemantics: true,
-                        child: ActionChip(
-                          key: Key('realm-${l['id']}'),
-                          visualDensity: VisualDensity.compact,
-                          padding: EdgeInsets.zero,
-                          label: Text('${l['name']}  ${counts[l['id']] ?? 0}'),
-                          onPressed: () => onSelect(l['id']! as String),
+                Positioned.fill(
+                  child: CustomMultiChildLayout(
+                    delegate: _LandmarkLayout([
+                      for (final l in landmarks)
+                        (
+                          l['id']! as String,
+                          Offset(
+                            (l['x']! as num) * k,
+                            ((l['y']! as num) + (l['r']! as num) * 0.55) * k,
+                          ),
                         ),
-                      ),
-                    ),
+                    ]),
+                    children: [
+                      for (final l in landmarks)
+                        LayoutId(
+                          id: l['id']! as String,
+                          child: Semantics(
+                            button: true,
+                            label:
+                                '${l['name']}: ${counts[l['id']] ?? 0} milestones. ${l['text']}',
+                            excludeSemantics: true,
+                            child: ActionChip(
+                              key: Key('realm-${l['id']}'),
+                              visualDensity: VisualDensity.compact,
+                              materialTapTargetSize:
+                                  MaterialTapTargetSize.shrinkWrap,
+                              padding: EdgeInsets.zero,
+                              labelStyle: theme.textTheme.labelMedium,
+                              label: Text(
+                                '${l['name']}  ${counts[l['id']] ?? 0}',
+                              ),
+                              onPressed: () => onSelect(l['id']! as String),
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
+                ),
               ],
             );
           },
@@ -280,6 +299,46 @@ class Realm extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// Centres each label on its landmark, inside the map. A label that would
+/// cover one already placed moves to the nearest free spot.
+class _LandmarkLayout extends MultiChildLayoutDelegate {
+  _LandmarkLayout(this.anchors);
+  final List<(String, Offset)> anchors;
+
+  /// Moves to try, nearest first.
+  static final _moves = [
+    for (var x = -96; x <= 96; x += 4)
+      for (var y = -96; y <= 96; y += 4) Offset(x.toDouble(), y.toDouble()),
+  ]..sort((a, b) => a.distanceSquared.compareTo(b.distanceSquared));
+
+  @override
+  void performLayout(Size size) {
+    const gap = 3.0;
+    final placed = <Rect>[];
+    for (final (id, at) in anchors) {
+      final s = layoutChild(id, BoxConstraints.loose(size));
+      double inside(double v, double max) => v.clamp(gap, math.max(gap, max));
+      Rect moved(Offset by) =>
+          Offset(
+            inside(at.dx - s.width / 2 + by.dx, size.width - s.width - gap),
+            inside(at.dy - s.height / 2 + by.dy, size.height - s.height - gap),
+          ) &
+          s;
+      final rect = _moves
+          .map(moved)
+          .firstWhere(
+            (r) => !placed.any(r.inflate(gap - 1).overlaps),
+            orElse: () => moved(Offset.zero),
+          );
+      placed.add(rect);
+      positionChild(id, rect.topLeft);
+    }
+  }
+
+  @override
+  bool shouldRelayout(_LandmarkLayout old) => true;
 }
 
 /// Add or edit a milestone. Certifications can remind before they expire.
