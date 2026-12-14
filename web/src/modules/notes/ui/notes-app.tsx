@@ -87,7 +87,7 @@ export function NotesApp({ prefs, initialId }: { prefs: DisplayPrefs; initialId?
   return (
     <div className="flex flex-col gap-4">
       <header className="flex flex-wrap items-center gap-2">
-        <h1 className="mr-auto text-2xl font-semibold">Notes</h1>
+        <h1 className="mr-auto text-2xl font-semibold tracking-tight">Notes</h1>
         <Button onClick={create}>
           <Icon name="plus" className="size-4" /> New note
         </Button>

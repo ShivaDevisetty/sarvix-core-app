@@ -11,12 +11,12 @@ export function Button({
     <button
       {...props}
       className={cx(
-        "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 text-sm font-medium transition-colors",
+        "inline-flex min-h-11 md:min-h-10 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-4 text-sm font-semibold transition",
         "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
         "disabled:cursor-not-allowed disabled:opacity-60",
-        variant === "primary" && "bg-primary text-on-primary hover:opacity-90",
-        variant === "secondary" && "border border-border bg-surface hover:bg-surface-raised",
-        variant === "danger" && "bg-danger text-white hover:opacity-90",
+        variant === "primary" && "bg-primary text-on-primary shadow-sm hover:brightness-110",
+        variant === "secondary" && "border border-border-strong bg-surface shadow-sm hover:bg-surface-raised",
+        variant === "danger" && "bg-danger text-on-primary shadow-sm hover:brightness-110",
         variant === "ghost" && "hover:bg-surface-raised",
         className,
       )}
@@ -46,7 +46,7 @@ export function Field({
 }
 
 const inputClass =
-  "min-h-11 rounded-lg border border-border bg-surface px-3 text-base outline-none focus:border-primary focus:ring-2 focus:ring-primary/30";
+  "min-h-11 rounded-lg border border-border-strong bg-surface px-3 text-base outline-none transition-colors placeholder:text-muted/80 focus:border-primary focus:ring-3 focus:ring-primary/20 disabled:opacity-60 md:min-h-10 md:text-sm";
 
 export function Input(props: ComponentProps<"input">) {
   return <input {...props} className={cx(inputClass, props.className)} />;
@@ -74,7 +74,7 @@ export function Alert({ tone = "info", children }: { tone?: "info" | "error" | "
 
 export function Card({ title, description, children }: { title?: string; description?: ReactNode; children: ReactNode }) {
   return (
-    <section className="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-5">
+    <section className="flex flex-col gap-4 card p-5">
       {(title || description) && (
         <header className="flex flex-col gap-1">
           {title && <h2 className="text-lg font-semibold">{title}</h2>}
@@ -96,7 +96,7 @@ export function Chip({ children, tone = "default" }: { children: ReactNode; tone
   return (
     <span
       className={cx(
-        "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs",
+        "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium",
         tone === "default" && "bg-surface-raised text-muted",
         tone === "danger" && "bg-danger/10 text-danger",
         tone === "primary" && "bg-primary/10 text-primary",
@@ -108,5 +108,5 @@ export function Chip({ children, tone = "default" }: { children: ReactNode; tone
 }
 
 export function EmptyState({ children }: { children: ReactNode }) {
-  return <p className="rounded-2xl border border-dashed border-border p-6 text-center text-sm text-muted">{children}</p>;
+  return <p className="rounded-2xl border border-dashed border-border-strong bg-surface/60 px-6 py-10 text-center text-sm text-muted">{children}</p>;
 }

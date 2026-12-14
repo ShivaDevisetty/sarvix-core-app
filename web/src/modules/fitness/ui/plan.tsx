@@ -69,7 +69,7 @@ export function PlanView() {
                   onDragStart={() => setDrag(d.weekday)}
                   onDragOver={(e) => e.preventDefault()}
                   onDrop={() => drag != null && swap(drag, d.weekday)}
-                  className={cx("flex flex-col gap-2 rounded-2xl border border-border bg-surface p-3", drag === d.weekday && "opacity-60")}
+                  className={cx("flex flex-col gap-2 card p-3", drag === d.weekday && "opacity-60")}
                 >
                   <span className="text-xs font-medium text-muted">{WEEKDAYS[d.weekday]}</span>
                   <Select aria-label={`${WEEKDAYS[d.weekday]} routine`} value={d.routineId ?? ""} onChange={(e) => setDay(d.weekday, e.target.value || null)}>
@@ -89,7 +89,7 @@ export function PlanView() {
             {routines.data?.items.length === 0 && <EmptyState>No routines yet. Make one, then put it on a day of the week.</EmptyState>}
             <ul className="grid gap-2 md:grid-cols-2">
               {routines.data?.items.map((r) => (
-                <li key={r.id} className="flex items-start justify-between gap-2 rounded-2xl border border-border bg-surface p-4">
+                <li key={r.id} className="flex items-start justify-between gap-2 card p-4">
                   <div>
                     <p className="font-medium">{r.name}</p>
                     <p className="text-sm text-muted">{r.exercises.map((e) => library.data?.exercises.find((x) => x.id === e.exerciseId)?.name ?? e.exerciseId).join(", ") || "No exercises"}</p>
@@ -187,7 +187,7 @@ function ExerciseLibrary({ exercises, onChange }: { exercises: Exercise[]; onCha
       </div>
       <ul className="grid gap-2 md:grid-cols-2">
         {shown.map((e) => (
-          <li key={e.id} className="rounded-2xl border border-border bg-surface p-3">
+          <li key={e.id} className="card p-3">
             <p className="font-medium">{e.name} {e.custom && <span className="text-xs text-muted">(yours)</span>}</p>
             <p className="text-xs text-muted capitalize">{e.muscles.join(", ").replace(/_/g, " ")} · {e.equipment.replace("_", " ")}</p>
             {e.instructions && <p className="mt-1 text-sm">{e.instructions}</p>}

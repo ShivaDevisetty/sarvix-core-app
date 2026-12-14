@@ -68,7 +68,7 @@ export function NotificationsApp({
   return (
     <div className="flex flex-col gap-4">
       <header className="flex flex-wrap items-center gap-2">
-        <h1 className="mr-auto text-2xl font-semibold">Notifications</h1>
+        <h1 className="mr-auto text-2xl font-semibold tracking-tight">Notifications</h1>
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" checked={unreadOnly} onChange={(e) => setUnreadOnly(e.target.checked)} className="size-4" /> Unread only
         </label>
@@ -84,7 +84,7 @@ export function NotificationsApp({
       ) : items.length === 0 ? (
         <EmptyState>No notifications. Reminders you set on notes, tasks and events appear here.</EmptyState>
       ) : (
-        <ul className="flex flex-col divide-y divide-border rounded-2xl border border-border bg-surface">
+        <ul className="flex flex-col divide-y divide-border card">
           {items.map((n) => (
             <li key={n.id} className={`flex flex-wrap items-start gap-3 p-3 ${n.read ? "" : "bg-primary/5"}`}>
               <span aria-hidden="true" className={`mt-2 size-2 shrink-0 rounded-full ${n.read ? "bg-transparent" : "bg-primary"}`} />
@@ -128,8 +128,8 @@ export function NotificationsApp({
 
       <PushSettings initial={settings} />
       <p className="text-sm text-muted">
-        Set reminders on <Link href="/notes" className="text-primary underline">notes</Link>, <Link href="/todo" className="text-primary underline">tasks</Link> and{" "}
-        <Link href="/calendar" className="text-primary underline">events</Link>.
+        Set reminders on <Link href="/notes" className="font-medium text-primary hover:underline">notes</Link>, <Link href="/todo" className="font-medium text-primary hover:underline">tasks</Link> and{" "}
+        <Link href="/calendar" className="font-medium text-primary hover:underline">events</Link>.
       </p>
     </div>
   );

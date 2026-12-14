@@ -52,7 +52,7 @@ export function TravelHistoryView() {
                   </td>
                   <td>
                     {v.tripId ? (
-                      <Link className="underline" href={`/travel/trips/${v.tripId}`}>
+                      <Link className="font-medium text-primary hover:underline" href={`/travel/trips/${v.tripId}`}>
                         {v.place.name}
                       </Link>
                     ) : (

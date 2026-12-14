@@ -84,12 +84,12 @@ export function TravelOverviewView() {
         {place && (
           <div className="flex flex-col gap-4">
             {place.id && place.visits && place.visits.length > 0 && (
-              <div className="text-sm"><p className="font-medium">Visits</p><ul className="text-muted">{place.visits.map((v, i) => <li key={i}>{fmtDate(v.start)}{v.end ? ` – ${fmtDate(v.end)}` : ""}{v.tripId && <> · <Link className="underline" href={`/travel/trips/${v.tripId}`}>trip</Link></>}</li>)}</ul></div>
+              <div className="text-sm"><p className="font-medium">Visits</p><ul className="text-muted">{place.visits.map((v, i) => <li key={i}>{fmtDate(v.start)}{v.end ? ` – ${fmtDate(v.end)}` : ""}{v.tripId && <> · <Link className="font-medium text-primary hover:underline" href={`/travel/trips/${v.tripId}`}>trip</Link></>}</li>)}</ul></div>
             )}
             {place.id && (place.lat != null || place.name) && (
               <div className="flex gap-2 text-sm">
-                <a className="underline" target="_blank" rel="noreferrer" href={mapAppLink(prefs.mapApp, { name: place.name!, lat: place.lat, lng: place.lng })}>Open in maps</a>
-                <a className="underline" target="_blank" rel="noreferrer" href={mapAppLink(prefs.mapApp, { name: place.name!, lat: place.lat, lng: place.lng }, true)}>Directions</a>
+                <a className="font-medium text-primary hover:underline" target="_blank" rel="noreferrer" href={mapAppLink(prefs.mapApp, { name: place.name!, lat: place.lat, lng: place.lng })}>Open in maps</a>
+                <a className="font-medium text-primary hover:underline" target="_blank" rel="noreferrer" href={mapAppLink(prefs.mapApp, { name: place.name!, lat: place.lat, lng: place.lng }, true)}>Directions</a>
               </div>
             )}
             <PlaceForm key={place.id ?? place.country ?? "new"} place={place} onDone={() => { setPlace(null); void reload(); }} />
@@ -105,7 +105,7 @@ export function TravelOverviewView() {
         <div className="flex flex-col gap-3">
           <Field label="Open places in"><Select value={prefs.mapApp} onChange={(e) => setPrefs({ mapApp: e.target.value as TravelPrefs["mapApp"] })}><option value="google">Google Maps</option><option value="apple">Apple Maps</option><option value="system">The device&apos;s map app</option></Select></Field>
           <Field label="Home country"><Select value={prefs.homeCountry ?? ""} onChange={(e) => setPrefs({ homeCountry: e.target.value || null })}><option value="">Not set</option>{COUNTRIES.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}</Select></Field>
-          <a className="text-sm underline" href="/api/v1/travel/export" download>Download all Travel data (JSON)</a>
+          <a className="text-sm font-medium text-primary hover:underline" href="/api/v1/travel/export" download>Download all Travel data (JSON)</a>
         </div>
       </Dialog>
     </div>
@@ -118,7 +118,7 @@ export function TripList({ trips, today }: { trips: Trip[]; today: string }) {
     <ul className="grid gap-2 md:grid-cols-2">
       {trips.map((t) => (
         <li key={t.id}>
-          <Link href={`/travel/trips/${t.id}`} className="flex flex-col gap-1 rounded-2xl border border-border bg-surface p-4 hover:bg-surface-raised">
+          <Link href={`/travel/trips/${t.id}`} className="flex flex-col gap-1 card p-4 hover:bg-surface-raised">
             <span className="flex items-center justify-between gap-2"><span className="font-medium">{t.name}</span><Chip tone={t.status === "completed" ? "primary" : t.status === "cancelled" ? "danger" : "default"}>{t.startDate <= today && t.endDate >= today && t.status !== "cancelled" ? "now" : t.status}</Chip></span>
             <span className="text-sm text-muted">{fmtDate(t.startDate)} – {fmtDate(t.endDate)}</span>
           </Link>
@@ -132,13 +132,13 @@ function PlaceTable({ places, mapApp, onEdit, onDelete }: { places: Place[]; map
   if (!places.length) return <EmptyState>No places yet. Add the countries and cities you have been to, or want to see.</EmptyState>;
   const sorted = [...places].sort((a, b) => countryName(a.country).localeCompare(countryName(b.country)) || a.name.localeCompare(b.name));
   return (
-    <div className="overflow-x-auto rounded-2xl border border-border bg-surface">
+    <div className="overflow-x-auto card">
       <table className="w-full text-sm">
         <thead className="text-left text-xs text-muted"><tr><th className="p-2">Place</th><th>Country</th><th>Status</th><th>Visits</th><th /></tr></thead>
         <tbody>
           {sorted.map((p) => (
             <tr key={p.id} className="border-t border-border">
-              <td className="p-2"><button className="underline" onClick={() => onEdit(p)}>{p.name}</button></td>
+              <td className="p-2"><button className="font-medium text-primary hover:underline" onClick={() => onEdit(p)}>{p.name}</button></td>
               <td>{countryName(p.country)}</td>
               <td><span className="inline-flex items-center gap-1.5"><span className="travel-map inline-block size-2.5 rounded-sm" style={{ background: `var(--map-${p.status})` }} aria-hidden />{STATUS_LABEL[p.status]}</span></td>
               <td>{p.visits.length || "—"}</td>

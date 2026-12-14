@@ -96,7 +96,7 @@ export function JourneyApp() {
             </div>
             <Realm counts={data.landmarks} appearance={data.prefs.appearance} selected={landmark} onSelect={(l) => setLandmark(l === landmark ? null : l)} />
             {landmark && (
-              <section className="flex flex-col gap-2 rounded-2xl border border-border bg-surface p-4">
+              <section className="flex flex-col gap-2 card p-4">
                 <h3 className="font-semibold">{LANDMARK_NAME[landmark]}</h3>
                 <p className="text-sm text-muted">{REALM.landmarks.find((l) => l.id === landmark)?.text}</p>
                 {atLandmark.length === 0 ? <p className="text-sm text-muted">Nothing here yet.</p> : <MilestoneList items={atLandmark} onOpen={setEditing} />}
@@ -111,7 +111,7 @@ export function JourneyApp() {
                 .filter((g) => g.status === "in_progress" || g.status === "planned")
                 .map((g) => (
                   <li key={g.id}>
-                    <button onClick={() => setGoal(g)} className="flex w-full flex-col gap-2 rounded-2xl border border-border bg-surface p-4 text-left hover:bg-surface-raised">
+                    <button onClick={() => setGoal(g)} className="flex w-full flex-col gap-2 card p-4 text-left hover:bg-surface-raised">
                       <span className="font-medium">{g.title}</span>
                       <Meter label={g.targetDate ? `By ${fmtDate(g.targetDate)}` : "Progress"} value={goalProgress(g)} target={100} unit="%" over="good" />
                     </button>
@@ -152,7 +152,7 @@ export function JourneyApp() {
         )}
       </Dialog>
       <p className="text-xs text-muted">
-        My Journey is private to you. Nothing here is public or shared. <a className="underline" href="/api/v1/journey/export" download>Download it as JSON</a>.
+        My Journey is private to you. Nothing here is public or shared. <a className="font-medium text-primary hover:underline" href="/api/v1/journey/export" download>Download it as JSON</a>.
       </p>
     </div>
   );
@@ -354,7 +354,7 @@ function MilestoneForm({ m, chapters, onDone }: { m: Partial<Milestone>; chapter
       {sourceHref && (
         <p className="text-sm">
           From{" "}
-          <Link className="underline" href={sourceHref}>
+          <Link className="font-medium text-primary hover:underline" href={sourceHref}>
             {m.source!.type.replace("_", " ")}
           </Link>
         </p>
@@ -555,12 +555,12 @@ function GoalForm({ g, onDone }: { g: Partial<Goal>; onDone: () => void }) {
             </label>
             <span className="flex gap-2">
               {s.taskId ? (
-                <Link className="underline" href={`/todo?task=${s.taskId}`}>
+                <Link className="font-medium text-primary hover:underline" href={`/todo?task=${s.taskId}`}>
                   Task
                 </Link>
               ) : (
                 g.id && (
-                  <button type="button" className="underline" onClick={() => toTask(s.id)}>
+                  <button type="button" className="font-medium text-primary hover:underline" onClick={() => toTask(s.id)}>
                     Make a task
                   </button>
                 )
@@ -629,7 +629,7 @@ function Skills() {
       <ul className="grid gap-2 md:grid-cols-2">
         {list.map((k) => (
           <li key={k.id}>
-            <button onClick={() => setS(k)} className="flex w-full flex-col gap-1 rounded-2xl border border-border bg-surface p-3 text-left hover:bg-surface-raised">
+            <button onClick={() => setS(k)} className="flex w-full flex-col gap-1 card p-3 text-left hover:bg-surface-raised">
               <span className="flex justify-between">
                 <span className="font-medium">{k.name}</span>
                 <span aria-label={`Level ${k.level} of 5`} className="tabular-nums text-muted">

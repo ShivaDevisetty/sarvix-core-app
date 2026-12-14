@@ -143,7 +143,7 @@ export function CalendarApp({ prefs, initialDate, initialEventId }: { prefs: Dis
   return (
     <div className="flex flex-col gap-4">
       <header className="flex flex-wrap items-center gap-2">
-        <h1 className="mr-auto text-2xl font-semibold">Calendar</h1>
+        <h1 className="mr-auto text-2xl font-semibold tracking-tight">Calendar</h1>
         <Button onClick={() => setEditing({ date: view === "month" ? today : cursor })}>
           <Icon name="plus" className="size-4" /> New event
         </Button>
@@ -280,7 +280,7 @@ function MonthGrid({
   const days = Array.from({ length: 42 }, (_, i) => addDays(range.from, i));
   const month = cursor.slice(0, 7);
   return (
-    <div className="overflow-hidden rounded-2xl border border-border bg-surface">
+    <div className="overflow-hidden card">
       <div className="grid grid-cols-7 border-b border-border text-center text-xs text-muted">
         {days.slice(0, 7).map((d) => (
           <div key={d} className="py-2">
@@ -339,7 +339,7 @@ function TimeGrid({
 }) {
   const cols = `3rem repeat(${days.length}, minmax(0, 1fr))`;
   return (
-    <div className="overflow-hidden rounded-2xl border border-border bg-surface">
+    <div className="overflow-hidden card">
       <div className="grid border-b border-border" style={{ gridTemplateColumns: cols }}>
         <div />
         {days.map((d) => (
@@ -460,7 +460,7 @@ function CalendarList({ calendars, onChanged, onError }: { calendars: CalendarSc
     }
   };
   return (
-    <aside aria-label="Calendars" className="flex flex-col gap-2 rounded-2xl border border-border bg-surface p-3 text-sm">
+    <aside aria-label="Calendars" className="flex flex-col gap-2 card p-3 text-sm">
       <p className="font-medium">Calendars</p>
       {calendars.map((c) => (
         <div key={c.id} className="flex items-center gap-2">

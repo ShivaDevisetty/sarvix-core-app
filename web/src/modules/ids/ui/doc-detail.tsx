@@ -149,7 +149,7 @@ export function DocDetail({
   const days = doc.expiryDate ? daysBetween(now, doc.expiryDate) : null;
 
   return (
-    <article className="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-5">
+    <article className="flex flex-col gap-4 card p-5">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-xs text-muted">
@@ -212,15 +212,15 @@ export function DocDetail({
       {!doc.deletedAt && doc.status !== "renewed" && (
         <div className="flex flex-wrap gap-2 text-sm">
           {doc.status === "renewal_pending" ? (
-            <button type="button" className="text-primary underline" onClick={() => setStatus("active")}>
+            <button type="button" className="font-medium text-primary hover:underline" onClick={() => setStatus("active")}>
               Renewal no longer pending
             </button>
           ) : (
-            <button type="button" className="text-primary underline" onClick={() => setStatus("renewal_pending")}>
+            <button type="button" className="font-medium text-primary hover:underline" onClick={() => setStatus("renewal_pending")}>
               Mark renewal in progress
             </button>
           )}
-          <button type="button" className="text-primary underline" onClick={() => setStatus(doc.status === "archived" ? "active" : "archived")}>
+          <button type="button" className="font-medium text-primary hover:underline" onClick={() => setStatus(doc.status === "archived" ? "active" : "archived")}>
             {doc.status === "archived" ? "Unarchive" : "Archive"}
           </button>
         </div>
@@ -231,7 +231,7 @@ export function DocDetail({
           {replacedBy && (
             <p>
               Renewed by{" "}
-              <button type="button" className="text-primary underline" onClick={() => onOpen(replacedBy.id)}>
+              <button type="button" className="font-medium text-primary hover:underline" onClick={() => onOpen(replacedBy.id)}>
                 {replacedBy.label} (expires {replacedBy.expiryDate ?? "—"})
               </button>
             </p>
@@ -239,7 +239,7 @@ export function DocDetail({
           {replaces && (
             <p>
               Replaces{" "}
-              <button type="button" className="text-primary underline" onClick={() => onOpen(replaces.id)}>
+              <button type="button" className="font-medium text-primary hover:underline" onClick={() => onOpen(replaces.id)}>
                 {replaces.label} (expired {replaces.expiryDate ?? "—"})
               </button>
             </p>
@@ -250,7 +250,7 @@ export function DocDetail({
               {related.map((r, i) => (
                 <span key={r.id}>
                   {i > 0 && ", "}
-                  <button type="button" className="text-primary underline" onClick={() => onOpen(r.id)}>
+                  <button type="button" className="font-medium text-primary hover:underline" onClick={() => onOpen(r.id)}>
                     {r.label}
                   </button>
                 </span>
@@ -292,10 +292,10 @@ export function DocDetail({
                   <span className="min-w-0 flex-1 truncate">
                     🔒 {a.name} <span className="text-xs text-muted">{formatSize(a.size)}</span>
                   </span>
-                  <button type="button" className="text-primary underline" onClick={() => openAttachment(a)}>
+                  <button type="button" className="font-medium text-primary hover:underline" onClick={() => openAttachment(a)}>
                     Open
                   </button>
-                  <button type="button" className="text-primary underline" onClick={() => openAttachment(a, true)}>
+                  <button type="button" className="font-medium text-primary hover:underline" onClick={() => openAttachment(a, true)}>
                     Download
                   </button>
                   <button type="button" className="text-danger underline" onClick={() => removeAttachment(a)}>
@@ -320,12 +320,12 @@ export function DocDetail({
             {linked.map((f) => (
               <div key={f.id} className="flex items-center gap-2 text-sm">
                 <span className="min-w-0 flex-1 truncate">⚠ {f.name}</span>
-                <button type="button" className="text-primary underline" onClick={() => setOpenFile(f)}>
+                <button type="button" className="font-medium text-primary hover:underline" onClick={() => setOpenFile(f)}>
                   Open
                 </button>
                 <button
                   type="button"
-                  className="text-primary underline"
+                  className="font-medium text-primary hover:underline"
                   onClick={() => run(async () => (await api("/api/v1/files/attachments", { method: "DELETE", body: { fileId: f.id, module: "id", recordId: doc.id } }), loadLinked()))}
                 >
                   Unlink

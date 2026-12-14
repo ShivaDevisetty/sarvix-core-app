@@ -49,7 +49,7 @@ export function WorkoutsView() {
     <div className="flex flex-col gap-5">
       <PageHead title="Workouts" />
       <ErrorNote error={act.error ?? sessions.error} />
-      <section className="flex flex-wrap items-end gap-2 rounded-2xl border border-border bg-surface p-4">
+      <section className="flex flex-wrap items-end gap-2 card p-4">
         <Field label="Start a workout">
           <Select value={routineId} onChange={(e) => setRoutineId(e.target.value)}>
             <option value="">Empty workout</option>
@@ -77,7 +77,7 @@ function SessionList({ items, onOpen }: { items: Workout[]; onOpen: (id: string)
     <ul className="flex flex-col gap-2">
       {items.map((s) => (
         <li key={s.id}>
-          <button onClick={() => onOpen(s.id)} className="flex w-full items-center justify-between gap-2 rounded-2xl border border-border bg-surface p-3 text-left hover:bg-surface-raised">
+          <button onClick={() => onOpen(s.id)} className="flex w-full items-center justify-between gap-2 card p-3 text-left hover:bg-surface-raised">
             <span>
               <span className="font-medium">{s.name}</span>
               <span className="block text-xs text-muted">{fmtDate(s.date, { weekday: "short", day: "numeric", month: "short" })} · {s.exercises.length} exercises{s.source !== "manual" && s.source !== "plan" ? ` · from ${s.source.replace("_", " ")}` : ""}</span>
@@ -163,15 +163,15 @@ function ActiveWorkout({ initial, history, onClose }: { initial: Workout; histor
         <div role="timer" aria-live="polite" className="sticky top-2 z-10 flex items-center justify-between rounded-2xl bg-primary p-3 text-on-primary">
           <span>Rest {formatClock(Math.ceil((rest.until - now) / 1000))}</span>
           <div className="flex gap-2">
-            <button className="underline" onClick={() => setRest({ ...rest, until: rest.until + 15_000 })}>+15 s</button>
-            <button className="underline" onClick={() => setRest(null)}>Skip rest</button>
+            <button className="font-medium text-primary hover:underline" onClick={() => setRest({ ...rest, until: rest.until + 15_000 })}>+15 s</button>
+            <button className="font-medium text-primary hover:underline" onClick={() => setRest(null)}>Skip rest</button>
           </div>
         </div>
       )}
       {w.exercises.map((e, ei) => {
         const prev = previous.get(e.exerciseId);
         return (
-          <section key={ei} className="flex flex-col gap-2 rounded-2xl border border-border bg-surface p-4">
+          <section key={ei} className="flex flex-col gap-2 card p-4">
             <div className="flex items-center justify-between">
               <h2 className="font-semibold">{e.name}</h2>
               <Button variant="ghost" aria-label={`Remove ${e.name}`} onClick={() => save({ exercises: w.exercises.filter((_, i) => i !== ei) })}>✕</Button>
@@ -193,7 +193,7 @@ function ActiveWorkout({ initial, history, onClose }: { initial: Workout; histor
               </tbody>
             </table>
             <div className="flex items-center justify-between text-xs text-muted">
-              <button className="underline" onClick={() => save({ exercises: w.exercises.map((x, i) => (i === ei ? { ...x, sets: [...x.sets, { ...(x.sets[x.sets.length - 1] ?? {}), done: false }] } : x)) })}>Add set</button>
+              <button className="font-medium text-primary hover:underline" onClick={() => save({ exercises: w.exercises.map((x, i) => (i === ei ? { ...x, sets: [...x.sets, { ...(x.sets[x.sets.length - 1] ?? {}), done: false }] } : x)) })}>Add set</button>
               <span>Best estimated 1RM: {Math.max(0, ...e.sets.filter((s) => s.done && s.weightKg && s.reps).map((s) => estimated1rm(s.weightKg!, s.reps!))) || "—"} kg</span>
             </div>
           </section>

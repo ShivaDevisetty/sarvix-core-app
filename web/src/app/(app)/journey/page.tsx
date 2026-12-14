@@ -7,7 +7,7 @@ export const metadata = { title: "My Journey · Sarvix Core" };
 export default async function JourneyPage() {
   await requireAccount();
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-5 p-4 md:p-6">
+    <div className="flex flex-col gap-5">
       <Suspense>
         <JourneyApp />
       </Suspense>

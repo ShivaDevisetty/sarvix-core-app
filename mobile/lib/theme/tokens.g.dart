@@ -5,36 +5,38 @@ import 'package:flutter/painting.dart';
 
 class SarvixLightColors {
   const SarvixLightColors._();
-  static const background = Color(0xFFFFFFFF);
-  static const surface = Color(0xFFF6F7F9);
-  static const surfaceRaised = Color(0xFFFFFFFF);
-  static const border = Color(0xFFE3E6EB);
-  static const text = Color(0xFF14171C);
-  static const textMuted = Color(0xFF5B6472);
-  static const primary = Color(0xFF2F5BEA);
+  static const background = Color(0xFFF5F7FA);
+  static const surface = Color(0xFFFFFFFF);
+  static const surfaceRaised = Color(0xFFEEF1F6);
+  static const border = Color(0xFFE2E7EF);
+  static const borderStrong = Color(0xFFC5CEDB);
+  static const text = Color(0xFF111827);
+  static const textMuted = Color(0xFF566175);
+  static const primary = Color(0xFF2457E6);
   static const onPrimary = Color(0xFFFFFFFF);
-  static const success = Color(0xFF1E8E5A);
-  static const warning = Color(0xFFB7791F);
-  static const danger = Color(0xFFD14343);
-  static const income = Color(0xFF1E8E5A);
-  static const expense = Color(0xFFD14343);
+  static const success = Color(0xFF0F7442);
+  static const warning = Color(0xFF946200);
+  static const danger = Color(0xFFC93434);
+  static const income = Color(0xFF0F7442);
+  static const expense = Color(0xFFC93434);
 }
 
 class SarvixDarkColors {
   const SarvixDarkColors._();
-  static const background = Color(0xFF0E1014);
-  static const surface = Color(0xFF161A20);
-  static const surfaceRaised = Color(0xFF1D222A);
-  static const border = Color(0xFF2A303A);
-  static const text = Color(0xFFEEF1F5);
-  static const textMuted = Color(0xFF9AA3B2);
-  static const primary = Color(0xFF6E8DF5);
-  static const onPrimary = Color(0xFF0E1014);
+  static const background = Color(0xFF0B1020);
+  static const surface = Color(0xFF111827);
+  static const surfaceRaised = Color(0xFF1C2537);
+  static const border = Color(0xFF263147);
+  static const borderStrong = Color(0xFF3D4A63);
+  static const text = Color(0xFFEEF2F8);
+  static const textMuted = Color(0xFF9AA7BC);
+  static const primary = Color(0xFF7A9BFF);
+  static const onPrimary = Color(0xFF0B1020);
   static const success = Color(0xFF4CC38A);
   static const warning = Color(0xFFE3A948);
-  static const danger = Color(0xFFF07070);
+  static const danger = Color(0xFFF07878);
   static const income = Color(0xFF4CC38A);
-  static const expense = Color(0xFFF07070);
+  static const expense = Color(0xFFF07878);
 }
 
 class SarvixFontSize {

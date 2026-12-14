@@ -124,7 +124,7 @@ export function ItemDetail({
   const secretFields = template.fields.filter((f) => f.kind === "secret" || f.kind === "secret-multiline");
 
   return (
-    <article className="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-5">
+    <article className="flex flex-col gap-4 card p-5">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-xs text-muted">
@@ -188,7 +188,7 @@ export function ItemDetail({
           </Chip>
         )}
         {row.reviewAt && row.reviewAt <= today && (
-          <button type="button" className="text-primary underline" onClick={reviewed}>
+          <button type="button" className="font-medium text-primary hover:underline" onClick={reviewed}>
             Mark reviewed
           </button>
         )}
@@ -263,10 +263,10 @@ export function ItemDetail({
                   <span className="min-w-0 flex-1 truncate">
                     🔒 {a.name} <span className="text-xs text-muted">{formatSize(a.size)}</span>
                   </span>
-                  <button type="button" className="text-primary underline" onClick={() => openAttachment(a)}>
+                  <button type="button" className="font-medium text-primary hover:underline" onClick={() => openAttachment(a)}>
                     Open
                   </button>
-                  <button type="button" className="text-primary underline" onClick={() => openAttachment(a, true)}>
+                  <button type="button" className="font-medium text-primary hover:underline" onClick={() => openAttachment(a, true)}>
                     Download
                   </button>
                   <button type="button" className="text-danger underline" onClick={() => removeAttachment(a)}>

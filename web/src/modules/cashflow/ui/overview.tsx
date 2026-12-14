@@ -40,12 +40,12 @@ export function CashflowOverviewView() {
         {data.accounts === 0 ? (
           <EmptyState>
             <p>Start by adding the accounts you use: bank, cash, cards and wallets, each in its own currency.</p>
-            <Link href="/cashflow/accounts?new=1" className="underline">Add an account</Link>
+            <Link href="/cashflow/accounts?new=1" className="font-medium text-primary hover:underline">Add an account</Link>
           </EmptyState>
         ) : (
           <>
             {data.missingRates.length > 0 && (
-              <Alert>No exchange rate yet for {data.missingRates.join(", ")}. Those amounts are left out of totals until you <Link className="underline" href="/cashflow/settings#rates">add a rate</Link>.</Alert>
+              <Alert>No exchange rate yet for {data.missingRates.join(", ")}. Those amounts are left out of totals until you <Link className="font-medium text-primary hover:underline" href="/cashflow/settings#rates">add a rate</Link>.</Alert>
             )}
             <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
               <Stat label={`Spent in ${fmtDate(data.month.start, { month: "long" })}`} value={<Amount minor={data.month.expense} currency={cur} />} href="/cashflow/insights" />
@@ -54,8 +54,8 @@ export function CashflowOverviewView() {
               <Stat label="Cash and bank" value={<Amount minor={data.cashMinor} currency={cur} />} sub={<>{BigInt(data.cardsMinor) < 0n && <>Cards <Amount minor={data.cardsMinor} currency={cur} /></>}{BigInt(data.inTransitMinor) > 0n && <> · In transit <Amount minor={data.inTransitMinor} currency={cur} /></>}</>} href="/cashflow/accounts" />
             </div>
             <div className="grid gap-4 md:grid-cols-2">
-              <section className="flex flex-col gap-2 rounded-2xl border border-border bg-surface p-4">
-                <div className="flex items-center justify-between"><h2 className="font-semibold">Bills due soon</h2><Link className="text-sm underline" href="/cashflow/bills">All bills</Link></div>
+              <section className="flex flex-col gap-2 card p-4">
+                <div className="flex items-center justify-between"><h2 className="font-semibold">Bills due soon</h2><Link className="text-sm font-medium text-primary hover:underline" href="/cashflow/bills">All bills</Link></div>
                 {data.billsDue.length === 0 ? <p className="text-sm text-muted">Nothing due in the next two weeks.</p> : (
                   <ul className="flex flex-col divide-y divide-border">
                     {data.billsDue.map((o) => (
@@ -67,15 +67,15 @@ export function CashflowOverviewView() {
                   </ul>
                 )}
               </section>
-              <section className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-4">
-                <div className="flex items-center justify-between"><h2 className="font-semibold">Budgets</h2><Link className="text-sm underline" href="/cashflow/budgets">All budgets</Link></div>
+              <section className="flex flex-col gap-3 card p-4">
+                <div className="flex items-center justify-between"><h2 className="font-semibold">Budgets</h2><Link className="text-sm font-medium text-primary hover:underline" href="/cashflow/budgets">All budgets</Link></div>
                 {data.budgets.length === 0 ? <p className="text-sm text-muted">No budgets yet.</p> : data.budgets.map((b) => (
                   <BudgetMeter key={b.id} name={b.name} pct={b.pct} remaining={b.remainingMinor} currency={b.currency} />
                 ))}
               </section>
             </div>
             <section className="flex flex-col gap-2">
-              <div className="flex items-center justify-between"><h2 className="text-lg font-semibold">Recent</h2><Link className="text-sm underline" href="/cashflow/transactions">All transactions</Link></div>
+              <div className="flex items-center justify-between"><h2 className="text-lg font-semibold">Recent</h2><Link className="text-sm font-medium text-primary hover:underline" href="/cashflow/transactions">All transactions</Link></div>
               <TxnRows txns={data.recent} categories={look.categories} accounts={look.accounts} />
             </section>
           </>
@@ -118,7 +118,7 @@ export function TxnRows({ txns, categories, accounts, onOpen, selected, onSelect
     return t.payee ?? TXN_LABELS[t.type as "expense"];
   };
   return (
-    <ul className="flex flex-col divide-y divide-border rounded-2xl border border-border bg-surface">
+    <ul className="flex flex-col divide-y divide-border card">
       {txns.map((t) => (
         <li key={t.id} className="flex items-center gap-3 px-3 py-2">
           {onSelect && <input type="checkbox" aria-label={`Select ${label(t)}`} checked={selected?.has(t.id) ?? false} onChange={() => onSelect(t.id)} />}

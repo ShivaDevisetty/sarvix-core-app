@@ -42,7 +42,7 @@ export function NutritionView() {
       </>} />
       <ErrorNote error={act.error ?? entries.error ?? day.error} />
       {targets && (
-        <section className="grid gap-3 rounded-2xl border border-border bg-surface p-4 md:grid-cols-2">
+        <section className="grid gap-3 card p-4 md:grid-cols-2">
           <Meter label="Calories" value={eaten.kcal} target={targets.kcal} unit="kcal" />
           <Meter label="Protein" value={eaten.protein} target={targets.protein} unit="g" over="good" />
           <Meter label="Carbs" value={eaten.carbs} target={targets.carbs} unit="g" />
@@ -67,7 +67,7 @@ export function NutritionView() {
         const items = (entries.data?.items ?? []).filter((e) => e.meal === m.key);
         const total = sumNutrients(items.filter((e) => !e.planned).map((e) => e.nutrients));
         return (
-          <section key={m.key} className="flex flex-col gap-2 rounded-2xl border border-border bg-surface p-4">
+          <section key={m.key} className="flex flex-col gap-2 card p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-semibold">{m.name} <span className="text-sm font-normal text-muted">{fmtNum(total.kcal)} kcal</span></h2>
               <div className="flex gap-1">

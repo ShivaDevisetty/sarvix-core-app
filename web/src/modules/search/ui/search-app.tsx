@@ -46,7 +46,7 @@ export function SearchApp({ prefs, initialQuery }: { prefs: DisplayPrefs; initia
 
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="text-2xl font-semibold">Search</h1>
+      <h1 className="text-2xl font-semibold tracking-tight">Search</h1>
       <Input type="search" autoFocus aria-label="Search notes, tasks, events and files" placeholder="Search notes, tasks, events and files" value={q} onChange={(e) => setQ(e.target.value)} />
       {error && <Alert tone="error">{error}</Alert>}
       {hits === undefined || q.trim().length < 2 ? (
@@ -62,7 +62,7 @@ export function SearchApp({ prefs, initialQuery }: { prefs: DisplayPrefs; initia
               <h2 className="flex items-center gap-2 text-sm font-semibold">
                 <Icon name={group.icon} className="size-4" /> {group.label}
               </h2>
-              <ul className="flex flex-col divide-y divide-border rounded-2xl border border-border bg-surface">
+              <ul className="flex flex-col divide-y divide-border card">
                 {items.map((hit) => (
                   <li key={hit.id}>
                     <Link href={hit.link} className="flex items-center gap-3 p-3 hover:bg-surface-raised">

@@ -130,7 +130,7 @@ function VaultHome({ initialItem, initialPanel }: { initialItem?: string; initia
   return (
     <div className="flex flex-col gap-4">
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold">Vault</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">Vault</h1>
         <div className="flex flex-wrap gap-2">
           <Button
             onClick={() => {

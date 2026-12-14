@@ -16,17 +16,29 @@ function greeting(timeZone: string) {
   return hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
 }
 
-function Panel({ title, href, icon, children }: { title: string; href: string; icon: IconName; children: ReactNode }) {
+function Panel({ title, href, icon, action = "View", children }: { title: string; href: string; icon: IconName; action?: string; children: ReactNode }) {
   return (
-    <section className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-4">
-      <h2 className="flex items-center gap-2 font-semibold">
+    <section className="card flex flex-col gap-4 p-5">
+      <header className="flex items-center gap-2.5">
         <Icon name={icon} className="size-5 text-primary" />
-        <Link href={href} className="hover:underline">
-          {title}
+        <h2 className="mr-auto text-sm font-semibold">{title}</h2>
+        <Link href={href} aria-label={`${action}: ${title}`} className="text-xs font-semibold text-primary hover:underline">
+          {action}
         </Link>
-      </h2>
+      </header>
       {children}
     </section>
+  );
+}
+
+/** One headline figure in the row at the top of Home. */
+function Kpi({ label, value, sub, alert, href }: { label: string; value: ReactNode; sub?: string; alert?: boolean; href: string }) {
+  return (
+    <Link href={href} className="card flex flex-col gap-1.5 p-4 transition-colors hover:border-border-strong md:p-5">
+      <span className="text-xs font-medium text-muted">{label}</span>
+      <span className="truncate text-xl font-semibold tracking-tight tabular-nums md:text-2xl">{value}</span>
+      {sub && <span className={`text-xs ${alert ? "font-medium text-danger" : "text-muted"}`}>{sub}</span>}
+    </Link>
   );
 }
 
@@ -44,7 +56,7 @@ export function HomeView({ firstName, prefs, timeZone, locale }: { firstName: st
   if (!home) {
     return (
       <div className="flex flex-col gap-6">
-        <h1 className="text-2xl font-semibold">
+        <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">
           {greeting(timeZone)}, {firstName}
         </h1>
         {error ? <Alert tone="error">{error}</Alert> : <p className="text-sm text-muted" aria-busy="true">Loading…</p>}
@@ -56,23 +68,28 @@ export function HomeView({ firstName, prefs, timeZone, locale }: { firstName: st
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-1">
         <p className="text-sm text-muted">{today}</p>
-        <h1 className="text-2xl font-semibold">
+        <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">
           {greeting(timeZone)}, {firstName}
         </h1>
       </header>
 
-      <nav aria-label="Quick actions" className="flex flex-wrap gap-2">
-        {[
-          { href: "/notes", label: "Notes", icon: "notes" as const },
-          { href: "/todo", label: "To-Do", icon: "todo" as const },
-          { href: "/calendar", label: "Calendar", icon: "calendar" as const },
-          { href: "/search", label: "Search", icon: "search" as const },
-        ].map((a) => (
-          <Link key={a.href} href={a.href} className="flex items-center gap-2 rounded-full border border-border bg-surface px-4 py-2 text-sm hover:bg-surface-raised">
-            <Icon name={a.icon} className="size-4" /> {a.label}
-          </Link>
-        ))}
-      </nav>
+      <section aria-label="At a glance" className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
+        {home.cashflow && (
+          <>
+            <Kpi label="Spent this month" href="/cashflow" value={home.cashflow.privacyMode ? "•••••" : money(home.cashflow.spentMinor, home.cashflow.currency)} />
+            <Kpi label="Safe to spend" href="/cashflow" value={home.cashflow.privacyMode ? "•••••" : money(home.cashflow.safeMinor, home.cashflow.currency)} />
+            <Kpi
+              label="Bills due"
+              href="/cashflow/bills"
+              value={home.cashflow.billsDue}
+              sub={home.cashflow.overdueBills > 0 ? `${home.cashflow.overdueBills} overdue` : undefined}
+              alert
+            />
+          </>
+        )}
+        <Kpi label="Tasks due today" href="/todo" value={home.dueToday.length} sub={home.overdueCount > 0 ? `${home.overdueCount} overdue` : undefined} alert />
+        {!home.cashflow && <Kpi label="Events today" href={`/calendar?date=${home.today}`} value={home.events.length} />}
+      </section>
 
       {home.notifications.length > 0 && (
         <Panel title={`Reminders (${home.unreadCount} unread)`} href="/notifications" icon="bell">
@@ -89,7 +106,7 @@ export function HomeView({ firstName, prefs, timeZone, locale }: { firstName: st
         </Panel>
       )}
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-2">
         <Panel title="Today's events" href={`/calendar?date=${home.today}`} icon="calendar">
           {home.events.length === 0 ? (
             <Empty>Nothing scheduled today.</Empty>
@@ -141,7 +158,7 @@ export function HomeView({ firstName, prefs, timeZone, locale }: { firstName: st
           )}
           {home.overdueCount > 0 && (
             <p className="text-sm text-danger">
-              {home.overdueCount} overdue task{home.overdueCount === 1 ? "" : "s"}. <Link href="/todo" className="underline">Review</Link>
+              {home.overdueCount} overdue task{home.overdueCount === 1 ? "" : "s"}. <Link href="/todo" className="font-medium text-primary hover:underline">Review</Link>
             </p>
           )}
         </Panel>
@@ -171,28 +188,6 @@ export function HomeView({ firstName, prefs, timeZone, locale }: { firstName: st
                   )}
                 </dd>
                 {home.fitness.workout && <dd className="text-xs text-muted capitalize">{home.fitness.workout.status.replace("_", " ")}</dd>}
-              </div>
-            </dl>
-          </Panel>
-        )}
-
-        {home.cashflow && (
-          <Panel title="Money this month" href="/cashflow" icon="cashflow">
-            <dl className="grid grid-cols-3 gap-3 text-sm">
-              <div>
-                <dt className="text-xs text-muted">Spent</dt>
-                <dd className="text-lg font-semibold tabular-nums">{home.cashflow.privacyMode ? "•••••" : money(home.cashflow.spentMinor, home.cashflow.currency)}</dd>
-              </div>
-              <div>
-                <dt className="text-xs text-muted">Safe to spend</dt>
-                <dd className="text-lg font-semibold tabular-nums">{home.cashflow.privacyMode ? "•••••" : money(home.cashflow.safeMinor, home.cashflow.currency)}</dd>
-              </div>
-              <div>
-                <dt className="text-xs text-muted">Bills due</dt>
-                <dd className="text-lg font-semibold tabular-nums">
-                  <Link className="hover:underline" href="/cashflow/bills">{home.cashflow.billsDue}</Link>
-                </dd>
-                {home.cashflow.overdueBills > 0 && <dd className="text-xs text-danger">{home.cashflow.overdueBills} overdue</dd>}
               </div>
             </dl>
           </Panel>

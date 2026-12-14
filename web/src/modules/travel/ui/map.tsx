@@ -102,7 +102,7 @@ export function WorldMap({ places, filters, view, onViewChange, onSelectCountry,
         </div>
       </div>
       {locError && <p className="text-xs text-danger">{locError}</p>}
-      <div className="relative overflow-hidden rounded-2xl border border-border bg-surface" style={full ? { flex: 1 } : { aspectRatio: `${MAP_WIDTH} / ${MAP_HEIGHT}`, maxHeight: "75vh" }}>
+      <div className="relative overflow-hidden card" style={full ? { flex: 1 } : { aspectRatio: `${MAP_WIDTH} / ${MAP_HEIGHT}`, maxHeight: "75vh" }}>
         <svg
           ref={svg}
           viewBox={`${v.x} ${v.y} ${MAP_WIDTH / v.k} ${MAP_HEIGHT / v.k}`}
