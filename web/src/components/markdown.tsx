@@ -16,7 +16,7 @@ function inline(text: string): ReactNode[] {
     const url = link ? link[2] : /^https?:\/\//.test(part) ? part : null;
     if (url)
       return (
-        <a key={i} href={url} target="_blank" rel="noopener noreferrer nofollow" className="text-primary underline">
+        <a key={i} href={url} target="_blank" rel="noopener noreferrer nofollow" className="font-medium text-primary hover:underline">
           {link ? link[1] : part}
         </a>
       );

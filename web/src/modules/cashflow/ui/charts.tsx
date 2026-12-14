@@ -28,13 +28,13 @@ export function PairBars({ title, names, rows, axis }: { title: string; names: [
   const h = hover != null ? rows[hover] : null;
 
   return (
-    <figure className="money-chart flex flex-col gap-2 rounded-2xl border border-border bg-surface p-4" aria-labelledby={id}>
+    <figure className="money-chart flex flex-col gap-2 card p-4" aria-labelledby={id}>
       <figcaption className="flex flex-wrap items-center justify-between gap-2 text-sm">
         <span id={id} className="font-semibold">{title}</span>
         <span className="flex items-center gap-3 text-muted">
           <Key color="var(--series-1)" name={names[0]} />
           <Key color="var(--series-2)" name={names[1]} />
-          {!hidden && rows.length > 0 && <button className="underline" onClick={() => setTable((t) => !t)}>{table ? "Chart" : "Table"}</button>}
+          {!hidden && rows.length > 0 && <button className="font-medium text-primary hover:underline" onClick={() => setTable((t) => !t)}>{table ? "Chart" : "Table"}</button>}
         </span>
       </figcaption>
       {hidden ? (

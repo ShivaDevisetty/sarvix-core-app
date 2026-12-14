@@ -91,12 +91,12 @@ export const fromMinor = (minor: number | null | undefined, currency: string) =>
 export function SubNav({ base, items }: { base: string; items: Array<{ href: string; label: string }> }) {
   const pathname = usePathname();
   return (
-    <nav aria-label="Sections" className="-mx-1 flex gap-1 overflow-x-auto pb-1">
+    <nav aria-label="Sections" className="flex gap-1 overflow-x-auto border-b border-border">
       {items.map((i) => {
         const href = `${base}${i.href}`;
         const active = i.href === "" ? pathname === base : pathname.startsWith(href);
         return (
-          <Link key={href} href={href} aria-current={active ? "page" : undefined} className={cx("shrink-0 rounded-full px-3 py-1.5 text-sm", active ? "bg-primary text-on-primary" : "hover:bg-surface-raised")}>
+          <Link key={href} href={href} aria-current={active ? "page" : undefined} className={cx("shrink-0 whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-medium transition-colors", active ? "border-primary text-primary" : "border-transparent text-muted hover:border-border-strong hover:text-text")}>
             {i.label}
           </Link>
         );
@@ -109,7 +109,7 @@ export function PageHead({ title, actions, children }: { title: string; actions?
   return (
     <header className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-semibold">{title}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
         <div className="flex flex-wrap gap-2">{actions}</div>
       </div>
       {children}
@@ -120,12 +120,12 @@ export function PageHead({ title, actions, children }: { title: string; actions?
 export function Stat({ label, value, sub, href }: { label: string; value: ReactNode; sub?: ReactNode; href?: string }) {
   const inner = (
     <>
-      <span className="text-xs text-muted">{label}</span>
-      <span className="text-xl font-semibold tabular-nums">{value}</span>
+      <span className="text-xs font-medium text-muted">{label}</span>
+      <span className="text-2xl font-semibold tracking-tight tabular-nums">{value}</span>
       {sub && <span className="text-xs text-muted">{sub}</span>}
     </>
   );
-  const cls = "flex flex-col gap-1 rounded-2xl border border-border bg-surface p-4";
+  const cls = "flex flex-col gap-1 card p-4";
   return href ? <Link href={href} className={cx(cls, "hover:bg-surface-raised")}>{inner}</Link> : <div className={cls}>{inner}</div>;
 }
 
@@ -223,14 +223,14 @@ export function TrendChart({ title, points, unit = "", kind = "line", target, fo
   const h = hover != null ? points[hover] : null;
 
   return (
-    <figure className="flex flex-col gap-2 rounded-2xl border border-border bg-surface p-4" aria-labelledby={id}>
+    <figure className="flex flex-col gap-2 card p-4" aria-labelledby={id}>
       <div className="flex items-start justify-between gap-2">
         <figcaption id={id} className="text-sm font-medium">
           {title}
         </figcaption>
         <div className="flex items-center gap-3 text-xs text-muted">
           <span className="tabular-nums" aria-live="polite">{h ? `${xLabel(h.x)}: ${h.y == null ? "no data" : `${format(h.y)}${unit ? ` ${unit}` : ""}`}` : ""}</span>
-          {values.length > 0 && <button className="underline" onClick={() => setTable((t) => !t)}>{table ? "Chart" : "Table"}</button>}
+          {values.length > 0 && <button className="font-medium text-primary hover:underline" onClick={() => setTable((t) => !t)}>{table ? "Chart" : "Table"}</button>}
         </div>
       </div>
       {values.length === 0 ? (
@@ -283,7 +283,7 @@ export function TrendChart({ title, points, unit = "", kind = "line", target, fo
 export function RankBars({ title, rows, format = (v: number) => fmtNum(v) }: { title: string; rows: Array<{ label: string; value: number; target?: number | null }>; format?: (v: number) => string }) {
   const max = Math.max(1, ...rows.map((r) => Math.max(r.value, r.target ?? 0)));
   return (
-    <figure className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-4">
+    <figure className="flex flex-col gap-3 card p-4">
       <figcaption className="text-sm font-medium">{title}</figcaption>
       {rows.length === 0 && <p className="text-sm text-muted">No data yet</p>}
       <ul className="flex flex-col gap-2">
@@ -310,9 +310,9 @@ export function RankBars({ title, rows, format = (v: number) => fmtNum(v) }: { t
 
 export function Tabs<T extends string>({ value, options, onChange }: { value: T; options: Array<{ value: T; label: string }>; onChange: (v: T) => void }) {
   return (
-    <div role="tablist" className="flex flex-wrap gap-1">
+    <div role="tablist" className="inline-flex max-w-full flex-wrap gap-1 self-start rounded-lg bg-surface-raised p-1">
       {options.map((o) => (
-        <button key={o.value} role="tab" aria-selected={value === o.value} onClick={() => onChange(o.value)} className={cx("rounded-full px-3 py-1.5 text-sm", value === o.value ? "bg-primary text-on-primary" : "border border-border hover:bg-surface-raised")}>
+        <button key={o.value} role="tab" aria-selected={value === o.value} onClick={() => onChange(o.value)} className={cx("rounded-md px-3 py-1.5 text-sm font-medium transition-colors", value === o.value ? "bg-surface text-text shadow-sm" : "text-muted hover:text-text")}>
           {o.label}
         </button>
       ))}

@@ -79,6 +79,7 @@
         "web/src/app/layout.tsx",
         "web/src/app/page.tsx",
         "web/src/app/favicon.ico",
+        "web/src/app/apple-icon.png",
         "web/src/components/**",
         "web/src/lib/**",
         "web/public/**",

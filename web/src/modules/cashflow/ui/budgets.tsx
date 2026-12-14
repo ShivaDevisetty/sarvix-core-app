@@ -48,7 +48,7 @@ export function BudgetsView() {
         {budgets.data.items.length === 0 ? (
           <EmptyState>No budgets yet. A budget sets a limit per category for each month, week or event.</EmptyState>
         ) : budgets.data.items.map((st) => (
-          <section key={st.budget.id} className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-4">
+          <section key={st.budget.id} className="flex flex-col gap-3 card p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="font-semibold">{st.budget.name}</h2>
@@ -81,7 +81,7 @@ export function BudgetsView() {
           <section className="flex flex-col gap-2">
             <h2 className="text-lg font-semibold">Next three months</h2>
             <p className="text-xs text-muted">Pay schedules and bills, plus your average day-to-day spending over the last three months.</p>
-            <div className="overflow-x-auto rounded-2xl border border-border bg-surface">
+            <div className="overflow-x-auto card">
               <table className="w-full text-sm">
                 <thead><tr className="text-left text-muted"><th className="p-2">Month</th><th className="p-2 text-right">Income</th><th className="p-2 text-right">Bills</th><th className="p-2 text-right">Spending</th><th className="p-2 text-right">Left</th></tr></thead>
                 <tbody>{forecast.data.months.map((m) => (

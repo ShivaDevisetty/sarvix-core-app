@@ -58,7 +58,7 @@ export function TripView({ id }: { id: string }) {
           {trip.milestoneId && (
             <>
               {" · "}
-              <Link className="underline" href={`/journey?milestone=${trip.milestoneId}`}>
+              <Link className="font-medium text-primary hover:underline" href={`/journey?milestone=${trip.milestoneId}`}>
                 in My Journey
               </Link>
             </>
@@ -134,7 +134,7 @@ function OverviewTab({ trip, detail, allPlaces, save, onDelete }: { trip: Trip; 
         <Stat label="Bookings" value={trip.transport.length + trip.reservations.length} />
         <Stat label="Checklist" value={cl.total ? `${cl.done} / ${cl.total}` : "—"} />
       </div>
-      <section className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-4">
+      <section className="flex flex-col gap-3 card p-4">
         <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
           <Field label="Name">
             <Input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
@@ -166,7 +166,7 @@ function OverviewTab({ trip, detail, allPlaces, save, onDelete }: { trip: Trip; 
           <Button onClick={() => save(f)}>Save</Button>
         </div>
       </section>
-      <section className="flex flex-col gap-2 rounded-2xl border border-border bg-surface p-4">
+      <section className="flex flex-col gap-2 card p-4">
         <h2 className="font-semibold">Destinations</h2>
         <ul className="flex flex-wrap gap-2">
           {detail.places.map((p) => (
@@ -192,12 +192,12 @@ function OverviewTab({ trip, detail, allPlaces, save, onDelete }: { trip: Trip; 
             ))}
         </Select>
       </section>
-      <section className="flex flex-col gap-2 rounded-2xl border border-border bg-surface p-4">
+      <section className="flex flex-col gap-2 card p-4">
         <h2 className="font-semibold">Links</h2>
         <ul className="flex flex-col gap-1 text-sm">
           {trip.links.map((l, i) => (
             <li key={i} className="flex justify-between">
-              <a className="underline" href={l.url} target="_blank" rel="noreferrer">
+              <a className="font-medium text-primary hover:underline" href={l.url} target="_blank" rel="noreferrer">
                 {l.label || l.url}
               </a>
               <button onClick={() => save({ links: trip.links.filter((_, j) => j !== i) })}>Remove</button>
@@ -234,7 +234,7 @@ function ItineraryTab({ trip, places, save }: { trip: Trip; places: Place[]; sav
   return (
     <div className="flex flex-col gap-3">
       {days.map((date, i) => (
-        <section key={date} className="flex flex-col gap-2 rounded-2xl border border-border bg-surface p-4">
+        <section key={date} className="flex flex-col gap-2 card p-4">
           <div className="flex items-center justify-between">
             <h2 className="font-semibold">
               Day {i + 1} · {fmtDate(date, { weekday: "short", day: "numeric", month: "short" })}
@@ -263,7 +263,7 @@ function ItineraryTab({ trip, places, save }: { trip: Trip; places: Place[]; sav
                       {it.link && (
                         <>
                           {" · "}
-                          <a className="underline" href={it.link} target="_blank" rel="noreferrer">
+                          <a className="font-medium text-primary hover:underline" href={it.link} target="_blank" rel="noreferrer">
                             link
                           </a>
                         </>
@@ -335,7 +335,7 @@ function BookingsTab({ trip, save }: { trip: Trip; save: Save }) {
   const reservations = [...trip.reservations].sort((a, b) => a.date.localeCompare(b.date));
   return (
     <div className="flex flex-col gap-4">
-      <section className="flex flex-col gap-2 rounded-2xl border border-border bg-surface p-4">
+      <section className="flex flex-col gap-2 card p-4">
         <div className="flex items-center justify-between">
           <h2 className="font-semibold">Getting there and around</h2>
           <Button variant="ghost" onClick={() => setT({ kind: "flight", departDate: trip.startDate })}>
@@ -362,7 +362,7 @@ function BookingsTab({ trip, save }: { trip: Trip; save: Save }) {
           </ul>
         )}
       </section>
-      <section className="flex flex-col gap-2 rounded-2xl border border-border bg-surface p-4">
+      <section className="flex flex-col gap-2 card p-4">
         <div className="flex items-center justify-between">
           <h2 className="font-semibold">Stays and reservations</h2>
           <Button variant="ghost" onClick={() => setR({ kind: "hotel", date: trip.startDate, endDate: trip.endDate })}>
@@ -505,9 +505,9 @@ function BudgetTab({ detail, save, reload }: { detail: TripDetail; save: Save; r
       {budget.budget != null && budget.progress != null && <Meter label="Budget used (%)" value={budget.progress} target={100} unit="%" />}
       <RankBars title={`Planned and spent by category (${cur})`} format={(v) => fmtMoney(v, cur)} rows={budget.byCategory.map((c) => ({ label: c.category, value: c.actual, target: c.planned }))} />
       {budget.otherCurrencies.length > 0 && (
-        <section className="rounded-2xl border border-border bg-surface p-4 text-sm">
+        <section className="card p-4 text-sm">
           <h2 className="font-medium">Other currencies</h2>
-          <p className="text-xs text-muted">No exchange rate yet, so these are totalled separately. Add a rate in <Link className="underline" href="/cashflow/settings#rates">Cashflow settings</Link>.</p>
+          <p className="text-xs text-muted">No exchange rate yet, so these are totalled separately. Add a rate in <Link className="font-medium text-primary hover:underline" href="/cashflow/settings#rates">Cashflow settings</Link>.</p>
           <ul className="mt-2">
             {budget.otherCurrencies.map((o) => (
               <li key={o.currency}>{fmtMoney(o.spent, o.currency)}</li>
@@ -698,7 +698,7 @@ function ChecklistTab({ trip, save }: { trip: Trip; save: Save }) {
       </div>
       {trip.checklists.length === 0 && <EmptyState>No checklists yet. Start from a packing or documents template.</EmptyState>}
       {trip.checklists.map((c) => (
-        <section key={c.id} className="flex flex-col gap-2 rounded-2xl border border-border bg-surface p-4">
+        <section key={c.id} className="flex flex-col gap-2 card p-4">
           <div className="flex items-center justify-between">
             <h2 className="font-semibold">
               {c.name}{" "}
@@ -706,7 +706,7 @@ function ChecklistTab({ trip, save }: { trip: Trip; save: Save }) {
                 {c.items.filter((i) => i.done).length} / {c.items.length}
               </span>
             </h2>
-            <button className="text-sm underline" onClick={() => save({ checklists: trip.checklists.filter((x) => x.id !== c.id) })}>
+            <button className="text-sm font-medium text-primary hover:underline" onClick={() => save({ checklists: trip.checklists.filter((x) => x.id !== c.id) })}>
               Remove list
             </button>
           </div>
@@ -747,7 +747,7 @@ function DocumentsTab({ trip, save }: { trip: Trip; save: Save }) {
   const linked = docs.filter((d) => trip.idDocIds.includes(d.id));
   return (
     <div className="flex flex-col gap-4">
-      <section className="flex flex-col gap-2 rounded-2xl border border-border bg-surface p-4">
+      <section className="flex flex-col gap-2 card p-4">
         <h2 className="font-semibold">Passports and visas</h2>
         <p className="text-xs text-muted">Links to documents in My IDs. Nothing is copied; their details stay encrypted there.</p>
         <ul className="flex flex-col gap-1 text-sm">
@@ -756,7 +756,7 @@ function DocumentsTab({ trip, save }: { trip: Trip; save: Save }) {
             return (
               <li key={d.id} className="flex items-center justify-between gap-2">
                 <span>
-                  <Link className="underline" href={`/ids?doc=${d.id}`}>
+                  <Link className="font-medium text-primary hover:underline" href={`/ids?doc=${d.id}`}>
                     {d.label}
                   </Link>{" "}
                   <span className="text-muted">({countryName(d.country)})</span>
@@ -784,7 +784,7 @@ function DocumentsTab({ trip, save }: { trip: Trip; save: Save }) {
           <p className="text-sm text-muted">No documents in My IDs yet.</p>
         )}
       </section>
-      <section className="flex flex-col gap-2 rounded-2xl border border-border bg-surface p-4">
+      <section className="flex flex-col gap-2 card p-4">
         <h2 className="font-semibold">Tickets, bookings and photos</h2>
         <Attachments module="trip" recordId={trip.id} />
       </section>

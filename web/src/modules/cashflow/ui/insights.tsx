@@ -116,7 +116,7 @@ function Body({ data }: { data: Insights }) {
 }
 
 const Panel = ({ title, children }: { title: string; children: React.ReactNode }) => (
-  <section className="flex flex-col gap-1 rounded-2xl border border-border bg-surface p-4 text-sm"><h2 className="mb-1 font-semibold">{title}</h2>{children}</section>
+  <section className="flex flex-col gap-1 card p-4 text-sm"><h2 className="mb-1 font-semibold">{title}</h2>{children}</section>
 );
 const Line = ({ label, minor, cur }: { label: string; minor: string; cur: string }) => (
   <p className="flex justify-between gap-2"><span className="text-muted">{label}</span><Amount minor={minor} currency={cur} /></p>

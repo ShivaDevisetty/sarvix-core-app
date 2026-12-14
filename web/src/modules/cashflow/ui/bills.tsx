@@ -45,7 +45,7 @@ export function BillsView() {
         <section className="flex flex-col gap-2">
           <h2 className="text-lg font-semibold">Coming up</h2>
           {data.timeline.length === 0 ? <EmptyState>No bills due in the next three months.</EmptyState> : (
-            <ul className="flex flex-col divide-y divide-border rounded-2xl border border-border bg-surface">
+            <ul className="flex flex-col divide-y divide-border card">
               {data.timeline.map((o) => (
                 <li key={o.id} className={cx("flex flex-wrap items-center justify-between gap-2 px-3 py-2", focus === o.billId && "bg-surface-raised")}>
                   <span className="min-w-0">

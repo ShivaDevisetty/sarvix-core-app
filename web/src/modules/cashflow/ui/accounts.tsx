@@ -31,7 +31,7 @@ export function AccountsView() {
         <p className="text-sm text-muted">Together <Amount minor={total} currency={cur} /> in {cur}. Balances are worked out from the opening balance and every entry, so they always match the history.</p>
         <ul className="grid gap-3 sm:grid-cols-2">
           {live.map((a) => (
-            <li key={a.id} className="flex flex-col gap-2 rounded-2xl border border-border bg-surface p-4">
+            <li key={a.id} className="flex flex-col gap-2 card p-4">
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <p className="font-medium">{a.name}</p>
@@ -53,7 +53,7 @@ export function AccountsView() {
         {archived.length > 0 && (
           <details>
             <summary className="cursor-pointer text-sm text-muted">Archived ({archived.length})</summary>
-            <ul className="mt-2 flex flex-col gap-1 text-sm">{archived.map((a) => <li key={a.id}><button className="underline" onClick={() => setEdit(a)}>{a.name}</button> <Chip>{a.currency}</Chip></li>)}</ul>
+            <ul className="mt-2 flex flex-col gap-1 text-sm">{archived.map((a) => <li key={a.id}><button className="font-medium text-primary hover:underline" onClick={() => setEdit(a)}>{a.name}</button> <Chip>{a.currency}</Chip></li>)}</ul>
           </details>
         )}
       </div>

@@ -17,7 +17,7 @@ export function FitnessOverviewView() {
     <div className="flex flex-col gap-5">
       <PageHead title="Fitness" actions={<Link href="/fitness/nutrition"><Button variant="secondary">Log food</Button></Link>} />
       {tiles.has("workout") && (
-        <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-surface p-4">
+        <section className="flex flex-wrap items-center justify-between gap-3 card p-4">
           <div>
             <p className="text-xs text-muted">Today&apos;s workout</p>
             <p className="text-lg font-semibold">{todayWorkout ? todayWorkout.name : today.trainingDay ? "Planned" : "Rest day"}</p>
@@ -40,7 +40,7 @@ export function FitnessOverviewView() {
         {tiles.has("water") && <Stat label="Water" value={`${fmtNum(today.waterMl)} ml`} sub={`Goal ${fmtNum(t.waterMl)} ml`} href="/fitness/nutrition" />}
       </div>
       {tiles.has("macros") && (
-        <section className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-4">
+        <section className="flex flex-col gap-3 card p-4">
           <h2 className="text-sm font-medium">Today&apos;s nutrition</h2>
           <Meter label="Calories" value={today.intake.kcal} target={t.kcal} unit="kcal" />
           <Meter label="Protein" value={today.intake.protein} target={t.protein} unit="g" over="good" />

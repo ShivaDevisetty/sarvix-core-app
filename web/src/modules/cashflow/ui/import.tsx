@@ -94,7 +94,7 @@ export function ImportView() {
         {done && <Alert>Added {done.imported} entries{done.skipped ? `, skipped ${done.skipped}` : ""}.{done.reconciliation && (BigInt(done.reconciliation.differenceMinor) === 0n ? " The balance matches the statement." : ` The balance differs from the statement by ${money(done.reconciliation.differenceMinor, account?.currency ?? "INR", { sign: true })}.`)}</Alert>}
 
         {!batch && (
-          <section className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-4">
+          <section className="flex flex-col gap-3 card p-4">
             <div className="grid gap-2 sm:grid-cols-2">
               <Field label="Account"><Select value={accountId} onChange={(e) => setAccountId(e.target.value)}><option value="">Choose…</option>{look.accounts.filter((a) => !a.archived).map((a) => <option key={a.id} value={a.id}>{a.name} ({a.currency})</option>)}</Select></Field>
               <Field label="CSV file"><Input type="file" accept=".csv,text/csv,.txt" disabled={!accountId} onChange={(e) => void pick(e.target.files?.[0])} /></Field>
@@ -147,7 +147,7 @@ export function ImportView() {
                 <CategoryOptions categories={look.categories} />
               </Select>
             </div>
-            <ul className="flex max-h-[60dvh] flex-col divide-y divide-border overflow-auto rounded-2xl border border-border bg-surface">
+            <ul className="flex max-h-[60dvh] flex-col divide-y divide-border overflow-auto card">
               {batch.rows.map((r) => (
                 <li key={r.id} className={cx("flex flex-wrap items-center gap-2 px-3 py-2 text-sm", r.status !== "new" && "text-muted")}>
                   <input type="checkbox" aria-label={`Import row ${r.rowNo}`} checked={r.status === "new"} disabled={r.status === "imported"} onChange={(e) => void patch([r.id], { status: e.target.checked ? "new" : "skipped" })} />
@@ -178,7 +178,7 @@ export function ImportView() {
               {past.data.items.map((b) => (
                 <li key={b.id} className="flex justify-between gap-2">
                   <span>{b.fileName} · {look.accounts.find((a) => a.id === b.accountId)?.name ?? ""}</span>
-                  <span className="text-muted">{b.status === "review" ? <button className="underline" onClick={async () => { const full = await act.run(() => api<ImportBatch>(`/api/v1/cashflow/imports/${b.id}`)); if (full) { setAccountId(full.accountId); setBatch(full); } }}>Continue review</button> : b.status === "committed" ? "Added" : "Discarded"} · {fmtDate(b.createdAt.slice(0, 10))}</span>
+                  <span className="text-muted">{b.status === "review" ? <button className="font-medium text-primary hover:underline" onClick={async () => { const full = await act.run(() => api<ImportBatch>(`/api/v1/cashflow/imports/${b.id}`)); if (full) { setAccountId(full.accountId); setBatch(full); } }}>Continue review</button> : b.status === "committed" ? "Added" : "Discarded"} · {fmtDate(b.createdAt.slice(0, 10))}</span>
                 </li>
               ))}
             </ul>

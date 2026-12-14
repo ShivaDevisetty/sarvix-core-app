@@ -173,7 +173,7 @@ export function DocEditor({
   const others = docs.filter((d) => d.id !== base?.id && !d.deletedAt && d.status !== "renewed");
 
   return (
-    <form onSubmit={save} className="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-5">
+    <form onSubmit={save} className="flex flex-col gap-4 card p-5">
       <h2 className="text-lg font-semibold">{mode.kind === "new" ? "Add a document" : mode.kind === "renew" ? `Renew ${mode.doc.label}` : "Edit document"}</h2>
       {mode.kind === "renew" && <p className="text-sm text-muted">Enter the new document. The old one is kept in Archived with a link to this one, and its reminders stop.</p>}
 

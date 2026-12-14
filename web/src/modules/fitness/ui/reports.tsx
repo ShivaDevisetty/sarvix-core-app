@@ -34,7 +34,7 @@ export function ReportsView() {
     <div className="flex flex-col gap-5">
       <PageHead title="Health reports" actions={<Button onClick={() => setEditing({ kind: "blood", date: today, markers: [] })}>Add report</Button>} />
       <ErrorNote error={act.error ?? reports.error} />
-      {due.length > 0 && <p className="rounded-2xl border border-border bg-surface p-3 text-sm">Next due: {KIND_LABEL[due[0].kind]} on {fmtDate(due[0].nextDue)}. A reminder and a Calendar entry are set.</p>}
+      {due.length > 0 && <p className="card p-3 text-sm">Next due: {KIND_LABEL[due[0].kind]} on {fmtDate(due[0].nextDue)}. A reminder and a Calendar entry are set.</p>}
       {markerNames.length > 0 && (
         <section className="flex flex-col gap-2">
           <Field label="Marker trend">
@@ -51,7 +51,7 @@ export function ReportsView() {
         {list.map((r) => {
           const out = r.markers.filter((m) => (m.low != null && m.value < m.low) || (m.high != null && m.value > m.high)).length;
           return (
-            <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-border bg-surface p-3">
+            <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 card p-3">
               <button className="text-left" onClick={() => setEditing(r)}>
                 <span className="font-medium">{r.title}</span>
                 <span className="block text-xs text-muted">{KIND_LABEL[r.kind]} · {fmtDate(r.date)} · {r.markers.length} markers</span>

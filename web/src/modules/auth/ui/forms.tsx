@@ -208,7 +208,7 @@ export function ResetPasswordForm() {
     return (
       <Alert tone="error">
         This reset link has expired or was already used.{" "}
-        <Link href="/auth/forgot-password" className="underline">
+        <Link href="/auth/forgot-password" className="font-medium text-primary hover:underline">
           Request a new one
         </Link>
         .

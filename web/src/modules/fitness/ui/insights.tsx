@@ -48,7 +48,7 @@ export function InsightsView() {
             <TrendChart title="Sleep (hours)" kind="bar" points={data.days.map((d) => ({ x: d.date, y: d.sleepMin == null ? null : d.sleepMin / 60 }))} unit="h" />
           </div>
           <RankBars title="Training volume by muscle (kg × reps)" rows={Object.entries(data.volumeByMuscle).sort((a, b) => b[1] - a[1]).map(([label, value]) => ({ label, value }))} />
-          <section className="flex flex-col gap-2 rounded-2xl border border-border bg-surface p-4">
+          <section className="flex flex-col gap-2 card p-4">
             <h2 className="text-sm font-medium">Personal records</h2>
             {data.records.length === 0 ? <p className="text-sm text-muted">Finish workouts with weights to see records.</p> : (
               <table className="w-full text-sm">
@@ -58,7 +58,7 @@ export function InsightsView() {
             )}
           </section>
           {data.dietPeriods.length > 0 && (
-            <section className="flex flex-col gap-2 rounded-2xl border border-border bg-surface p-4">
+            <section className="flex flex-col gap-2 card p-4">
               <h2 className="text-sm font-medium">Diet periods compared</h2>
               <table className="w-full text-sm">
                 <thead className="text-left text-xs text-muted"><tr><th>Period</th><th>Days</th><th>Avg kcal</th><th>Avg protein</th><th>Weight change</th></tr></thead>

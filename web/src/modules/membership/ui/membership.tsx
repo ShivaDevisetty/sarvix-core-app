@@ -23,16 +23,16 @@ const price = (p: PlanSummary) => {
 
 function PlanCard({ plan, footer }: { plan: PlanSummary; footer?: React.ReactNode }) {
   return (
-    <section data-testid={`plan-${plan.key}`} className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-5">
+    <section data-testid={`plan-${plan.key}`} className="flex flex-col gap-3 card p-5">
       <header>
         <h2 className="text-lg font-semibold">{plan.name}</h2>
         <p className="text-sm text-muted">{plan.description}</p>
-        <p className="mt-1 text-sm font-medium">{price(plan)}</p>
+        <p className="mt-3 text-xl font-semibold tracking-tight">{price(plan)}</p>
       </header>
-      <ul className="flex flex-col gap-1 text-sm">
+      <ul className="mb-auto flex flex-col gap-2 border-t border-border pt-4 text-sm">
         {plan.features.map((f) => (
           <li key={f.key} className={f.included ? "" : "text-muted line-through"}>
-            <span aria-hidden>{f.included ? "✓ " : "– "}</span>
+            <span aria-hidden className={f.included ? "mr-1.5 font-semibold text-success" : "mr-1.5"}>{f.included ? "✓" : "–"}</span>
             {f.label}
             <span className="sr-only">{f.included ? " (included)" : " (not included)"}</span>
           </li>

@@ -35,7 +35,7 @@ export function GoogleSync({ onChanged }: { onChanged: () => void }) {
   const conn = data.connection;
 
   return (
-    <section aria-label="Google Calendar" className="flex flex-col gap-2 rounded-2xl border border-border bg-surface p-3 text-sm">
+    <section aria-label="Google Calendar" className="flex flex-col gap-2 card p-3 text-sm">
       <p className="font-medium">Google Calendar</p>
       {!conn ? (
         <>

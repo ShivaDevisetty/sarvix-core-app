@@ -158,7 +158,7 @@ function IdsHome({ initialDoc }: { initialDoc?: string }) {
   return (
     <div className="flex flex-col gap-4">
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold">My IDs</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">My IDs</h1>
         <div className="flex flex-wrap gap-2">
           <Button onClick={() => (setSelected(undefined), setEditing({ kind: "new" }))}>+ Add document</Button>
           <Button variant="secondary" onClick={() => (setSelected(undefined), setEditing({ kind: "new", scan: true }))}>
@@ -261,10 +261,10 @@ function IdsHome({ initialDoc }: { initialDoc?: string }) {
             </ul>
           )}
           <div className="mt-2 flex flex-wrap gap-2 text-sm">
-            <button type="button" className="text-primary underline" onClick={() => exportCsv(false)}>
+            <button type="button" className="font-medium text-primary hover:underline" onClick={() => exportCsv(false)}>
               Export CSV (masked)
             </button>
-            <button type="button" className="text-primary underline" onClick={() => exportCsv(true)}>
+            <button type="button" className="font-medium text-primary hover:underline" onClick={() => exportCsv(true)}>
               Export with full numbers
             </button>
           </div>

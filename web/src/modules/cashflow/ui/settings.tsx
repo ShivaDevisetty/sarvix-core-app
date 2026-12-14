@@ -31,7 +31,7 @@ export function CashflowSettingsView() {
 
 function Section({ id, title, text, children }: { id?: string; title: string; text?: string; children: React.ReactNode }) {
   return (
-    <section id={id} className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-4">
+    <section id={id} className="flex flex-col gap-3 card p-4">
       <div><h2 className="text-lg font-semibold">{title}</h2>{text && <p className="text-sm text-muted">{text}</p>}</div>
       {children}
     </section>
@@ -245,7 +245,7 @@ function Watchlist({ profile, categories, onSaved }: { profile: FinanceProfile; 
   return (
     <Section title="Watchlist" text={`A monthly limit on a category or payee, shown in Insights (in ${cur}).`}>
       <ErrorNote error={act.error} />
-      <ul className="flex flex-col gap-1 text-sm">{profile.watchlist.map((w, i) => <li key={i} className="flex justify-between"><span>{w.kind === "category" ? catName(categories, w.key) : w.key} · {money(w.limitMinor, cur)}</span><button className="underline" onClick={() => void save(profile.watchlist.filter((_, j) => j !== i))}>Remove</button></li>)}</ul>
+      <ul className="flex flex-col gap-1 text-sm">{profile.watchlist.map((w, i) => <li key={i} className="flex justify-between"><span>{w.kind === "category" ? catName(categories, w.key) : w.key} · {money(w.limitMinor, cur)}</span><button className="font-medium text-primary hover:underline" onClick={() => void save(profile.watchlist.filter((_, j) => j !== i))}>Remove</button></li>)}</ul>
       <form className="grid grid-cols-2 gap-2 md:grid-cols-4" onSubmit={(e) => {
         e.preventDefault();
         const limitMinor = parseMoney(f.limit, cur);
@@ -281,7 +281,7 @@ function Recipients() {
   return (
     <Section title="Recipients" text="People and accounts you send money to abroad, for the Send money home history.">
       <div><Button variant="secondary" onClick={() => setEdit({ kind: "family" })}>Add recipient</Button></div>
-      <ul className="flex flex-col gap-1 text-sm">{(data?.items ?? []).map((r) => <li key={r.id}><button className="underline" onClick={() => setEdit(r)}>{r.name}</button> <span className="text-xs text-muted">{r.kind}{r.country ? ` · ${r.country}` : ""}{r.currency ? ` · ${r.currency}` : ""}{r.archived ? " · archived" : ""}</span></li>)}</ul>
+      <ul className="flex flex-col gap-1 text-sm">{(data?.items ?? []).map((r) => <li key={r.id}><button className="font-medium text-primary hover:underline" onClick={() => setEdit(r)}>{r.name}</button> <span className="text-xs text-muted">{r.kind}{r.country ? ` · ${r.country}` : ""}{r.currency ? ` · ${r.currency}` : ""}{r.archived ? " · archived" : ""}</span></li>)}</ul>
       <Dialog open={!!edit} title={edit?.id ? "Edit recipient" : "Add recipient"} onClose={() => setEdit(null)}>
         {edit && <RecipientForm r={edit} onDone={() => { setEdit(null); void reload(); }} />}
       </Dialog>

@@ -52,7 +52,7 @@ export function BodyView() {
         {list.length === 0 && <EmptyState>No body entries yet.</EmptyState>}
         <ul className="flex flex-col gap-2">
           {[...list].reverse().map((e) => (
-            <li key={e.id} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-border bg-surface p-3">
+            <li key={e.id} className="flex flex-wrap items-center justify-between gap-2 card p-3">
               <span>
                 <span className="font-medium">{fmtDate(e.date)}</span>
                 <span className="block text-xs text-muted">

@@ -34,12 +34,12 @@ export function Dialog({ open, title, onClose, error, children }: { open: boolea
       }}
       onClick={(e) => e.target === e.currentTarget && onClose()}
       aria-label={title}
-      className="m-auto w-[min(32rem,calc(100vw-2rem))] rounded-2xl border border-border bg-surface p-0 text-text backdrop:bg-black/40"
+      className="m-auto w-[min(32rem,calc(100vw-2rem))] card p-0 text-text shadow-2xl backdrop:bg-[#0B1020]/50 backdrop:backdrop-blur-[2px]"
     >
       <div className="flex max-h-[85dvh] flex-col">
         <header className="flex items-center justify-between border-b border-border px-5 py-3">
           <h2 className="text-lg font-semibold">{title}</h2>
-          <button type="button" onClick={onClose} aria-label="Close" className="rounded-lg p-2 hover:bg-surface-raised">
+          <button type="button" onClick={onClose} aria-label="Close" className="rounded-lg p-2 text-muted hover:bg-surface-raised hover:text-text">
             ✕
           </button>
         </header>

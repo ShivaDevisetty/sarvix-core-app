@@ -12,7 +12,7 @@ export default async function SecurityPage() {
         <Link href="/settings" className="text-sm text-primary">
           ← Settings
         </Link>
-        <h1 className="text-2xl font-semibold">Security and data</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">Security and data</h1>
         <p className="text-sm text-muted">{user.email}</p>
       </header>
       <ChangePasswordCard />

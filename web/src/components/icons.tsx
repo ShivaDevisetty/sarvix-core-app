@@ -1,4 +1,4 @@
-// Simple line icons used by the app shell until the Solar icon set is wired
+// Simple line icons used by the app until the Solar icon set is wired
 // in (design/tokens.json iconStyles).
 const paths = {
   home: "M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z",
@@ -41,6 +41,7 @@ const paths = {
   play: "M7 5l12 7-12 7z",
   pause: "M8 5v14M16 5v14",
   barcode: "M4 6v12M7 6v12M10 6v12M14 6v12M16 6v12M20 6v12",
+  signOut: "M14 4h5a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-5M10 8l-4 4 4 4M6 12h9",
   edit: "M4 20h4L19 9l-4-4L4 16zM14 6l4 4",
 } as const;
 

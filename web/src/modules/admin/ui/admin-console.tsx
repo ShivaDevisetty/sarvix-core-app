@@ -34,7 +34,7 @@ function DashboardTab() {
     <div className="flex flex-col gap-4">
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {tiles.map(([label, value]) => (
-          <div key={label} className="rounded-2xl border border-border bg-surface p-4">
+          <div key={label} className="card p-4">
             <p className="text-sm text-muted">{label}</p>
             <p className="text-2xl font-semibold tabular-nums">{value}</p>
           </div>

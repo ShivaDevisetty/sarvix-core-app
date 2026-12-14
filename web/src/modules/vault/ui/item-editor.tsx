@@ -115,7 +115,7 @@ export function ItemEditor({
   };
 
   return (
-    <form onSubmit={save} className="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-5">
+    <form onSubmit={save} className="flex flex-col gap-4 card p-5">
       <h2 className="text-lg font-semibold">{row ? "Edit item" : "New item"}</h2>
 
       <div className="grid gap-3 sm:grid-cols-2">

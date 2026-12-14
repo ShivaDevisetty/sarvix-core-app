@@ -65,7 +65,7 @@ export function FilesApp({ initialFileId }: { initialFileId?: string }) {
   if (!status) {
     return (
       <div className="flex flex-col gap-4">
-        <h1 className="text-2xl font-semibold">My Files</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">My Files</h1>
         {error ? <Alert tone="error">{error}</Alert> : <p className="text-muted">Loading…</p>}
       </div>
     );
@@ -77,7 +77,7 @@ export function FilesApp({ initialFileId }: { initialFileId?: string }) {
 function StorageSetup({ status, error, onConnect }: { status: StorageStatus; error?: string; onConnect: (p: StorageProvider) => void }) {
   return (
     <div className="mx-auto flex max-w-xl flex-col gap-5">
-      <h1 className="text-2xl font-semibold">My Files</h1>
+      <h1 className="text-2xl font-semibold tracking-tight">My Files</h1>
       <div>
         <h2 className="text-lg font-medium">Choose where your files live</h2>
         <p className="mt-1 text-muted">
@@ -92,7 +92,7 @@ function StorageSetup({ status, error, onConnect }: { status: StorageStatus; err
             type="button"
             disabled={!available}
             onClick={() => onConnect(id)}
-            className="flex items-start gap-3 rounded-2xl border border-border bg-surface p-4 text-left hover:bg-surface-raised disabled:cursor-not-allowed disabled:opacity-60"
+            className="flex items-start gap-3 card p-4 text-left hover:bg-surface-raised disabled:cursor-not-allowed disabled:opacity-60"
           >
             <Icon name="cloud" className="mt-0.5 size-6 shrink-0 text-primary" />
             <span>
@@ -110,7 +110,7 @@ function StorageSummary({ status, onSync, onReconnect }: { status: StorageStatus
   const c = status.connection!;
   const pct = c.quotaUsed !== null && c.quotaTotal ? Math.min(100, (c.quotaUsed / c.quotaTotal) * 100) : null;
   return (
-    <section aria-label="Storage" className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-border bg-surface p-3 text-sm">
+    <section aria-label="Storage" className="flex flex-wrap items-center gap-x-4 gap-y-2 card p-3 text-sm">
       <Icon name="cloud" className="size-5 text-primary" />
       <span>
         <span className="font-medium">{PROVIDERS[c.provider].name}</span> <span className="text-muted">· {c.accountEmail}</span>
@@ -264,7 +264,7 @@ function FileBrowser({ status, onStatus, onReconnect, initialFileId }: { status:
       }}
     >
       <div className="flex flex-wrap items-center gap-2">
-        <h1 className="mr-auto text-2xl font-semibold">My Files</h1>
+        <h1 className="mr-auto text-2xl font-semibold tracking-tight">My Files</h1>
         <Button variant="secondary" onClick={() => setDialog({ kind: "folder" })} disabled={view !== "all"}>
           <Icon name="folder" className="size-4" /> New folder
         </Button>
@@ -289,14 +289,14 @@ function FileBrowser({ status, onStatus, onReconnect, initialFileId }: { status:
       )}
       <UploadList items={uploads.items} onRetry={uploads.retry} onDismiss={uploads.dismiss} />
 
-      <nav aria-label="File views" className="flex gap-1 overflow-x-auto">
+      <nav aria-label="File views" className="flex gap-1 overflow-x-auto border-b border-border">
         {VIEWS.map((v) => (
           <button
             key={v.id}
             type="button"
             aria-current={view === v.id ? "page" : undefined}
             onClick={() => (setView(v.id), setFolderId(undefined))}
-            className={`rounded-full px-3 py-1.5 text-sm whitespace-nowrap ${view === v.id ? "bg-primary text-on-primary" : "hover:bg-surface-raised"}`}
+            className={`shrink-0 whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-medium transition-colors ${view === v.id ? "border-primary text-primary" : "border-transparent text-muted hover:border-border-strong hover:text-text"}`}
           >
             {v.label}
           </button>
@@ -350,7 +350,7 @@ function FileBrowser({ status, onStatus, onReconnect, initialFileId }: { status:
       ) : (
         <>
           {view === "trash" && <p className="text-sm text-muted">Files in Trash are deleted for good after 30 days.</p>}
-          <ul className="flex flex-col divide-y divide-border rounded-2xl border border-border bg-surface">
+          <ul className="flex flex-col divide-y divide-border card">
             {browsing &&
               data?.folders.map((folder) => (
                 <li key={folder.id} className="flex items-center gap-3 px-3 py-2">
@@ -572,7 +572,7 @@ function Duplicates({ groups, onOpen, onTrash }: { groups?: Array<{ sha256: stri
     <div className="flex flex-col gap-4">
       <p className="text-sm text-muted">These files have identical content. Keep the one you need; files attached to other items warn you before they go.</p>
       {groups.map((g) => (
-        <ul key={g.sha256} className="flex flex-col divide-y divide-border rounded-2xl border border-border bg-surface">
+        <ul key={g.sha256} className="flex flex-col divide-y divide-border card">
           {g.files.map((file) => (
             <li key={file.id} className="flex items-center gap-3 px-3 py-2">
               <button type="button" onClick={() => onOpen(file)} className="flex min-w-0 flex-1 items-center gap-3 text-left">

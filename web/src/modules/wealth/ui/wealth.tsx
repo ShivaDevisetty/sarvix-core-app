@@ -46,7 +46,7 @@ function Overview({ data }: { data: WealthOverview }) {
   const fmt = (n: number) => new Intl.NumberFormat(undefined, { style: "currency", currency: cur, notation: "compact", maximumFractionDigits: 1 }).format(n);
   return (
     <>
-      {data.missingRates.length > 0 && <Alert>No exchange rate yet for {data.missingRates.join(", ")}. Those amounts are left out until you <Link className="underline" href="/cashflow/settings#rates">add a rate</Link>.</Alert>}
+      {data.missingRates.length > 0 && <Alert>No exchange rate yet for {data.missingRates.join(", ")}. Those amounts are left out until you <Link className="font-medium text-primary hover:underline" href="/cashflow/settings#rates">add a rate</Link>.</Alert>}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Stat label="Net worth" value={<Amount minor={data.totalMinor} currency={cur} tone />} sub={`as of ${fmtDate(data.date)}`} />
         <Stat label="Liquid" value={<Amount minor={data.liquidMinor} currency={cur} tone />} sub="Cash, bank and liquid assets, less cards" />
@@ -206,10 +206,10 @@ function Liabilities({ currency, onChange }: { currency: string; onChange: () =>
   if (!data) return <p className="text-sm text-muted">Loading…</p>;
   return (
     <section className="flex flex-col gap-3">
-      <p className="text-sm text-muted">Loans and money you owe people are in <Link className="underline" href="/cashflow/debts">Debts</Link>, and card balances in <Link className="underline" href="/cashflow/accounts">Accounts</Link>. Add anything else you owe here.</p>
+      <p className="text-sm text-muted">Loans and money you owe people are in <Link className="font-medium text-primary hover:underline" href="/cashflow/debts">Debts</Link>, and card balances in <Link className="font-medium text-primary hover:underline" href="/cashflow/accounts">Accounts</Link>. Add anything else you owe here.</p>
       <div className="flex justify-end"><Button onClick={() => setEdit({ type: "other", currency, asOf: todayLocal() })}>Add liability</Button></div>
       {data.items.filter((l) => !l.archived).length === 0 ? <EmptyState>Nothing else owed.</EmptyState> : (
-        <ul className="flex flex-col divide-y divide-border rounded-2xl border border-border bg-surface">
+        <ul className="flex flex-col divide-y divide-border card">
           {data.items.filter((l) => !l.archived).map((l) => (
             <li key={l.id}><button className="flex w-full justify-between gap-2 px-3 py-2 text-left text-sm hover:bg-surface-raised" onClick={() => setEdit(l)}><span>{l.name} <span className="text-xs text-muted">{LIABILITY_LABELS[l.type]} · as of {fmtDate(l.asOf)}</span></span><Amount minor={l.balanceMinor} currency={l.currency} /></button></li>
           ))}
@@ -275,7 +275,7 @@ function Goals({ currency, onChange }: { currency: string; onChange: () => unkno
           <p className="text-xs text-muted">{g.kind === "liquid" ? "Liquid money" : "Net worth"}{g.targetDate ? ` · by ${fmtDate(g.targetDate)}` : ""}</p>
           <div className="flex gap-2">
             {g.achievedAt && !g.milestoneId && <Button variant="secondary" className="min-h-9" onClick={async () => (await act.run(() => api(`/api/v1/wealth/goals/${g.id}/milestone`, { method: "POST" }))) && reload()}>Add to My Journey</Button>}
-            {g.milestoneId && <Link href="/journey" className="text-sm underline">In My Journey</Link>}
+            {g.milestoneId && <Link href="/journey" className="text-sm font-medium text-primary hover:underline">In My Journey</Link>}
             <Button variant="ghost" className="min-h-9" onClick={() => setEdit(g)}>Edit</Button>
           </div>
         </div>

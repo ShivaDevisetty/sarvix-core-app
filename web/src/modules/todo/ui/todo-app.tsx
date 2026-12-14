@@ -27,9 +27,9 @@ const VIEW_LABEL: Record<View, string> = {
 
 const PRIORITY_TONE: Record<string, string> = {
   urgent: "text-danger",
-  high: "text-orange-500",
-  medium: "text-yellow-600",
-  low: "text-blue-500",
+  high: "text-danger",
+  medium: "text-warning",
+  low: "text-primary",
   none: "text-muted",
 };
 
@@ -110,7 +110,7 @@ export function TodoApp({ prefs, initialTaskId }: { prefs: DisplayPrefs; initial
   return (
     <div className="flex flex-col gap-4">
       <header className="flex items-center gap-2">
-        <h1 className="mr-auto text-2xl font-semibold">To-Do</h1>
+        <h1 className="mr-auto text-2xl font-semibold tracking-tight">To-Do</h1>
       </header>
       {error && (
         <div onClick={() => setError(undefined)}>
@@ -154,7 +154,7 @@ export function TodoApp({ prefs, initialTaskId }: { prefs: DisplayPrefs; initial
           ) : data.tasks.length === 0 ? (
             <EmptyState>{view === "myday" ? "Nothing planned for today. Add a task, or pick some from your lists." : "No tasks here."}</EmptyState>
           ) : (
-            <ul className="flex flex-col divide-y divide-border rounded-2xl border border-border bg-surface">
+            <ul className="flex flex-col divide-y divide-border card">
               {data.tasks.map((task) => (
                 <TaskRow
                   key={task.id}
@@ -198,7 +198,7 @@ export function TodoApp({ prefs, initialTaskId }: { prefs: DisplayPrefs; initial
               }}
             />
           ) : (
-            <p className="hidden text-sm text-muted xl:block">Select a task to see its details.</p>
+            <p className="hidden rounded-2xl border border-dashed border-border-strong bg-surface/60 px-6 py-10 text-center text-sm text-muted xl:block">Select a task to see its details.</p>
           )}
         </aside>
       </div>
@@ -235,7 +235,7 @@ function TaskRow({
       <button onClick={onOpen} className="flex min-w-0 flex-1 flex-col items-start gap-1 text-left">
         <span className={`w-full truncate ${done ? "text-muted line-through" : ""}`}>{task.title}</span>
         <span className="flex flex-wrap items-center gap-1.5">
-          {task.priority !== "none" && <span className={`text-xs font-medium ${PRIORITY_TONE[task.priority]}`}>{task.priority}</span>}
+          {task.priority !== "none" && <span className={`text-xs font-medium capitalize ${PRIORITY_TONE[task.priority]}`}>{task.priority}</span>}
           {task.dueDate && (
             <Chip tone={task.overdue ? "danger" : "default"}>
               {relativeDay(task.dueDate, prefs)}
@@ -304,7 +304,7 @@ function TaskDetail({
   const save = (body: TaskInput) => void onSave(body);
 
   return (
-    <div className="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-4">
+    <div className="flex flex-col gap-4 card p-4">
       <div className="flex items-center justify-between">
         <h2 className="font-semibold">Task</h2>
         <button onClick={onClose} aria-label="Close details" className="rounded p-1 hover:bg-surface-raised">
