@@ -44,3 +44,35 @@ flutter:
   assets:
     - assets/world-110m.json
     - assets/realm.svg
+    - assets/brand/
+    - assets/fonts/Metropolis-LICENSE.txt
+    - assets/fonts/Inter-LICENSE.txt
+  fonts:
+    # The brand font. It has no rupee sign and uneven digit widths, so money
+    # uses Inter (see SarvixTheme.figures).
+    - family: Metropolis
+      fonts:
+        - asset: assets/fonts/Metropolis-400.otf
+          weight: 400
+        - asset: assets/fonts/Metropolis-500.otf
+          weight: 500
+        - asset: assets/fonts/Metropolis-600.otf
+          weight: 600
+        - asset: assets/fonts/Metropolis-700.otf
+          weight: 700
+    - family: InterFigures
+      fonts:
+        - asset: assets/fonts/InterFigures-400.ttf
+          weight: 400
+        - asset: assets/fonts/InterFigures-500.ttf
+          weight: 500
+        - asset: assets/fonts/InterFigures-600.ttf
+          weight: 600
+    - family: InterCurrency
+      fonts:
+        - asset: assets/fonts/InterCurrency-400.ttf
+          weight: 400
+        - asset: assets/fonts/InterCurrency-500.ttf
+          weight: 500
+        - asset: assets/fonts/InterCurrency-600.ttf
+          weight: 600

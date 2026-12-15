@@ -86,6 +86,7 @@
         "mobile/lib/theme/**",
         "mobile/lib/money/**",
         "mobile/test/money_test.dart",
+        "mobile/test/theme_test.dart",
         "contract/test-vectors/**",
         "web/src/app/(app)/layout.tsx",
         "web/src/app/(app)/menu/**",

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../api/api_client.dart';
 import '../../theme/tokens.g.dart';
 import '../../widgets/form_widgets.dart';
+import '../../widgets/logo.dart';
 import 'auth_controller.dart';
 
 class WelcomeScreen extends StatelessWidget {
@@ -20,13 +21,11 @@ class WelcomeScreen extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const Spacer(),
-              Text(
-                'Sarvix Core',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  color: theme.colorScheme.primary,
-                ),
+              const Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: SarvixLogo(),
               ),
-              const SizedBox(height: SarvixSpacing.sm),
+              const SizedBox(height: SarvixSpacing.xl),
               Text(
                 'Your life admin, in one private place.',
                 style: theme.textTheme.headlineMedium,

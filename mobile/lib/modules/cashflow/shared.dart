@@ -4,7 +4,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../api/api_client.dart';
 import '../../api/cashflow.dart';
 import '../../money/money.dart';
+import '../../theme/app_theme.dart';
 import '../../theme/tokens.g.dart';
+import '../auth/auth_controller.dart';
 
 /// Currencies offered in Cashflow pickers; the profile's own come first.
 const cashflowCurrencies = [
@@ -38,6 +40,25 @@ const txnTypeLabels = {
 
 const _symbols = {'USD': r'$', 'EUR': '€', 'GBP': '£', 'INR': '₹', 'JPY': '¥'};
 
+/// True when the region groups digits as 12,34,567 (lakh and crore).
+/// Set by [watchMoneyFormat].
+bool _lakhGrouping = false;
+
+/// Applies the user's region to [cash] and rebuilds the caller when it changes.
+void watchMoneyFormat(WidgetRef ref) {
+  final locale = ref.watch(
+    authControllerProvider.select((s) => s.value?.settings.locale),
+  );
+  _lakhGrouping = locale?.endsWith('-IN') ?? false;
+}
+
+final _thousands = RegExp(r'\B(?=(\d{3})+(?!\d))');
+final _lakhs = RegExp(r'\B(?=(\d{2})*\d{3}(?!\d))');
+
+/// Digits with group separators: 1,234,567, or 12,34,567 when [lakh].
+String groupDigits(String whole, {required bool lakh}) =>
+    whole.replaceAllMapped(lakh ? _lakhs : _thousands, (_) => ',');
+
 /// Exact "₹1,234.50" text for minor units given as a string or BigInt.
 /// [sign] adds "+" to positive amounts.
 String cash(Object? minor, String currency, {bool sign = false}) {
@@ -46,10 +67,7 @@ String cash(Object? minor, String currency, {bool sign = false}) {
       : BigInt.tryParse('${minor ?? 0}') ?? BigInt.zero;
   final plain = fromMinor(value.abs(), currency);
   final parts = plain.split('.');
-  final whole = parts[0].replaceAllMapped(
-    RegExp(r'\B(?=(\d{3})+(?!\d))'),
-    (_) => ',',
-  );
+  final whole = groupDigits(parts[0], lakh: _lakhGrouping);
   final text = parts.length > 1 ? '$whole.${parts[1]}' : whole;
   final symbol = _symbols[currency];
   final body = symbol == null ? '$text $currency' : '$symbol$text';
@@ -105,10 +123,7 @@ class _AmountState extends State<Amount> {
         : null;
     final text = Text(
       hidden ? '•••••' : cash(v, widget.currency, sign: widget.sign),
-      style: (widget.style ?? const TextStyle()).copyWith(
-        color: color,
-        fontFeatures: const [FontFeature.tabularFigures()],
-      ),
+      style: SarvixTheme.figures(widget.style).copyWith(color: color),
       semanticsLabel: hidden ? 'Hidden amount, tap to show' : null,
     );
     if (!widget.privacy) return text;
@@ -117,6 +132,19 @@ class _AmountState extends State<Amount> {
       child: text,
     );
   }
+}
+
+/// Keeps a figure on one line, shrinking it when the space is narrow.
+class OneLine extends StatelessWidget {
+  const OneLine({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => FittedBox(
+    fit: BoxFit.scaleDown,
+    alignment: AlignmentDirectional.centerStart,
+    child: child,
+  );
 }
 
 /// Loading, error and data states for Cashflow screens.
